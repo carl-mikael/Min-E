@@ -44,10 +44,8 @@ bool set_unused_slot(renderer::slots &slots, renderer::slots &out_slot) noexcept
 		return false;
 	}
 
-	LOG("slots_left: " << slots_left);
 	out_slot.used = 16 - slots_left;
 	uint32_t mask = uint32_t{1} << out_slot.used;
-	LOG("Taking slot: " << out_slot.used << " (mask: " << mask << ")");
 
 	slots.used |= mask;
 	return true;
@@ -313,7 +311,6 @@ bool renderer::upload_objects(const float_view &vertices,
 		LOG("No free slot, returning false");
 		return false;
 	}
-	LOG("USING SLOT: " << slot.used);
 
 	// 0 = can't interact with it again from client side.
 	constexpr GLbitfield no_client_side_access = GL_DYNAMIC_STORAGE_BIT;

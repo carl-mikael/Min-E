@@ -80,10 +80,8 @@ int main(int, char **)
 
 	am::models_data m_data{};
 	am::model_handles m_handles{};
-	if (!am::load_models(files, std::size(files), m_data, m_handles))
-	{
-		return -1;
-	}
+	CHECK(am::load_models(files, std::size(files), m_data, m_handles),
+	      "Failed to load models");
 
 	const float *vertex_data = am::get_data(m_data.vertices.front());
 	am::model_data_sizes mds = am::get_bytes(m_data);
@@ -93,10 +91,8 @@ int main(int, char **)
 
 	renderer::slots slots{};
 	renderer::handle handle{};
-	if (!renderer::upload_objects(v_vertices, v_indices, slots, handle))
-	{
-		return -1;
-	}
+	CHECK(renderer::upload_objects(v_vertices, v_indices, slots, handle),
+	      "Failed to upload objects");
 
 	renderer::slots instance_offsets_slot{};
 	renderer::add_instance_offset_attr(handle, slots, instance_offsets_slot);
@@ -119,33 +115,22 @@ int main(int, char **)
 	game_scene2.draw_info.instance_offsets_slot = instance_offsets_slot;
 
 	am::scene_data scene{};
-	if (!am::load_scene("asset/scene/scene1.sid", scene))
-	{
-		return -1;
-	}
+	CHECK(am::load_scene("asset/scene/scene1.sid", scene),
+	      "Failed to load scene");
 
 	std::memcpy(&game_scene1.start, scene.start_pos, sizeof(scene.start_pos));
 	std::memcpy(&game_scene1.goal, scene.goal_pos, sizeof(scene.goal_pos));
 
 	constexpr size_t arena_size{mem::MIN_ARENA_CAPACITY};
 	ecs::storage mesh_storage{};
-	if (!ecs::create_storage(arena_size, arena_size, mesh_storage))
-	{
-		LOG("Failed creating mesh_storage");
-		return -1;
-	}
+	CHECK(ecs::create_storage(arena_size, arena_size, mesh_storage),
+	      "Failed to create mesh_storage");
 	ecs::storage transform_storage{};
-	if (!ecs::create_storage(arena_size, arena_size, transform_storage))
-	{
-		LOG("Failed creating transform_storage");
-		return -1;
-	}
+	CHECK(ecs::create_storage(arena_size, arena_size, transform_storage),
+	      "Failed to create transform_storage");
 	ecs::storage texture_storage{};
-	if (!ecs::create_storage(arena_size, arena_size, texture_storage))
-	{
-		LOG("Failed creating texture_storage");
-		return -1;
-	}
+	CHECK(ecs::create_storage(arena_size, arena_size, texture_storage),
+	      "Failed to create texture_storage");
 	ecs::storage player_storage{};
 	CHECK(ecs::create_storage(arena_size, arena_size, player_storage),
 	      "Failed creating player_storage");

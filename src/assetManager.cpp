@@ -141,7 +141,6 @@ bool am::load_scene(const char *file, scene_data &out_scene) noexcept
 		case util::pack_as_int("sid", 3):
 		{
 			util::set_values(delim_idx, line, &out_scene.id, " ", 1);
-			LOG("SID: " << out_scene.id);
 		}
 		break;
 
@@ -158,7 +157,6 @@ bool am::load_scene(const char *file, scene_data &out_scene) noexcept
 			uint32_t id{};
 			util::set_values(delim_idx, line, &id, " ", 1);
 			out_scene.objects_data.ids.push_back(id);
-			LOG("Object id: " << id);
 			std::vector<float> &vertices = out_scene.objects_data.positions;
 			uint32_t instance_count{0};
 
@@ -187,17 +185,12 @@ bool am::load_scene(const char *file, scene_data &out_scene) noexcept
 		case util::pack_as_int("sp", 2):
 		{
 			util::set_values(delim_idx, line, &out_scene.start_pos[0], " /", 3);
-			LOG("start pos: " << out_scene.start_pos[0]
-			                  << out_scene.start_pos[1]
-			                  << out_scene.start_pos[2]);
 		}
 		break;
 
 		case util::pack_as_int("gp", 2):
 		{
 			util::set_values(delim_idx, line, &out_scene.goal_pos[0], " /", 3);
-			LOG("goal pos: " << out_scene.goal_pos[0] << out_scene.goal_pos[1]
-			                 << out_scene.goal_pos[2]);
 		}
 		break;
 
