@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <ctime>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -912,6 +913,36 @@ int main(int, char **)
 			camera2 = glm::translate(camera2, movement2);
 		}
 #pragma endregion
+
+#pragma region logic
+		// Hacked together ecs procedure
+		constinit static double counter{0};
+		counter++;
+		void (*bounce)(void *) = [](void *component)
+		{
+			auto &transform = *reinterpret_cast<glm::mat4 *>(component);
+			const float move = 0.02f * sin(counter * 0.025f);
+			glm::vec3 comp_move =
+				glm::inverse(transform) * glm::vec4{0, move, 0, 0};
+			transform = glm::translate(transform, comp_move);
+		};
+
+		// Not updating first one because it's the player's.
+		ecs::run_procedure(transform_storage, sizeof(glm::mat4), bounce, 1,
+		                   transform_storage.components.base /
+		                       sizeof(glm::mat4));
+
+		// Skipping sizeof(glm::mat4) to ignore the player's transform
+		renderer::float_view update_view{
+			.data = (float *)(((std::byte *)models_matrices_view.data) +
+		                      sizeof(glm::mat4)),
+			.bytes = models_matrices_view.bytes - sizeof(glm::mat4)};
+
+		// Update all matrices but the first one (skipping ther player's
+		// transform), since we bounce their transform every frame
+		renderer::update_matrices(current->draw_info.matrices_handle,
+		                          sizeof(glm::mat4), update_view);
+#pragma region logic
 
 #pragma region first-player
 		glScissor(0, 0, window.width / (is_two_players ? 2 : 1), window.height);
