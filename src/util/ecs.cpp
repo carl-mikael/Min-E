@@ -66,6 +66,12 @@ bool ecs::create_storage(const size_t bookkeeping_capacity,
 	       mem::create_arena(components_capacity, out_storage.components);
 }
 
+bool ecs::destroy_storage(storage &in_storage) noexcept
+{
+	return mem::destroy_arena(in_storage.bookkeeping) &&
+	       mem::destroy_arena(in_storage.components);
+}
+
 void ecs::run_procedure(storage &in_storage, const size_t component_size,
                         void (*procedure)(void *component), size_t start_idx,
                         size_t end_idx) noexcept

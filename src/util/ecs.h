@@ -31,6 +31,8 @@ bool create_storage(const size_t bookkeeping_capacity,
                     const size_t components_capacity,
                     storage &out_storage) noexcept;
 
+bool destroy_storage(storage &in_storage) noexcept;
+
 void run_procedure(storage &in_storage, const size_t component_size,
                    void (*procedure)(void *component), size_t start_idx,
                    size_t end_idx) noexcept;
