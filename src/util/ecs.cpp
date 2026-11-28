@@ -1,6 +1,7 @@
 #include "ecs.h"
 #include "../macros.h"
 #include "arena.h"
+#include <basetsd.h>
 #include <cstring>
 
 bool ecs::get_component_chill(const storage &in_storage,
@@ -63,4 +64,17 @@ bool ecs::create_storage(const size_t bookkeeping_capacity,
 {
 	return mem::create_arena(bookkeeping_capacity, out_storage.bookkeeping) &&
 	       mem::create_arena(components_capacity, out_storage.components);
+}
+
+void ecs::run_procedure(storage &in_storage, const size_t component_size,
+                        void (*procedure)(void *component), size_t start_idx,
+                        size_t end_idx) noexcept
+{
+	std::byte *end = in_storage.components.buffer + (end_idx * component_size);
+	for (std::byte *i =
+	         in_storage.components.buffer + (start_idx * component_size);
+	     i != end; i += component_size)
+	{
+		procedure((void *)i);
+	}
 }
