@@ -1,14 +1,13 @@
 #pragma once
-#include "assetManager.h"
 #include "glm/geometric.hpp"
 #include "glm/matrix.hpp"
 #include "input/input.h"
+#include "mid/mid.h"
 #include "renderer/renderer.h"
 #include "util/arena.h"
 #include "util/ecs.h"
 #include <cassert>
 #include <cstddef>
-#include <cstdint>
 #include <cstring>
 #include <ctime>
 #include <string>
@@ -32,11 +31,8 @@
 
 int main(int, char **)
 {
-	static constexpr glm::vec3 view_up_axis{0, 1, 0};
-
 	bool is_two_players = false;
 	bool line_mode = false;
-	bool is_first_scene{true};
 	int yaw_input2{0};
 	glm::vec<2, double> last_cursor_pos{0};
 	glm::vec<2, double> current_cursor_pos{0};
@@ -51,202 +47,27 @@ int main(int, char **)
 		return -1;
 	}
 
-#pragma region texture
-	constexpr int texture_size = 1024;
-	renderer::texture3D tex3d{};
-	renderer::create_texture3D(texture_size, texture_size, GL_RGB8, tex3d);
-
 	const char *textures[]{
 		"asset/model/plank.jpg",
 		"asset/model/bamboo.jpg",
 		"asset/model/panel.jpg",
 	};
-
-	const unsigned char *texture_data_arr[std::size(textures)];
-	am::load_textures(textures, std::size(textures), texture_data_arr);
-	renderer::upload_textures(tex3d, 0, texture_data_arr,
-	                          std::size(texture_data_arr));
-	renderer::bind_texture3D(tex3d);
-
-	renderer::texture_map_ubo tex_map_ubo = renderer::create_texture_map_ubo();
-#pragma endregion
-
-#pragma region game_scene
-	const char *files[]{
+	const char *models[]{
 		"asset/model/cube.obj",
 		"asset/model/tree.obj",
 		"asset/model/StoneGolem.obj",
 	};
 
-	am::models_data m_data{};
-	am::model_handles m_handles{};
-	CHECK(am::load_models(files, std::size(files), m_data, m_handles),
-	      "Failed to load models");
+	mid::scene_input game_scene_input{
+		1024,   textures,          std::size(textures),
+		models, std::size(models), "asset/scene/scene1.sid"};
 
-	const float *vertex_data = am::get_data(m_data.vertices.front());
-	am::model_data_sizes mds = am::get_bytes(m_data);
+	mid::game_scene game_scene{};
+	mid::create_game_scene(game_scene_input, game_scene);
+	mid::use_game_scene(game_scene);
 
-	renderer::float_view v_vertices{vertex_data, mds.vertices_size};
-	renderer::indices_view v_indices{m_data.indices.data(), mds.indices_size};
+#pragma region game_scene
 
-	renderer::slots slots{};
-	renderer::handle handle{};
-	CHECK(renderer::upload_objects(v_vertices, v_indices, slots, handle),
-	      "Failed to upload objects");
-
-	renderer::slots instance_offsets_slot{};
-	renderer::add_instance_offset_attr(handle, slots, instance_offsets_slot);
-
-	struct game_scene
-	{
-		struct draw_info
-		{
-			renderer::commands_handle commands_handle;
-			renderer::matrices_handle matrices_handle;
-			renderer::instance_offsets_handle offsets_handle;
-			renderer::slots instance_offsets_slot;
-			int nr_commands;
-		} draw_info;
-		glm::vec3 start;
-		glm::vec3 goal;
-	} game_scene1, game_scene2;
-
-	game_scene1.draw_info.instance_offsets_slot = instance_offsets_slot;
-	game_scene2.draw_info.instance_offsets_slot = instance_offsets_slot;
-
-	am::scene_data scene{};
-	CHECK(am::load_scene("asset/scene/scene1.sid", scene),
-	      "Failed to load scene");
-
-	std::memcpy(&game_scene1.start, scene.start_pos, sizeof(scene.start_pos));
-	std::memcpy(&game_scene1.goal, scene.goal_pos, sizeof(scene.goal_pos));
-
-	constexpr size_t arena_size{mem::MIN_ARENA_CAPACITY};
-	ecs::storage mesh_storage{};
-	CHECK(ecs::create_storage(arena_size, arena_size, mesh_storage),
-	      "Failed to create mesh_storage");
-	ecs::storage transform_storage{};
-	CHECK(ecs::create_storage(arena_size, arena_size, transform_storage),
-	      "Failed to create transform_storage");
-	ecs::storage texture_storage{};
-	CHECK(ecs::create_storage(arena_size, arena_size, texture_storage),
-	      "Failed to create texture_storage");
-	ecs::storage player_storage{};
-	CHECK(ecs::create_storage(arena_size, arena_size, player_storage),
-	      "Failed creating player_storage");
-
-	struct player_component
-	{
-		glm::vec3 movement;
-		float yaw;
-	};
-
-	uint32_t tot_instances{0};
-	const int entity_count{static_cast<int>(scene.objects_data.ids.size())};
-	std::vector<float> instance_offsets(scene.objects_data.positions);
-	std::vector<ecs::entity> entities(entity_count);
-	// Construct entities, count instances, and fix instance_offsets
-	for (int i{0}; i < entity_count; ++i)
-	{
-		// Create entity id
-		ecs::entity &entity = entities[i];
-		entity.id = i;
-
-		// Create command/"mesh" inplace using mesh_storage
-		auto command =
-			ecs::add_raw(mesh_storage, entity, renderer::draw_command{});
-
-		// Build the draw command
-		uint32_t model_idx = scene.objects_data.ids[i];
-		assert(model_idx < m_handles.handles.size());
-		const auto &m_handle = m_handles.handles[model_idx];
-		command->index_count = m_handle.index_count;
-		command->first_index = static_cast<uint32_t>(m_handle.first_index);
-		command->base_vertex = static_cast<uint32_t>(m_handle.base_vertex);
-		command->base_instance = tot_instances;
-		// Using i instead of model_idx allows for creating seperate
-		// instances of the same mesh data
-		command->instance_count = scene.objects_data.instance_counts[i];
-
-		tot_instances += command->instance_count;
-
-		// Create transform
-		const uint32_t posx_idx = command->base_instance * 3;
-		const std::vector<float> &scene_positions =
-			scene.objects_data.positions;
-		const glm::vec3 model_pos{scene_positions[posx_idx],
-		                          scene_positions[posx_idx + 1],
-		                          scene_positions[posx_idx + 2]};
-
-		// Zero out this position in instance offsets so we don't use
-		// "duplicate" offsetets. This pos/translation data is already used for
-		// model translation.
-		if (i != 0)
-		{
-			std::memcpy((instance_offsets.data() + posx_idx),
-			            glm::value_ptr(glm::vec3{0}), sizeof(float) * 3);
-
-			auto _ = ecs::add_raw(transform_storage, entity,
-			                      glm::translate(glm::mat4{1}, model_pos));
-		}
-		else
-		{
-			const glm::vec3 player_start{scene.start_pos[0], scene.start_pos[1],
-			                             scene.start_pos[2]};
-			const glm::vec3 player_goal{scene.goal_pos[0], scene.goal_pos[1],
-			                            scene.goal_pos[2]};
-			auto _ =
-				ecs::add_raw(transform_storage, entity,
-			                 glm::inverse(glm::lookAt(player_start, player_goal,
-			                                          view_up_axis)));
-		}
-
-		// Create texture component. i=0 == first texture that's was loaded,
-		// etc.
-		// i should have the same type as what's being stored in the vert shader
-		// texture_map
-		ecs::add_raw(texture_storage, entity, static_cast<uint32_t>(i));
-	}
-
-	constexpr size_t player_entity = 0;
-	ecs::add_raw(player_storage, entities[player_entity], player_component{});
-
-	game_scene1.draw_info.nr_commands = entity_count;
-
-	renderer::upload_texture_map_data(
-		tex_map_ubo, 0, texture_storage.components.base,
-		reinterpret_cast<uint32_t *>(texture_storage.components.buffer));
-
-	renderer::float_view models_matrices_view{
-		.data = reinterpret_cast<float *>(transform_storage.components.buffer),
-		.bytes = transform_storage.components.base,
-	};
-
-	renderer::upload_matrices(models_matrices_view,
-	                          game_scene1.draw_info.matrices_handle);
-
-	renderer::command_view cv{.data =
-	                              reinterpret_cast<renderer::draw_command *>(
-									  mesh_storage.components.buffer),
-	                          .bytes = mesh_storage.components.base};
-
-	game_scene1.draw_info.commands_handle = renderer::upload_draw_commands(cv);
-
-	if (!renderer::upload_instance_offsets(
-			{.data = instance_offsets.data(),
-	         .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
-			game_scene1.draw_info.offsets_handle))
-	{
-		return -1;
-	}
-
-	game_scene *current;
-	current = &game_scene1;
-	// Also changed on keybind event
-	renderer::use_matrices(current->draw_info.matrices_handle);
-	renderer::use_instance_offsets(handle, instance_offsets_slot,
-	                               current->draw_info.offsets_handle);
-	renderer::use_draw_commands(current->draw_info.commands_handle);
 #pragma endregion
 
 #pragma region create-shader
@@ -265,12 +86,6 @@ int main(int, char **)
 #pragma endregion
 
 #pragma region camera
-
-	glm::mat4 camera2;
-
-	camera2 =
-		glm::inverse(glm::lookAt(current->start, current->goal, view_up_axis));
-
 	constexpr float near{0.1f}, far{100.0f};
 	constexpr float fov{glm::radians(45.0f)};
 
@@ -290,25 +105,6 @@ int main(int, char **)
 	input::get_owner(player_1);
 	input::get_owner(player_2);
 
-	struct tdata
-	{
-		game_scene **current_pp;
-		game_scene *first;
-		game_scene *second;
-		bool *bfirst_scene;
-		renderer::handle rend_obj_handle;
-		glm::mat4 *cam1;
-		glm::mat4 *cam2;
-	} td;
-
-	td.current_pp = (&current);
-	td.first = &game_scene1;
-	td.second = &game_scene2;
-	td.bfirst_scene = &is_first_scene;
-	td.rend_obj_handle = handle;
-	ecs::get_component_chill(transform_storage, {player_entity},
-	                         sizeof(glm::mat4), (void **)&td.cam1);
-	td.cam2 = &camera2;
 	struct switch_player_count_context
 	{
 		bool *is_two_players;
@@ -325,8 +121,9 @@ int main(int, char **)
 		ecs::storage *mesh_storage;
 		renderer::commands_handle *commands_handle;
 	} smc;
-	smc.mesh_storage = &mesh_storage;
-	smc.commands_handle = &current->draw_info.commands_handle;
+
+	smc.mesh_storage = &game_scene.entity_data.mesh_storage;
+	smc.commands_handle = &game_scene.draw_info.commands_handle;
 #pragma endregion
 
 #pragma region admin_input
@@ -383,35 +180,6 @@ int main(int, char **)
 					});
 
 	input::bind_key(
-		player_1, GLFW_KEY_C, GLFW_PRESS, &td,
-		[](void *data, int new_state)
-		{
-			if (new_state != GLFW_PRESS)
-			{
-				return;
-			}
-
-			LOG("YUP: ");
-			tdata *td = reinterpret_cast<tdata *>(data);
-
-			*td->bfirst_scene = !(*td->bfirst_scene);
-			game_scene *current_p = (*td->current_pp);
-			current_p = (*td->bfirst_scene) ? td->first : td->second;
-			(*td->current_pp) = current_p;
-
-			*td->cam1 = glm::inverse(
-				glm::lookAt(current_p->start, current_p->goal, view_up_axis));
-			*td->cam2 = glm::inverse(
-				glm::lookAt(current_p->start, current_p->goal, view_up_axis));
-
-			renderer::use_matrices(current_p->draw_info.matrices_handle);
-			renderer::use_instance_offsets(
-				td->rend_obj_handle, current_p->draw_info.instance_offsets_slot,
-				current_p->draw_info.offsets_handle);
-			renderer::use_draw_commands(current_p->draw_info.commands_handle);
-		});
-
-	input::bind_key(
 		player_1, GLFW_KEY_M, GLFW_PRESS, (void *)&smc,
 		[](void *data, int new_state)
 		{
@@ -461,8 +229,8 @@ int main(int, char **)
 		ecs::storage &player_storage;
 		const ecs::entity player;
 	};
-	player_input_ctx player1_input_ctx{.player_storage = player_storage,
-	                                   .player = {player_entity}};
+	player_input_ctx player1_input_ctx{
+		.player_storage = game_scene.entity_data.player_storage, .player = {0}};
 
 #pragma region player_1_input
 	input::bind_key(player_1, GLFW_KEY_W, GLFW_PRESS | GLFW_RELEASE,
@@ -470,11 +238,11 @@ int main(int, char **)
 	                [](void *data, int new_state)
 	                {
 						auto pic = (player_input_ctx *)data;
-						player_component *pc{};
+						mid::player_component *pc{};
 
 						CHECK((ecs::get_component_chill(
 								  pic->player_storage, pic->player,
-								  sizeof(player_component), (void **)&pc)),
+								  sizeof(mid::player_component), (void **)&pc)),
 		                      "Failed getting player component");
 
 						auto v3 = &pc->movement;
@@ -511,11 +279,11 @@ int main(int, char **)
 	                [](void *data, int new_state)
 	                {
 						auto pic = (player_input_ctx *)data;
-						player_component *pc{};
+						mid::player_component *pc{};
 
 						CHECK((ecs::get_component_chill(
 								  pic->player_storage, pic->player,
-								  sizeof(player_component), (void **)&pc)),
+								  sizeof(mid::player_component), (void **)&pc)),
 		                      "Failed getting player component");
 
 						auto v3 = &pc->movement;
@@ -551,11 +319,11 @@ int main(int, char **)
 	                [](void *data, int new_state)
 	                {
 						auto pic = (player_input_ctx *)data;
-						player_component *pc{};
+						mid::player_component *pc{};
 
 						CHECK((ecs::get_component_chill(
 								  pic->player_storage, pic->player,
-								  sizeof(player_component), (void **)&pc)),
+								  sizeof(mid::player_component), (void **)&pc)),
 		                      "Failed getting player component");
 
 						auto v3 = &pc->movement;
@@ -591,11 +359,11 @@ int main(int, char **)
 	                [](void *data, int new_state)
 	                {
 						auto pic = (player_input_ctx *)data;
-						player_component *pc{};
+						mid::player_component *pc{};
 
 						CHECK((ecs::get_component_chill(
 								  pic->player_storage, pic->player,
-								  sizeof(player_component), (void **)&pc)),
+								  sizeof(mid::player_component), (void **)&pc)),
 		                      "Failed getting player component");
 
 						auto v3 = &pc->movement;
@@ -835,17 +603,18 @@ int main(int, char **)
 	glEnable(GL_CULL_FACE);
 
 	glUseProgram(shader.program);
-	glBindVertexArray(handle.id);
+	glBindVertexArray(game_scene.model_collection.handle.id);
 	while (platform::update(window, timer))
 	{
-		player_component *pc{};
-		CHECK(ecs::get_component_chill(player_storage, {player_entity},
-		                               sizeof(player_component), (void **)&pc),
+		mid::player_component *pc{};
+		CHECK(ecs::get_component_chill(game_scene.entity_data.player_storage,
+		                               {0}, sizeof(mid::player_component),
+		                               (void **)&pc),
 		      "Couldn't get player component");
 
 		glm::mat4 *player1_transform{};
-		CHECK(ecs::get_component_chill(transform_storage, {player_entity},
-		                               sizeof(glm::mat4),
+		CHECK(ecs::get_component_chill(game_scene.entity_data.transform_storage,
+		                               {0}, sizeof(glm::mat4),
 		                               (void **)&player1_transform),
 		      "Couldn't get player transform");
 
@@ -871,31 +640,12 @@ int main(int, char **)
 				glm::rotate(glm::mat4{1}, (float)rotation.x, player1_up);
 		}
 
-		if (yaw_input2 != 0)
-		{
-			const float rotation =
-				(float)yaw_input2 * yaw_speed * platform::delta_time(timer);
-
-			camera2 = glm::rotate(camera2, rotation, glm::vec3(0, 1, 0));
-		}
-
 		if (pc->movement != glm::vec3{0})
 		{
 			glm::vec3 movement = glm::normalize(pc->movement);
 			movement *= static_cast<float>(movement_speed *
 			                               platform::delta_time(timer));
 			*player1_transform = glm::translate(*player1_transform, movement);
-		}
-
-		if (movement_input2 != glm::vec3(0))
-		{
-			movement_input2 = glm::normalize(movement_input2);
-			glm::vec3 movement2 =
-				movement_input2 *
-				static_cast<float>(movement_speed *
-			                       platform::delta_time(timer));
-
-			camera2 = glm::translate(camera2, movement2);
 		}
 #pragma endregion
 
@@ -913,19 +663,24 @@ int main(int, char **)
 		};
 
 		// Not updating first one because it's the player's.
-		ecs::run_procedure(transform_storage, sizeof(glm::mat4), bounce, 1,
-		                   transform_storage.components.base /
-		                       sizeof(glm::mat4));
+		ecs::run_procedure(
+			game_scene.entity_data.transform_storage, sizeof(glm::mat4), bounce,
+			1,
+			game_scene.entity_data.transform_storage.components.base /
+				sizeof(glm::mat4));
 
 		// Skipping sizeof(glm::mat4) to ignore the player's transform
 		renderer::float_view update_view{
-			.data = (float *)(((std::byte *)models_matrices_view.data) +
-		                      sizeof(glm::mat4)),
-			.bytes = models_matrices_view.bytes - sizeof(glm::mat4)};
+			.data = reinterpret_cast<float *>(
+				game_scene.entity_data.transform_storage.components.buffer +
+				sizeof(glm::mat4)),
+			.bytes = game_scene.entity_data.transform_storage.components.base -
+		             sizeof(glm::mat4),
+		};
 
 		// Update all matrices but the first one (skipping ther player's
 		// transform), since we bounce their transform every frame
-		renderer::update_matrices(current->draw_info.matrices_handle,
+		renderer::update_matrices(game_scene.draw_info.matrices_handle,
 		                          sizeof(glm::mat4), update_view);
 #pragma region logic
 
@@ -934,11 +689,6 @@ int main(int, char **)
 		renderer::upload_view(mubo,
 		                      glm::value_ptr(glm::inverse(*player1_transform)));
 
-		renderer::update_matrices(
-			current->draw_info.matrices_handle,
-			sizeof(glm::mat4) * player_entity,
-			{.data = glm::value_ptr(camera2), .bytes = sizeof(glm::mat4)});
-
 		glClearColor(0.8f, 0.12f, 0.12f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -946,30 +696,8 @@ int main(int, char **)
 		           window.height);
 
 		glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
-		                            current->draw_info.nr_commands,
+		                            game_scene.draw_info.nr_commands,
 		                            sizeof(renderer::draw_command));
-#pragma endregion
-
-#pragma region second player
-		if (is_two_players)
-		{
-			renderer::upload_view(mubo, glm::value_ptr(glm::inverse(camera2)));
-
-			renderer::update_matrices(
-				current->draw_info.matrices_handle,
-				sizeof(glm::mat4) * player_entity,
-				{.data = glm::value_ptr(*player1_transform),
-			     .bytes = sizeof(glm::mat4)});
-
-			glScissor(window.width / 2, 0, window.width / 2, window.height);
-			glClearColor(0.12f, 0.8f, 0.12f, 1.0f);
-			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-			glViewport(window.width / 2, 0, window.width / 2, window.height);
-			glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
-			                            current->draw_info.nr_commands,
-			                            sizeof(renderer::draw_command));
-		}
 #pragma endregion
 	}
 

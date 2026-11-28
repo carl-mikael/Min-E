@@ -235,12 +235,33 @@ void renderer::bind_texture2D(const texture2D &texture_info) noexcept
 }
 
 void renderer::create_texture3D(const int width, const int height,
-                                const int format, texture3D &out_tex3d) noexcept
+                                const texture_format format,
+                                texture3D &out_tex3d) noexcept
 {
 	glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &out_tex3d.handle);
 	out_tex3d.width = width;
 	out_tex3d.height = height;
-	out_tex3d.format = format;
+	GLenum gl_format{GL_RGBA8};
+	switch (format)
+	{
+	case (texture_format)0: // Incase I want to switch name. Invalid/None/etc.
+	{
+		LOG("Invalid format, using RGBA8");
+	}
+	break;
+	case texture_format::RGBA8:
+	{
+		gl_format = GL_RGBA8;
+	}
+	break;
+	default:
+	{
+		LOG("Unimplemented format, using RGBA8");
+	}
+	break;
+	}
+
+	out_tex3d.format = gl_format;
 
 	set_texture_params(out_tex3d.handle);
 

@@ -5,6 +5,12 @@
 
 namespace renderer
 {
+enum class texture_format : uint8_t
+{
+	INVALID,
+	RGBA8,
+};
+
 struct slots
 {
 	uint16_t used;
@@ -115,7 +121,8 @@ bool create_texture2D(const char *texture_path,
 
 void bind_texture2D(const texture2D &texture_info) noexcept;
 
-void create_texture3D(const int width, const int height, const int format,
+void create_texture3D(const int width, const int height,
+                      const texture_format format,
                       texture3D &out_tex3d) noexcept;
 
 bool upload_texture(const texture3D tex3d, const uint32_t index,
