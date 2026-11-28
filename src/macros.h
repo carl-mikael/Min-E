@@ -18,22 +18,26 @@
 			  << msg << std::endl
 
 #define LOG_ARR(msg, base)                                                     \
-	std::cout << __func__ << " " << __FILE__ << "::" << __LINE__ << ": "       \
-			  << msg << ": ";                                                  \
-	for (size_t i{0}; i < sizeof(base) / sizeof(base[0]); ++i)                 \
 	{                                                                          \
-		std::cout << base[i];                                                  \
-	}                                                                          \
-	std::cout << std::endl
+		std::cout << __func__ << " " << __FILE__ << "::" << __LINE__ << ": "   \
+				  << msg;                                                      \
+		for (size_t i{0}; i < sizeof(base) / sizeof(base[0]); ++i)             \
+		{                                                                      \
+			std::cout << base[i];                                              \
+		}                                                                      \
+		std::cout << std::endl;                                                \
+	}
 
 #define LOG_MEM(msg, base, len)                                                \
-	std::cout << __func__ << " " << __FILE__ << "::" << __LINE__ << ": "       \
-			  << msg << ": ";                                                  \
-	for (int i{0}; i < len; ++i)                                               \
 	{                                                                          \
-		std::cout << base[i];                                                  \
-	}                                                                          \
-	std::cout << std::endl
+		std::cout << __func__ << " " << __FILE__ << "::" << __LINE__ << ": "   \
+				  << msg;                                                      \
+		for (int i{0}; i < len; ++i)                                           \
+		{                                                                      \
+			std::cout << base[i];                                              \
+		}                                                                      \
+		std::cout << std::endl;                                                \
+	}
 
 #else
 #define LOG(msg)
