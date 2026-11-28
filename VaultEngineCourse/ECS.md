@@ -2,7 +2,7 @@ What do I want it to actually do?
 
 - [x] Add
 - [x] Iterate over components in a storage
-- [ ] Create a procedure that works on all components of a type
+- [x] Create a procedure that works on all components of a type
 - [ ] Remove
 - [x] Keep components packed
 

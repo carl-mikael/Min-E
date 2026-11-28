@@ -26,11 +26,11 @@ kanban-plugin: board
 
 ## Now
 
-- [ ] [[ECS]]
 
 
 ## Done
 
+- [ ] [[ECS]]
 - [ ] At least these Components:
 	- [x] Iterate over Name/Tag and log result
 	- [x] Use pos for model matrix or offset

@@ -1,3 +1,5 @@
+- Bounce using ECS procedure! ![[EcsBounce.mp4]]
+
 - I didn't remember that an array of scalar had weird alignment rules using std140 for an ubo. If I understand correctly, each scalar typ in glsl is represented using 4 bytes. And for some reason that  I don't understand, each element in array[scalar] has the same alignment as a vec4 (16). This is crazy, I'm gonna see if maybe I can pack them. Maybe use modulo to unpack?
 - Tried this. Only using if in shader when testing. I think the data I get from texture_map is still just 4 bytes, so it won't work. Changed to ivec2 and it's working! Started by packing only 2, I'll make it 4 now.![[Pasted image 20261127144544.png]]
 
