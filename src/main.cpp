@@ -462,12 +462,28 @@ int main(int, char **)
 		});
 #pragma endregion
 
+	struct player_input_callback
+	{
+		ecs::storage &player_storage;
+		const ecs::entity player;
+	};
+	player_input_callback pic{.player_storage = player_storage,
+	                          .player = {player_entity}};
+
 #pragma region player_1_input
-	input::bind_key(player_1, GLFW_KEY_W, GLFW_PRESS | GLFW_RELEASE,
-	                &movement_input,
+	input::bind_key(player_1, GLFW_KEY_W, GLFW_PRESS | GLFW_RELEASE, &pic,
 	                [](void *data, int new_state)
 	                {
-						auto v3 = (glm::vec3 *)data;
+						auto pic = (player_input_callback *)data;
+						player_component *pc{};
+						if (!ecs::get_component_chill(
+								pic->player_storage, pic->player,
+								sizeof(player_component), (void **)&pc))
+						{
+							LOG("FUUUUUUUUk");
+						}
+						auto v3 = &pc->movement;
+
 						if (new_state == GLFW_PRESS)
 						{
 							if ((input::get_key_state(GLFW_KEY_S) &
@@ -892,14 +908,25 @@ int main(int, char **)
 			camera2 = glm::rotate(camera2, rotation, glm::vec3(0, 1, 0));
 		}
 
-		if (movement_input != glm::vec3(0))
-		{
-			movement_input = glm::normalize(movement_input);
-			glm::vec3 movement =
-				movement_input *
-				static_cast<float>(movement_speed *
-			                       platform::delta_time(timer));
+		// movement_input = glm::normalize(movement_input);
+		// glm::vec3 movement =
+		// 	movement_input *
+		// 	static_cast<float>(movement_speed * platform::delta_time(timer));
 
+		// camera1 = glm::translate(camera1, movement);
+
+		player_component *pc{};
+		if (!ecs::get_component_chill(player_storage, {player_entity},
+		                              sizeof(player_component), (void **)&pc))
+		{
+			LOG("FUUUUUUUUUUUk2");
+		}
+
+		if (pc->movement != glm::vec3{0})
+		{
+			glm::vec3 movement = glm::normalize(pc->movement);
+			movement *= static_cast<float>(movement_speed *
+			                               platform::delta_time(timer));
 			camera1 = glm::translate(camera1, movement);
 		}
 
