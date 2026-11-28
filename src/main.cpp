@@ -160,13 +160,9 @@ int main(int, char **)
 
 	uint32_t tot_instances{0};
 	const int entity_count{static_cast<int>(scene.objects_data.ids.size())};
-
-	std::vector<glm::vec3> instance_offsets(
-		scene.objects_data.positions.size() / 3);
-
-	const std::vector<float> &scene_positions = scene.objects_data.positions;
+	std::vector<float> instance_offsets(scene.objects_data.positions);
 	std::vector<ecs::entity> entities(entity_count);
-	// Construct entities
+	// Construct entities, count instances, and fix instance_offsets
 	for (int i{0}; i < entity_count; ++i)
 	{
 		// Create entity id
@@ -188,15 +184,22 @@ int main(int, char **)
 		// Using i instead of model_idx allows for creating seperate
 		// instances of the same mesh data
 		command->instance_count = scene.objects_data.instance_counts[i];
+
 		tot_instances += command->instance_count;
 
 		// Create transform
 		const uint32_t posx_idx = command->base_instance * 3;
+		const std::vector<float> &scene_positions =
+			scene.objects_data.positions;
 		const glm::vec3 model_pos{scene_positions[posx_idx],
 		                          scene_positions[posx_idx + 1],
 		                          scene_positions[posx_idx + 2]};
 
-		LOG_MEM("Model pos: ", glm::value_ptr(model_pos), 3);
+		// Zero out this position in instance offsets so we don't use
+		// "duplicate" offsetets. This pos/translation data is already used for
+		// model translation.
+		std::memcpy((instance_offsets.data() + posx_idx),
+		            glm::value_ptr(glm::vec3{0}), sizeof(float) * 3);
 
 		auto _ = ecs::add_raw(transform_storage, entity,
 		                      glm::translate(glm::mat4{1}, model_pos));
@@ -233,9 +236,8 @@ int main(int, char **)
 	game_scene1.draw_info.commands_handle = renderer::upload_draw_commands(cv);
 
 	if (!renderer::upload_instance_offsets(
-			{.data = scene.objects_data.positions.data(),
-	         .bytes = scene.objects_data.positions.size() *
-	                  sizeof(scene.objects_data.positions[0])},
+			{.data = instance_offsets.data(),
+	         .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
 			game_scene1.draw_info.offsets_handle))
 	{
 		return -1;
