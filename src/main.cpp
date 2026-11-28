@@ -852,25 +852,24 @@ int main(int, char **)
 	glBindVertexArray(handle.id);
 	while (platform::update(window, timer))
 	{
-		last_cursor_pos = current_cursor_pos;
-		glfwGetCursorPos(window.platform_window, &current_cursor_pos.x,
-		                 &current_cursor_pos.y);
-
-		mouse_delta = current_cursor_pos - last_cursor_pos;
-
 		player_component *pc{};
-		if (!ecs::get_component_chill(player_storage, {player_entity},
-		                              sizeof(player_component), (void **)&pc))
-		{
-			LOG("FUUUUUUUUUUUk2");
-		}
+		CHECK(ecs::get_component_chill(player_storage, {player_entity},
+		                               sizeof(player_component), (void **)&pc),
+		      "Couldn't get player component");
 
 		glm::mat4 *player1_transform{};
 		CHECK(ecs::get_component_chill(transform_storage, {player_entity},
 		                               sizeof(glm::mat4),
 		                               (void **)&player1_transform),
 		      "Couldn't get player transform");
+
 #pragma region handle-input
+		last_cursor_pos = current_cursor_pos;
+		glfwGetCursorPos(window.platform_window, &current_cursor_pos.x,
+		                 &current_cursor_pos.y);
+
+		mouse_delta = current_cursor_pos - last_cursor_pos;
+
 		if (mouse_delta != glm::vec<2, double>(0))
 		{
 			const glm::vec<2, double> rotation =
@@ -880,10 +879,10 @@ int main(int, char **)
 			*player1_transform *= glm::rotate(glm::mat4{1}, (float)rotation.y,
 			                                  glm::vec3{1, 0, 0});
 
-			glm::vec3 cam1up =
+			glm::vec3 player1_up =
 				glm::inverse(*player1_transform) * glm::vec4(0, 1, 0, 0);
 			*player1_transform *=
-				glm::rotate(glm::mat4{1}, (float)rotation.x, cam1up);
+				glm::rotate(glm::mat4{1}, (float)rotation.x, player1_up);
 		}
 
 		if (yaw_input2 != 0)
