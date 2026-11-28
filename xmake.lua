@@ -44,7 +44,7 @@ local glad_extensions = {
 -- OpenGL Loader
 local gl_api = "gl=" .. GL_MAJOR_VERSION .. "." .. GL_MINOR_VERSION
 
-add_requires("glfw", "glm", "assimp", "stb", "onecore", "Advapi32")
+add_requires("glfw", "glm", "assimp", "stb", "onecore")
 
 add_requires("glad v0.1.36", { configs = {
     spec = "gl",
@@ -60,7 +60,7 @@ target("Min-E")
     set_kind("binary")
     add_files("src/**.cpp")
 
-    add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore", "Advapi32")
+    add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore")
     add_options("log", "custom-loader")
     add_defines("GLFW_INCLUDE_NONE")
 
@@ -79,11 +79,12 @@ target("Testing")
     set_kind("binary")
 
     add_files("src/util/**.cpp")
+    add_files("src/input/new_input.cpp")
     add_files("testing/**.cpp")
 
     remove_files("src/main.cpp")
 
-    add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore", "Advapi32")
+    add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore")
     add_options("log", "custom-loader")
     add_defines("GLFW_INCLUDE_NONE")
 
