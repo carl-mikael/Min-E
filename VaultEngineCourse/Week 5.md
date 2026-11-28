@@ -1,3 +1,5 @@
+- Realized I've been storing WASD as vec3, when I only need a vec2.
+
 - Bounce using ECS procedure! ![[EcsBounce.mp4]]
 
 - I didn't remember that an array of scalar had weird alignment rules using std140 for an ubo. If I understand correctly, each scalar typ in glsl is represented using 4 bytes. And for some reason that  I don't understand, each element in array[scalar] has the same alignment as a vec4 (16). This is crazy, I'm gonna see if maybe I can pack them. Maybe use modulo to unpack?

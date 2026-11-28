@@ -21,11 +21,14 @@ kanban-plugin: board
 
 ## Next
 
+- [ ] add second player back
+- [ ] add second scene back
 - [ ] Engine Overview
 
 
 ## Now
 
+- [ ] [[New Input]]
 
 
 ## Done
