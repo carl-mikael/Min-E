@@ -511,11 +511,18 @@ int main(int, char **)
 						}
 					});
 
-	input::bind_key(player_1, GLFW_KEY_S, GLFW_PRESS | GLFW_RELEASE,
-	                &movement_input,
+	input::bind_key(player_1, GLFW_KEY_S, GLFW_PRESS | GLFW_RELEASE, &pic,
 	                [](void *data, int new_state)
 	                {
-						auto v3 = (glm::vec3 *)data;
+						auto pic = (player_input_callback *)data;
+						player_component *pc{};
+						if (!ecs::get_component_chill(
+								pic->player_storage, pic->player,
+								sizeof(player_component), (void **)&pc))
+						{
+							LOG("FUUUUUUUUk");
+						}
+						auto v3 = &pc->movement;
 						if (new_state == GLFW_PRESS)
 						{
 							if ((input::get_key_state(GLFW_KEY_W) &
@@ -543,11 +550,18 @@ int main(int, char **)
 						}
 					});
 
-	input::bind_key(player_1, GLFW_KEY_A, GLFW_PRESS | GLFW_RELEASE,
-	                &movement_input,
+	input::bind_key(player_1, GLFW_KEY_A, GLFW_PRESS | GLFW_RELEASE, &pic,
 	                [](void *data, int new_state)
 	                {
-						auto v3 = (glm::vec3 *)data;
+						auto pic = (player_input_callback *)data;
+						player_component *pc{};
+						if (!ecs::get_component_chill(
+								pic->player_storage, pic->player,
+								sizeof(player_component), (void **)&pc))
+						{
+							LOG("FUUUUUUUUk");
+						}
+						auto v3 = &pc->movement;
 						if (new_state == GLFW_PRESS)
 						{
 							if ((input::get_key_state(GLFW_KEY_D) &
@@ -575,11 +589,19 @@ int main(int, char **)
 						}
 					});
 
-	input::bind_key(player_1, GLFW_KEY_D, GLFW_PRESS | GLFW_RELEASE,
-	                &movement_input,
+	input::bind_key(player_1, GLFW_KEY_D, GLFW_PRESS | GLFW_RELEASE, &pic,
 	                [](void *data, int new_state)
 	                {
-						auto v3 = (glm::vec3 *)data;
+						auto pic = (player_input_callback *)data;
+						player_component *pc{};
+						if (!ecs::get_component_chill(
+								pic->player_storage, pic->player,
+								sizeof(player_component), (void **)&pc))
+						{
+							LOG("FUUUUUUUUk");
+						}
+						auto v3 = &pc->movement;
+
 						if (new_state == GLFW_PRESS)
 						{
 							if ((input::get_key_state(GLFW_KEY_A) &
