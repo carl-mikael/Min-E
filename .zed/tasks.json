@@ -3,27 +3,47 @@
 // Example:
 [
   {
-    "label": "Min-E Debug+Logs",
-    "command": "xmake f -m debug --log=y --custom-loader=n",
+    "label": "Set Min-E Debug",
+    "command": "xmake f -m debug --log=y --custom-loader=n | xmake -r Min-E",
     "cwd": "$ZED_WORKTREE_ROOT",
     "reveal": "always",
     "hide": "never",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
   },
-  // {
-  //   "label": "Min-E Debug+Logs+integrated-loader",
-  //   "command": "xmake f -m debug --log=y --custom-loader=n",
-  // },
+  {
+    "label": "Set Min-E Release",
+    "command": "xmake f -m release --log=n --custom-loader=n | xmake -r Min-E",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "hide": "never",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+  },
+  {
+    "label": "Set Testing Build",
+    "command": "xmake f -m debug --log=y --custom-loader=n | xmake -r Testing",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "hide": "never",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+  },
   {
     "label": "Min-E Build",
     "command": "xmake",
     "args": ["build", "Min-E"],
+    "hide": "always",
+    "show_command": false,
+    "reveal": "never",
   },
   {
     "label": "Testing Build",
     "command": "xmake",
     "args": ["build", "Testing"],
+    "hide": "always",
+    "show_command": false,
+    "reveal": "never",
   },
   // {
   //   "label": "Example task",
