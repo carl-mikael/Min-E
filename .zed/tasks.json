@@ -30,20 +30,18 @@
     "allow_concurrent_runs": false,
   },
   {
+    "label": "Min-E Run",
+    "command": "xmake run Min-E",
+  },
+  {
     "label": "Min-E Build",
     "command": "xmake",
     "args": ["build", "Min-E"],
-    "hide": "always",
-    "show_command": false,
-    "reveal": "never",
   },
   {
     "label": "Testing Build",
     "command": "xmake",
     "args": ["build", "Testing"],
-    "hide": "always",
-    "show_command": false,
-    "reveal": "never",
   },
   // {
   //   "label": "Example task",
