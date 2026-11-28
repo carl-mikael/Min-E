@@ -31,6 +31,8 @@
 
 int main(int, char **)
 {
+	static constexpr glm::vec3 view_up_axis{0, 1, 0};
+
 	bool is_two_players = false;
 	bool line_mode = false;
 	bool is_first_scene{true};
@@ -144,11 +146,8 @@ int main(int, char **)
 		return -1;
 	}
 	ecs::storage player_storage{};
-	if (!ecs::create_storage(arena_size, arena_size, player_storage))
-	{
-		LOG("Failed creating player_storage");
-		return -1;
-	}
+	CHECK(ecs::create_storage(arena_size, arena_size, player_storage),
+	      "Failed creating player_storage");
 
 	struct player_component
 	{
@@ -196,11 +195,25 @@ int main(int, char **)
 		// Zero out this position in instance offsets so we don't use
 		// "duplicate" offsetets. This pos/translation data is already used for
 		// model translation.
-		std::memcpy((instance_offsets.data() + posx_idx),
-		            glm::value_ptr(glm::vec3{0}), sizeof(float) * 3);
+		if (i != 0)
+		{
+			std::memcpy((instance_offsets.data() + posx_idx),
+			            glm::value_ptr(glm::vec3{0}), sizeof(float) * 3);
 
-		auto _ = ecs::add_raw(transform_storage, entity,
-		                      glm::translate(glm::mat4{1}, model_pos));
+			auto _ = ecs::add_raw(transform_storage, entity,
+			                      glm::translate(glm::mat4{1}, model_pos));
+		}
+		else
+		{
+			const glm::vec3 player_start{scene.start_pos[0], scene.start_pos[1],
+			                             scene.start_pos[2]};
+			const glm::vec3 player_goal{scene.goal_pos[0], scene.goal_pos[1],
+			                            scene.goal_pos[2]};
+			auto _ =
+				ecs::add_raw(transform_storage, entity,
+			                 glm::inverse(glm::lookAt(player_start, player_goal,
+			                                          view_up_axis)));
+		}
 
 		// Create texture component. i=0 == first texture that's was loaded,
 		// etc.
@@ -266,13 +279,9 @@ int main(int, char **)
 #pragma endregion
 
 #pragma region camera
-	static constexpr glm::vec3 view_up_axis{0, 1, 0};
 
-	glm::mat4 camera1;
 	glm::mat4 camera2;
 
-	camera1 =
-		glm::inverse(glm::lookAt(current->start, current->goal, view_up_axis));
 	camera2 =
 		glm::inverse(glm::lookAt(current->start, current->goal, view_up_axis));
 
@@ -311,7 +320,8 @@ int main(int, char **)
 	td.second = &game_scene2;
 	td.bfirst_scene = &is_first_scene;
 	td.rend_obj_handle = handle;
-	td.cam1 = &camera1;
+	ecs::get_component_chill(transform_storage, {player_entity},
+	                         sizeof(glm::mat4), (void **)&td.cam1);
 	td.cam2 = &camera2;
 	struct switch_player_count_context
 	{
@@ -848,6 +858,18 @@ int main(int, char **)
 
 		mouse_delta = current_cursor_pos - last_cursor_pos;
 
+		player_component *pc{};
+		if (!ecs::get_component_chill(player_storage, {player_entity},
+		                              sizeof(player_component), (void **)&pc))
+		{
+			LOG("FUUUUUUUUUUUk2");
+		}
+
+		glm::mat4 *player1_transform{};
+		CHECK(ecs::get_component_chill(transform_storage, {player_entity},
+		                               sizeof(glm::mat4),
+		                               (void **)&player1_transform),
+		      "Couldn't get player transform");
 #pragma region handle-input
 		if (mouse_delta != glm::vec<2, double>(0))
 		{
@@ -855,11 +877,13 @@ int main(int, char **)
 				mouse_delta * (double)yaw_speed * platform::delta_time(timer) *
 				-1.;
 
-			camera1 *= glm::rotate(glm::mat4{1}, (float)rotation.y,
-			                       glm::vec3{1, 0, 0});
+			*player1_transform *= glm::rotate(glm::mat4{1}, (float)rotation.y,
+			                                  glm::vec3{1, 0, 0});
 
-			glm::vec3 cam1up = glm::inverse(camera1) * glm::vec4(0, 1, 0, 0);
-			camera1 *= glm::rotate(glm::mat4{1}, (float)rotation.x, cam1up);
+			glm::vec3 cam1up =
+				glm::inverse(*player1_transform) * glm::vec4(0, 1, 0, 0);
+			*player1_transform *=
+				glm::rotate(glm::mat4{1}, (float)rotation.x, cam1up);
 		}
 
 		if (yaw_input2 != 0)
@@ -870,19 +894,12 @@ int main(int, char **)
 			camera2 = glm::rotate(camera2, rotation, glm::vec3(0, 1, 0));
 		}
 
-		player_component *pc{};
-		if (!ecs::get_component_chill(player_storage, {player_entity},
-		                              sizeof(player_component), (void **)&pc))
-		{
-			LOG("FUUUUUUUUUUUk2");
-		}
-
 		if (pc->movement != glm::vec3{0})
 		{
 			glm::vec3 movement = glm::normalize(pc->movement);
 			movement *= static_cast<float>(movement_speed *
 			                               platform::delta_time(timer));
-			camera1 = glm::translate(camera1, movement);
+			*player1_transform = glm::translate(*player1_transform, movement);
 		}
 
 		if (movement_input2 != glm::vec3(0))
@@ -899,7 +916,8 @@ int main(int, char **)
 
 #pragma region first-player
 		glScissor(0, 0, window.width / (is_two_players ? 2 : 1), window.height);
-		renderer::upload_view(mubo, glm::value_ptr(glm::inverse(camera1)));
+		renderer::upload_view(mubo,
+		                      glm::value_ptr(glm::inverse(*player1_transform)));
 
 		renderer::update_matrices(
 			current->draw_info.matrices_handle,
@@ -925,7 +943,8 @@ int main(int, char **)
 			renderer::update_matrices(
 				current->draw_info.matrices_handle,
 				sizeof(glm::mat4) * player_entity,
-				{.data = glm::value_ptr(camera1), .bytes = sizeof(glm::mat4)});
+				{.data = glm::value_ptr(*player1_transform),
+			     .bytes = sizeof(glm::mat4)});
 
 			glScissor(window.width / 2, 0, window.width / 2, window.height);
 			glClearColor(0.12f, 0.8f, 0.12f, 1.0f);
