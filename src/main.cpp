@@ -34,8 +34,6 @@ int main(int, char **)
 	bool is_two_players = false;
 	bool line_mode = false;
 	bool is_first_scene{true};
-	glm::vec3 movement_input{0};
-	int yaw_input{0};
 	int yaw_input2{0};
 	glm::vec<2, double> last_cursor_pos{0};
 	glm::vec<2, double> current_cursor_pos{0};
@@ -462,26 +460,27 @@ int main(int, char **)
 		});
 #pragma endregion
 
-	struct player_input_callback
+	struct player_input_ctx
 	{
 		ecs::storage &player_storage;
 		const ecs::entity player;
 	};
-	player_input_callback pic{.player_storage = player_storage,
-	                          .player = {player_entity}};
+	player_input_ctx player1_input_ctx{.player_storage = player_storage,
+	                                   .player = {player_entity}};
 
 #pragma region player_1_input
-	input::bind_key(player_1, GLFW_KEY_W, GLFW_PRESS | GLFW_RELEASE, &pic,
+	input::bind_key(player_1, GLFW_KEY_W, GLFW_PRESS | GLFW_RELEASE,
+	                &player1_input_ctx,
 	                [](void *data, int new_state)
 	                {
-						auto pic = (player_input_callback *)data;
+						auto pic = (player_input_ctx *)data;
 						player_component *pc{};
-						if (!ecs::get_component_chill(
-								pic->player_storage, pic->player,
-								sizeof(player_component), (void **)&pc))
-						{
-							LOG("FUUUUUUUUk");
-						}
+
+						CHECK((ecs::get_component_chill(
+								  pic->player_storage, pic->player,
+								  sizeof(player_component), (void **)&pc)),
+		                      "Failed getting player component");
+
 						auto v3 = &pc->movement;
 
 						if (new_state == GLFW_PRESS)
@@ -511,17 +510,18 @@ int main(int, char **)
 						}
 					});
 
-	input::bind_key(player_1, GLFW_KEY_S, GLFW_PRESS | GLFW_RELEASE, &pic,
+	input::bind_key(player_1, GLFW_KEY_S, GLFW_PRESS | GLFW_RELEASE,
+	                &player1_input_ctx,
 	                [](void *data, int new_state)
 	                {
-						auto pic = (player_input_callback *)data;
+						auto pic = (player_input_ctx *)data;
 						player_component *pc{};
-						if (!ecs::get_component_chill(
-								pic->player_storage, pic->player,
-								sizeof(player_component), (void **)&pc))
-						{
-							LOG("FUUUUUUUUk");
-						}
+
+						CHECK((ecs::get_component_chill(
+								  pic->player_storage, pic->player,
+								  sizeof(player_component), (void **)&pc)),
+		                      "Failed getting player component");
+
 						auto v3 = &pc->movement;
 						if (new_state == GLFW_PRESS)
 						{
@@ -550,17 +550,18 @@ int main(int, char **)
 						}
 					});
 
-	input::bind_key(player_1, GLFW_KEY_A, GLFW_PRESS | GLFW_RELEASE, &pic,
+	input::bind_key(player_1, GLFW_KEY_A, GLFW_PRESS | GLFW_RELEASE,
+	                &player1_input_ctx,
 	                [](void *data, int new_state)
 	                {
-						auto pic = (player_input_callback *)data;
+						auto pic = (player_input_ctx *)data;
 						player_component *pc{};
-						if (!ecs::get_component_chill(
-								pic->player_storage, pic->player,
-								sizeof(player_component), (void **)&pc))
-						{
-							LOG("FUUUUUUUUk");
-						}
+
+						CHECK((ecs::get_component_chill(
+								  pic->player_storage, pic->player,
+								  sizeof(player_component), (void **)&pc)),
+		                      "Failed getting player component");
+
 						auto v3 = &pc->movement;
 						if (new_state == GLFW_PRESS)
 						{
@@ -589,17 +590,18 @@ int main(int, char **)
 						}
 					});
 
-	input::bind_key(player_1, GLFW_KEY_D, GLFW_PRESS | GLFW_RELEASE, &pic,
+	input::bind_key(player_1, GLFW_KEY_D, GLFW_PRESS | GLFW_RELEASE,
+	                &player1_input_ctx,
 	                [](void *data, int new_state)
 	                {
-						auto pic = (player_input_callback *)data;
+						auto pic = (player_input_ctx *)data;
 						player_component *pc{};
-						if (!ecs::get_component_chill(
-								pic->player_storage, pic->player,
-								sizeof(player_component), (void **)&pc))
-						{
-							LOG("FUUUUUUUUk");
-						}
+
+						CHECK((ecs::get_component_chill(
+								  pic->player_storage, pic->player,
+								  sizeof(player_component), (void **)&pc)),
+		                      "Failed getting player component");
+
 						auto v3 = &pc->movement;
 
 						if (new_state == GLFW_PRESS)
@@ -625,68 +627,6 @@ int main(int, char **)
 							else
 							{
 								v3->x = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_1, GLFW_KEY_Q, GLFW_PRESS | GLFW_RELEASE, &yaw_input,
-	                [](void *data, int new_state)
-	                {
-						auto &yaw_input = *(int *)data;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_E) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								yaw_input = 0;
-							}
-							else
-							{
-								yaw_input = 1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_E) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								yaw_input = -1;
-							}
-							else
-							{
-								yaw_input = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_1, GLFW_KEY_E, GLFW_PRESS | GLFW_RELEASE, &yaw_input,
-	                [](void *data, int new_state)
-	                {
-						auto &yaw_input = *(int *)data;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_Q) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								yaw_input = 0;
-							}
-							else
-							{
-								yaw_input = -1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_Q) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								yaw_input = 1;
-							}
-							else
-							{
-								yaw_input = 0;
 							}
 						}
 					});
@@ -929,13 +869,6 @@ int main(int, char **)
 
 			camera2 = glm::rotate(camera2, rotation, glm::vec3(0, 1, 0));
 		}
-
-		// movement_input = glm::normalize(movement_input);
-		// glm::vec3 movement =
-		// 	movement_input *
-		// 	static_cast<float>(movement_speed * platform::delta_time(timer));
-
-		// camera1 = glm::translate(camera1, movement);
 
 		player_component *pc{};
 		if (!ecs::get_component_chill(player_storage, {player_entity},

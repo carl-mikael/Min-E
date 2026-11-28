@@ -54,8 +54,12 @@
 				  << std::endl;                                                \
 		__debugbreak();                                                        \
 	}
+#define CHECK(statement, msg) /* When it should be true, but the statement     \
+                                 should be kept in build */                    \
+	GOODERT(statement, msg)
 #else
 #define GOODERT(condition, msg)
+#define CHECK(statement, msg) statement
 #endif
 
 #ifdef DEBUG
