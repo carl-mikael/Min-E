@@ -66,10 +66,6 @@ int main(int, char **)
 	mid::create_game_scene(game_scene_input, game_scene);
 	mid::use_game_scene(game_scene);
 
-#pragma region game_scene
-
-#pragma endregion
-
 #pragma region create-shader
 	renderer::shader_program shader{};
 	std::string glsl_semantics{};
@@ -77,12 +73,9 @@ int main(int, char **)
 
 	const char *vertex_shader_path{"shader/basic.vert"};
 	const char *fragment_shader_path{"shader/basic.frag"};
-	if (!renderer::create_program(glsl_semantics, vertex_shader_path,
-	                              fragment_shader_path, shader))
-	{
-		LOG("Failed creating program, returning");
-		return -1;
-	}
+	CHECK(renderer::create_program(glsl_semantics, vertex_shader_path,
+	                               fragment_shader_path, shader),
+	      "Failed to create shader program");
 #pragma endregion
 
 #pragma region camera
