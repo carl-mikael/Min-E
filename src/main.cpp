@@ -701,6 +701,7 @@ int main(int, char **)
 #pragma endregion
 	}
 
+	mid::destroy_game_scene(game_scene);
 	glfwTerminate();
 	return 0;
 }

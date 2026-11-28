@@ -12,11 +12,43 @@
 namespace
 {
 
+void upload_scene(mid::game_scene &out_game_scene,
+                  const std::vector<float> &instance_offsets) noexcept
+{
+	renderer::upload_texture_map_data(
+		out_game_scene.model_collection.tex_map_ubo, 0,
+		out_game_scene.entity_data.texture_storage.components.base,
+		reinterpret_cast<uint32_t *>(
+			out_game_scene.entity_data.texture_storage.components.buffer));
+
+	renderer::float_view models_matrices_view{
+		.data = reinterpret_cast<float *>(
+			out_game_scene.entity_data.transform_storage.components.buffer),
+		.bytes = out_game_scene.entity_data.transform_storage.components.base,
+	};
+
+	renderer::upload_matrices(models_matrices_view,
+	                          out_game_scene.draw_info.matrices_handle);
+
+	renderer::command_view cv{
+		.data = reinterpret_cast<renderer::draw_command *>(
+			out_game_scene.entity_data.mesh_storage.components.buffer),
+		.bytes = out_game_scene.entity_data.mesh_storage.components.base};
+
+	out_game_scene.draw_info.commands_handle =
+		renderer::upload_draw_commands(cv);
+
+	CHECK(renderer::upload_instance_offsets(
+			  {.data = instance_offsets.data(),
+	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
+			  out_game_scene.draw_info.offsets_handle),
+	      "Failed uploading instance offsets");
+}
+
 void create_entity_storages(mid::game_scene &game_scene) noexcept
 {
-	LOG("ALLOCATING STORAGES");
-
 	constexpr size_t arena_size{mem::MIN_ARENA_CAPACITY};
+	LOG("Allocating game_scene storages' arenas, with bytes: " << arena_size);
 
 	CHECK(ecs::create_storage(arena_size, arena_size,
 	                          game_scene.entity_data.mesh_storage),
@@ -162,35 +194,7 @@ void create_scene_entities(const char *scene_path,
 
 	out_game_scene.draw_info.nr_commands = entity_count;
 
-	// --- Upload game scene data ---
-	renderer::upload_texture_map_data(
-		out_game_scene.model_collection.tex_map_ubo, 0,
-		out_game_scene.entity_data.texture_storage.components.base,
-		reinterpret_cast<uint32_t *>(
-			out_game_scene.entity_data.texture_storage.components.buffer));
-
-	renderer::float_view models_matrices_view{
-		.data = reinterpret_cast<float *>(
-			out_game_scene.entity_data.transform_storage.components.buffer),
-		.bytes = out_game_scene.entity_data.transform_storage.components.base,
-	};
-
-	renderer::upload_matrices(models_matrices_view,
-	                          out_game_scene.draw_info.matrices_handle);
-
-	renderer::command_view cv{
-		.data = reinterpret_cast<renderer::draw_command *>(
-			out_game_scene.entity_data.mesh_storage.components.buffer),
-		.bytes = out_game_scene.entity_data.mesh_storage.components.base};
-
-	out_game_scene.draw_info.commands_handle =
-		renderer::upload_draw_commands(cv);
-
-	CHECK(renderer::upload_instance_offsets(
-			  {.data = instance_offsets.data(),
-	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
-			  out_game_scene.draw_info.offsets_handle),
-	      "Failed uploading instance offsets");
+	upload_scene(out_game_scene, instance_offsets);
 }
 
 } // namespace
@@ -215,4 +219,13 @@ void mid::use_game_scene(game_scene &game_scene) noexcept
 		game_scene.model_collection.instance_offsets_slot,
 		game_scene.draw_info.offsets_handle);
 	renderer::use_draw_commands(game_scene.draw_info.commands_handle);
+}
+
+void mid::destroy_game_scene(game_scene &in_scene) noexcept
+{
+	CHECK(ecs::destroy_storage(in_scene.entity_data.mesh_storage) &&
+	          ecs::destroy_storage(in_scene.entity_data.player_storage) &&
+	          ecs::destroy_storage(in_scene.entity_data.texture_storage) &&
+	          ecs::destroy_storage(in_scene.entity_data.transform_storage),
+	      "Failed to destroy at least one of a game_scene's storages' arenas");
 }

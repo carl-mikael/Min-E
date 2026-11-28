@@ -68,4 +68,6 @@ void create_game_scene(const scene_input in_scene_input,
                        game_scene &out_scene) noexcept;
 void use_game_scene(game_scene &game_scene) noexcept;
 
+void destroy_game_scene(game_scene &in_scene) noexcept;
+
 } // namespace mid
