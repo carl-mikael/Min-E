@@ -21,25 +21,23 @@ kanban-plugin: board
 
 ## Next
 
+- [ ] Engine Overview
+
+
+## Now
+
+- [ ] [[ECS]]
+
+
+## Done
+
 - [ ] At least these Components:
 	- [x] Iterate over Name/Tag and log result
 	- [x] Use pos for model matrix or offset
 	- [x] Store draw info in mesh comp
 	- [x] Update at least one entity's draw info, impacting rendering
 	- [x] Store texture id on texture comp
-	- [ ] Player
-	- [ ] Create a procedure that works on all components of a type
-- [ ] [[ECS]]
-- [ ] Engine Overview
-
-
-## Now
-
-- [ ] update scene parser to parse sp as an object/entity for player or add token to add player entity and which model to use
-
-
-## Done
-
+	- [x] Player
 - [ ] Mem arena
 - [ ] Handle Multiple Textures
 	- [x] Store multiple textures

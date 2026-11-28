@@ -13,11 +13,9 @@ int main(int, char **)
 	LOG("Test main");
 	constexpr size_t arena_size = mem::MIN_ARENA_CAPACITY;
 	mem::arena transform_b{};
-	if (!mem::create_arena(arena_size, transform_b))
-	{
-		LOG("Failed creating transform book arena");
-		return -1;
-	}
+	CHECK(mem::create_arena(arena_size, transform_b),
+	      "Failed creating transform arena");
+
 	mem::arena name_b{};
 	if (!mem::create_arena(arena_size, name_b))
 	{
@@ -57,13 +55,6 @@ int main(int, char **)
 	ecs::entity e1{42};
 	ecs::entity e2{0};
 	ecs::entity e3{8};
-
-	// Just for testing
-	ecs::entity *entities[]{
-		&e1,
-		&e2,
-		&e3,
-	};
 
 	struct transform
 	{

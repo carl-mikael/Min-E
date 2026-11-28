@@ -2,6 +2,7 @@ What do I want it to actually do?
 
 - [x] Add
 - [x] Iterate over components in a storage
+- [ ] Create a procedure that works on all components of a type
 - [ ] Remove
 - [x] Keep components packed
 
@@ -46,4 +47,4 @@ Camera transform is fair. And then you can get other player's cameras.
 Maybe if the player is part of split screen stuff, like if it's active. Maybe move that player component outside the storage's component capacity. To remove the need for a flag, and still keep it close in memory.
 Storing input is fair.
 
-- [ ] Camera is already stoooooooored, I'm stooooring transforms. Wait, but I store camera in main as well, need to refactor this.
+- [x] Camera is already stoooooooored, I'm stooooring transforms. Wait, but I store camera in main as well, need to refactor this.
