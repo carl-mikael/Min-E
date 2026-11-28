@@ -160,6 +160,11 @@ int main(int, char **)
 
 	uint32_t tot_instances{0};
 	const int entity_count{static_cast<int>(scene.objects_data.ids.size())};
+
+	std::vector<glm::vec3> instance_offsets(
+		scene.objects_data.positions.size() / 3);
+
+	const std::vector<float> &scene_positions = scene.objects_data.positions;
 	std::vector<ecs::entity> entities(entity_count);
 	// Construct entities
 	for (int i{0}; i < entity_count; ++i)
@@ -186,7 +191,15 @@ int main(int, char **)
 		tot_instances += command->instance_count;
 
 		// Create transform
-		auto _ = ecs::add_raw(transform_storage, entity, glm::mat4{1});
+		const uint32_t posx_idx = command->base_instance * 3;
+		const glm::vec3 model_pos{scene_positions[posx_idx],
+		                          scene_positions[posx_idx + 1],
+		                          scene_positions[posx_idx + 2]};
+
+		LOG_MEM("Model pos: ", glm::value_ptr(model_pos), 3);
+
+		auto _ = ecs::add_raw(transform_storage, entity,
+		                      glm::translate(glm::mat4{1}, model_pos));
 
 		// Create texture component. i=0 == first texture that's was loaded,
 		// etc.
@@ -252,31 +265,22 @@ int main(int, char **)
 	}
 #pragma endregion
 
-#pragma region view
+#pragma region camera
 	static constexpr glm::vec3 view_up_axis{0, 1, 0};
 
 	glm::mat4 camera1;
 	glm::mat4 camera2;
-	auto set_cameras = [&]()
-	{
-		camera1 = glm::inverse(
-			glm::lookAt(current->start, current->goal, view_up_axis));
-		camera2 = glm::inverse(
-			glm::lookAt(current->start, current->goal, view_up_axis));
-	};
-	set_cameras();
+
+	camera1 =
+		glm::inverse(glm::lookAt(current->start, current->goal, view_up_axis));
+	camera2 =
+		glm::inverse(glm::lookAt(current->start, current->goal, view_up_axis));
 
 	constexpr float near{0.1f}, far{100.0f};
 	constexpr float fov{glm::radians(45.0f)};
-	auto get_perspective_matrix = [&]()
-	{
-		return glm::perspective(
-			fov, platform::get_aspect(window, is_two_players), near, far);
-	};
-#pragma endregion
 
-#pragma region uniform-matrices-buffer
-	glm::mat4 perspective = get_perspective_matrix();
+	glm::mat4 perspective = glm::perspective(
+		fov, platform::get_aspect(window, is_two_players), near, far);
 
 	renderer::camera_ubo mubo = renderer::create_matrix_ubo();
 	renderer::upload_projection(mubo, glm::value_ptr(perspective));
