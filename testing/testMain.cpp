@@ -4,11 +4,32 @@
 #include "../src/renderer/renderer.h"
 #include "../src/util/arena.h"
 #include "../src/util/ecs.h"
+#include "../src/input/new_input.h"
 #include "glm/ext/vector_float3.hpp"
 
 #include <cassert>
 
 int main(int, char **)
+{
+    using action_slot_t = decltype(new_input::action_slot::slot_mask);
+    enum class input_action : action_slot_t
+    {
+        None = 0,
+        YAxis = 1 << 0,
+        XAxis = 1 << 1,
+    };
+
+	// new_input::key_state key_state_mask = new_input::key_state::Pressed | new_input::key_state::Released;
+    new_input::action_binding forward{(action_slot_t)input_action::YAxis, new_input::key_state::None, new_input::key_state::Pressed, new_input::action_effect::Positive};
+    new_input::action_binding backward{(action_slot_t)input_action::YAxis, new_input::key_state::None, new_input::key_state::Pressed, new_input::action_effect::Negative};
+
+    new_input::add_binding(new_input::key::W, forward);
+    new_input::add_binding(new_input::key::S, backward);
+
+    new_input::add_action_pair((action_slot_t)input_action::Y)
+}
+
+int arena_testing()
 {
 	LOG("Test main");
 	constexpr size_t arena_size = mem::MIN_ARENA_CAPACITY;
