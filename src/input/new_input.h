@@ -36,7 +36,7 @@ enum class action_effect : int8_t
 	Toggle,
 };
 
-// User should create: enum class action : uint32_t
+// User should create: enum class action for actions 0-31
 struct action_slot
 {
 	uint32_t slot_mask;
@@ -71,10 +71,11 @@ struct action_data_hashser
 
 using dirty_actions_t = std::unordered_set<action_data, action_data_hashser>;
 
-// Like a meta key
-struct binding
+// Many keys -> one meta_key
+// Many meta_key -> one action/state
+struct meta_key
 {
-	// Who owns the binding?
+	// Who owns the meta_key?
 	action_owner owner;
 
 	// Which new state(s) should effect the action.
@@ -90,12 +91,14 @@ struct binding
 	key_state state;
 };
 
-void bind(key k, binding b) noexcept;
+void bind(key k, meta_key b) noexcept;
 
 void key_callback(key k, key_state new_state) noexcept;
 
 dirty_actions_t get_dirty_actions(action_owner owner) noexcept;
 
 action_owner get_new_owner() noexcept;
+
+bool is_dirty(slot_t action) noexcept;
 
 } // namespace new_input

@@ -9,20 +9,19 @@ namespace
 {
 using namespace new_input;
 
-using binding_hash = size_t;
-
-// constinit slot_t dirt_actions{0};
+using meta_key_hash = size_t;
 
 // Per key customization
 struct key_data
 {
-	// Which binding is this key connected to
-	binding_hash binding;
+	// Which meta_key is this key connected to
+	meta_key_hash meta_key_id;
 
 	// Which state is the key currently in
 	key_state state;
 };
 
+// @TODO: Rename to like input_state
 struct action
 {
 	// What's the value of this action? I.e. -1 when 'A' is preseed and +1 when
@@ -30,24 +29,26 @@ struct action
 	int32_t value;
 };
 
-constinit uint32_t owner_counter{0};
-
+// Not really used right now. Saves key state
 std::unordered_map<key, key_data> keys{};
-std::unordered_map<binding_hash, binding> bindings{};
+// meta_key id to meta_key. Because different 'key's can be bound to the same
+// meta_key. Like 'W', and 'Up'.
+std::unordered_map<meta_key_hash, meta_key> bindings{};
+// The values of each action/state slot
 constinit action actions[sizeof(slot_t) * 8] = {{0}};
-
+// Map of owner -> dirty actions/states
 std::unordered_map<decltype(action_owner::id), slot_t> owner_to_dirt_actions{};
+constinit uint32_t owner_counter{0};
 
 slot_t set_bit(slot_t &bits, decltype(action_slot::slot_mask) slot) noexcept
 {
 	return bits |= (1 << slot);
 }
 
-binding_hash get_hash(binding binding) noexcept
+meta_key_hash get_hash(meta_key binding) noexcept
 {
 	const size_t hash = std::hash<int>()(binding.action) ^
 	                    (std::hash<int>()((int32_t)binding.effect) << 1);
-	LOG("Hash: " << hash);
 	return hash;
 }
 
@@ -74,14 +75,13 @@ bool legal_state_change(key_state current, key_state new_state) noexcept
 
 void process_data(key_data kd) noexcept
 {
-	CHECK(bindings.contains(kd.binding), "Binding doesn't exist");
+	CHECK(bindings.contains(kd.meta_key_id), "Binding doesn't exist");
 
-	binding &b = bindings[kd.binding];
+	meta_key &b = bindings[kd.meta_key_id];
 	if (!legal_state_change(b.state, kd.state))
 	{
 		// This should happend, and is a branch we want.
 		// It happens when multiple keys are bound to the same thing
-		LOG("State change illegal. Ignoring it. This is fine.");
 		return;
 	}
 
@@ -93,7 +93,9 @@ void process_data(key_data kd) noexcept
 		(((key_state_t)b.filter & (key_state_t)kd.state) != 0);
 	if (!should_effect)
 	{
-		LOG("Shouldn't effect state change. This is fine.");
+		// This is fine, and should happen.
+		// I.e when 'W' goes from 'Pressed' to 'Down'. We don't care about that
+		// change and doesn't handle it.
 		return;
 	}
 
@@ -133,26 +135,23 @@ void process_data(key_data kd) noexcept
 
 } // namespace
 
-void new_input::bind(key k, binding b) noexcept
+void new_input::bind(key k, meta_key b) noexcept
 {
-	CHECK((b.action < (slot_t)std::size(actions)),
+	CHECK((b.action >= 0 && b.action < (slot_t)std::size(actions)),
 	      "Action is out of bounds you tried: " << b.action);
 
 	key_data kd{};
-	kd.binding = get_hash(b);
+	kd.meta_key_id = get_hash(b);
 
 	keys[k] = kd;
 
-	if (!bindings.contains(kd.binding))
+	if (!bindings.contains(kd.meta_key_id))
 	{
-		LOG("Adding binding, when binding key: " << (key_t)k);
-		bindings[kd.binding] = b;
-		LOG("Init action");
+		bindings[kd.meta_key_id] = b;
 	}
 
 	if (!owner_to_dirt_actions.contains(b.owner.id))
 	{
-		LOG("New owner, initializing bitset");
 		owner_to_dirt_actions[b.owner.id] = 0;
 	}
 }
@@ -198,4 +197,17 @@ action_owner new_input::get_new_owner() noexcept
 {
 	// Leaving 0 free.
 	return {++owner_counter};
+}
+
+bool new_input::is_dirty(slot_t action) noexcept
+{
+	for (const auto &pair : owner_to_dirt_actions)
+	{
+		if ((pair.second & (1 << action)) != 0)
+		{
+			return true;
+		}
+	}
+
+	return false;
 }
