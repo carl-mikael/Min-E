@@ -1,39 +1,39 @@
 #pragma once
 
 #include <cstdint>
-#include <unordered_map>
+#include <unordered_set>
 
 namespace new_input
 {
-    enum class key : uint32_t
-    {
-        W,
-        S,
-        A,
-        D,
-    };
 
-enum class key_state : uint8_t
+using key_t = uint32_t;
+enum class key : key_t
 {
 	None,
-	Pressed,
-	Repeated,
-	Released,
+	W,
+	S,
+	A,
+	D,
+	ESC,
+	Up,
+};
+
+using key_state_t = uint8_t;
+enum class key_state : key_state_t
+{
+	None = 0,
+	Pressed = 1 << 0,
+	Down = 1 << 1,
+	Released = 1 << 2,
+	Up = 1 << 3,
 };
 
 enum class action_effect : int8_t
 {
-    None,
-    Positive = 1,
-    Negative = -1,
-};
-
-enum class action_state : uint8_t
-{
 	None,
-	Activated,
-	Repeated,
-	Stopped,
+	Positive = 1,
+	Negative = -1,
+	Toggle,
 };
 
 // User should create: enum class action : uint32_t
@@ -42,70 +42,60 @@ struct action_slot
 	uint32_t slot_mask;
 };
 
-// Which key should trigger which action, when, and what state is the key bound
-// key in
-struct action_binding
-{
-	// Which action. Allows for 32 unique actions
-	action_slot action;
+using slot_t = decltype(action_slot::slot_mask);
 
-	// Which state is the key currently in
-	key_state state;
+struct action_owner
+{
+	uint32_t id;
+};
+
+// For the user to handle
+struct action_data
+{
+	slot_t action;
+	int32_t value;
+
+	bool operator==(const action_data &other) const noexcept
+	{
+		return action == other.action;
+	}
+};
+
+struct action_data_hashser
+{
+	size_t operator()(const action_data &ad) const
+	{
+		return std::hash<int>()(ad.action) ^ (std::hash<int>()(ad.value) << 1);
+	}
+};
+
+using dirty_actions_t = std::unordered_set<action_data, action_data_hashser>;
+
+// Like a meta key
+struct binding
+{
+	// Who owns the binding?
+	action_owner owner;
 
 	// Which new state(s) should effect the action.
-	key_state filter;
+	key_state_t filter;
+
+	// Which State to effect?
+	slot_t action;
 
 	// How should this binding effect the action's value?
 	action_effect effect;
+
+	// Which state is the binding currently in. Not for user
+	key_state state;
 };
 
-enum class action_type : uint8_t
-{
-	None,
-	Single,
-	Pair,
-};
+void bind(key k, binding b) noexcept;
 
-struct action
-{
-	// What state is the action in?
-	action_state state;
+void key_callback(key k, key_state new_state) noexcept;
 
-	// Is this a single action, is it a pair aka has an inverse?
-	action_type type;
+dirty_actions_t get_dirty_actions(action_owner owner) noexcept;
 
-	// What's the value of this action? I.e. -1 when 'A' is preseed and +1 when 'D' is preseed
-	int32_t value;
-};
-
-// void add_binding(key k, action_binding binding) noexcept
-// {
-//     key_map.insert(k, binding);
-// }
-
-// void add_action_pair(action_slot a, action_slot b) noexcept
-// {
-//     actions[a].type = action_type::Pair;
-//     actions[b].type = action_type::Pair;
-//     pairs[a] = actions[b];
-//     pairs[b] = actions[a];
-// }
-
-// // Multiple keys can lead to the same action slot
-// std::unordered_map<key, action_binding> key_map;
-
-// // Action A is stored in actions[A::slot_mask]
-// action actions[sizeof(action_slot::slot_mask)];
-
-// // Action A could have the type of pair.
-// // A's pair, lets say Action B, would be stored in pairs[A::slot_mask]
-// action pairs[sizeof(action_slot::slot_mask)];
-
-// // Which actions has changed state?
-// decltype(action_slot::slot_mask) dirty_mask;
-
-// AAAGAHH. @TODO: Forward and Backward should use two different action slots, but work on the same input state.
-// new_input::action_binding forward{(action_slot_t)input_action::YAxis, new_input::key_state::None, new_input::key_state::Pressed, new_input::action_effect::Positive};
-// new_input::action_binding backward{(action_slot_t)input_action::YAxis, new_input::key_state::None, new_input::key_state::Pressed, new_input::action_effect::Negative};
+action_owner get_new_owner() noexcept;
 
 } // namespace new_input

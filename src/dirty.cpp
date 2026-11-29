@@ -759,8 +759,8 @@ std::optional<indirect_command> load_obj(const char *file,
 	{
 		size_t operator()(const face &f) const
 		{
-			return std::hash<int>()(f.pos) ^ std::hash<int>()(f.normal) ^
-			       std::hash<int>()(f.uv);
+			return std::hash<int>()(f.pos) ^ (std::hash<int>()(f.normal) << 1) ^
+			       (std::hash<int>()(f.uv) << 2);
 		}
 	};
 

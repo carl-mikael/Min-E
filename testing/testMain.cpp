@@ -1,32 +1,159 @@
 #pragma once
 
+#include "../src/input/new_input.h"
 #include "../src/macros.h"
 #include "../src/renderer/renderer.h"
 #include "../src/util/arena.h"
 #include "../src/util/ecs.h"
-#include "../src/input/new_input.h"
 #include "glm/ext/vector_float3.hpp"
 
 #include <cassert>
 
+using namespace new_input;
+
+using action_slot_t = decltype(action_slot::slot_mask);
+
+enum class input_action : action_slot_t
+{
+	None = 0,
+	YAxis = 1 << 0,
+	XAxis = 1 << 1,
+	Pause = 1 << 2,
+};
+
+void handle(const new_input::dirty_actions_t &actions)
+{
+	for (auto &action_data : actions)
+	{
+		switch (action_data.action)
+		{
+		case (action_slot_t)input_action::YAxis:
+		{
+			LOG("YAxis!");
+		}
+		break;
+		case (action_slot_t)input_action::Pause:
+		{
+			LOG("Pause!");
+		}
+		break;
+		default:
+		{
+			LOG("Not implemented");
+		}
+		break;
+		}
+	}
+}
+
 int main(int, char **)
 {
-    using action_slot_t = decltype(new_input::action_slot::slot_mask);
-    enum class input_action : action_slot_t
-    {
-        None = 0,
-        YAxis = 1 << 0,
-        XAxis = 1 << 1,
-    };
+	action_owner player1 = get_new_owner();
+	action_owner admin = get_new_owner();
 
-	// new_input::key_state key_state_mask = new_input::key_state::Pressed | new_input::key_state::Released;
-    new_input::action_binding forward{(action_slot_t)input_action::YAxis, new_input::key_state::None, new_input::key_state::Pressed, new_input::action_effect::Positive};
-    new_input::action_binding backward{(action_slot_t)input_action::YAxis, new_input::key_state::None, new_input::key_state::Pressed, new_input::action_effect::Negative};
+	// Key, When it should be marked as changed, State, Effect, initial state
+	binding forward{player1,
+	                (key_state_t)key_state::Pressed |
+	                    (key_state_t)key_state::Released,
+	                (action_slot_t)input_action::YAxis, action_effect::Positive,
+	                key_state::Up};
+	binding backward{player1,
+	                 (key_state_t)key_state::Pressed |
+	                     (key_state_t)key_state::Released,
+	                 (action_slot_t)input_action::YAxis,
+	                 action_effect::Negative, key_state::Up};
+	binding pause{admin, (key_state_t)key_state::Pressed,
+	              (action_slot_t)input_action::Pause, action_effect::Toggle,
+	              key_state::Up};
 
-    new_input::add_binding(new_input::key::W, forward);
-    new_input::add_binding(new_input::key::S, backward);
+	bind(key::W, forward);
+	bind(key::Up, forward);
+	bind(key::S, backward);
+	bind(key::ESC, pause);
 
-    new_input::add_action_pair((action_slot_t)input_action::Y)
+	// Simulate platform sending key
+	key_callback(key::W, key_state::Pressed);
+	key_callback(key::S, key_state::Pressed);
+
+	// Consume
+	auto actions = get_dirty_actions(player1);
+	GOODERT((actions.size() == 1), "Calling W&S should result in one action");
+	GOODERT((actions.begin()->action == (action_slot_t)input_action::YAxis),
+	        "Should be the YAxis action");
+	GOODERT((actions.begin()->value == 0),
+	        "Should be zero as W add 1 and S removes 1");
+	handle(actions);
+
+	key_callback(key::S, key_state::Pressed);
+	key_callback(key::D, key_state::Pressed);
+	key_callback(key::ESC, key_state::Pressed);
+
+	actions = get_dirty_actions(player1);
+	GOODERT((actions.size() == 0),
+	        "S Shouldn't be able to go from pressed to pressed again, D isn't "
+	        "bound, Admin is owner of ESC, not player1");
+	handle(actions);
+
+	actions = get_dirty_actions(admin);
+	GOODERT((actions.size() == 1 &&
+	         actions.begin()->action == (action_slot_t)input_action::Pause),
+	        "Esc was pressed, owned by admin, it should pause");
+	handle(actions);
+
+	key_callback(key::W, key_state::Down);
+
+	actions = get_dirty_actions(player1);
+	GOODERT((actions.size() == 0),
+	        "W key, owned by player, is down, shouldn't be handled as it was "
+	        "set to only be marked as dirty when it's Pressed or Released");
+	handle(actions);
+
+	key_callback(key::W, key_state::Released);
+
+	actions = get_dirty_actions(player1);
+	GOODERT((actions.size() == 1 &&
+	         actions.begin()->action == (action_slot_t)input_action::YAxis),
+	        "W released, owned by player, should be handled");
+	GOODERT((actions.begin()->value == -1),
+	        "Should be -1 as S is still pressed");
+	handle(actions);
+
+	key_callback(key::S, key_state::Released);
+	actions = get_dirty_actions(player1);
+	GOODERT((actions.size() == 1 &&
+	         actions.begin()->action == (action_slot_t)input_action::YAxis),
+	        "S released, owned by player, should be handled");
+	GOODERT((actions.begin()->value == 0),
+	        "Should be 0 as both W & S are released/up");
+	handle(actions);
+
+	key_callback(key::Up, key_state::Pressed);
+	actions = get_dirty_actions(player1);
+	GOODERT((actions.size() == 1 &&
+	         actions.begin()->action == (action_slot_t)input_action::YAxis),
+	        "Should work with W");
+	GOODERT((actions.begin()->value == 1), "1 as if it's W");
+	handle(actions);
+
+	key_callback(key::W, key_state::Pressed);
+	actions = get_dirty_actions(player1);
+	GOODERT((actions.size() == 0),
+	        "Shouldn't be able to happen as 'Up' is already 'Pressed'");
+	handle(actions);
+
+	key_callback(key::W, key_state::Released);
+	actions = get_dirty_actions(player1);
+	GOODERT((actions.size() == 1 &&
+	         actions.begin()->action == (action_slot_t)input_action::YAxis) &&
+	            actions.begin()->value == 0,
+	        "Should work as 'Up' is 'Pressed'");
+	handle(actions);
+
+	key_callback(key::Up, key_state::Released);
+	actions = get_dirty_actions(player1);
+	GOODERT((actions.size() == 0),
+	        "Nothing should happens since 'W' already entered 'Release'");
+	handle(actions);
 }
 
 int arena_testing()
