@@ -27,16 +27,21 @@ struct action
 {
 	// What's the value of this action? I.e. -1 when 'A' is preseed and +1 when
 	// 'D' is preseed
-	int32_t value{0};
+	int32_t value;
 };
 
 constinit uint32_t owner_counter{0};
 
 std::unordered_map<key, key_data> keys{};
 std::unordered_map<binding_hash, binding> bindings{};
-action actions[sizeof(slot_t)]{};
+constinit action actions[sizeof(slot_t) * 8] = {{0}};
 
 std::unordered_map<decltype(action_owner::id), slot_t> owner_to_dirt_actions{};
+
+slot_t set_bit(slot_t &bits, decltype(action_slot::slot_mask) slot) noexcept
+{
+	return bits |= (1 << slot);
+}
 
 binding_hash get_hash(binding binding) noexcept
 {
@@ -67,10 +72,12 @@ bool legal_state_change(key_state current, key_state new_state) noexcept
 	return false;
 }
 
-void process_data(key_data data) noexcept
+void process_data(key_data kd) noexcept
 {
-	binding &b = bindings[data.binding];
-	if (!legal_state_change(b.state, data.state))
+	CHECK(bindings.contains(kd.binding), "Binding doesn't exist");
+
+	binding &b = bindings[kd.binding];
+	if (!legal_state_change(b.state, kd.state))
 	{
 		// This should happend, and is a branch we want.
 		// It happens when multiple keys are bound to the same thing
@@ -79,11 +86,11 @@ void process_data(key_data data) noexcept
 	}
 
 	// Update state
-	b.state = data.state;
+	b.state = kd.state;
 
 	// Should new state effect state/action?
 	const bool should_effect =
-		(((uint32_t)b.filter & (uint32_t)data.state) != 0);
+		(((key_state_t)b.filter & (key_state_t)kd.state) != 0);
 	if (!should_effect)
 	{
 		LOG("Shouldn't effect state change. This is fine.");
@@ -120,13 +127,17 @@ void process_data(key_data data) noexcept
 	}
 
 	// Mark action/binding as dirty
-	owner_to_dirt_actions[b.owner.id] |= b.action;
+	// owner_to_dirt_actions[b.owner.id] |= (get_bit(b.action));
+	set_bit(owner_to_dirt_actions[b.owner.id], b.action);
 }
 
 } // namespace
 
 void new_input::bind(key k, binding b) noexcept
 {
+	CHECK((b.action < (slot_t)std::size(actions)),
+	      "Action is out of bounds you tried: " << b.action);
+
 	key_data kd{};
 	kd.binding = get_hash(b);
 
@@ -136,6 +147,7 @@ void new_input::bind(key k, binding b) noexcept
 	{
 		LOG("Adding binding, when binding key: " << (key_t)k);
 		bindings[kd.binding] = b;
+		LOG("Init action");
 	}
 
 	if (!owner_to_dirt_actions.contains(b.owner.id))
@@ -172,7 +184,7 @@ dirty_actions_t new_input::get_dirty_actions(action_owner owner) noexcept
 		}
 
 		// Action 0 is reserved
-		action_data ad{slot_t{1} << i, actions[i + 1].value};
+		action_data ad{(slot_t)i, actions[i].value};
 		dirty_actions.insert(ad);
 	}
 

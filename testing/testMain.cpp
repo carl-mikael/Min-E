@@ -11,14 +11,11 @@
 
 using namespace new_input;
 
-using action_slot_t = decltype(action_slot::slot_mask);
-
-enum class input_action : action_slot_t
+enum class input_action : uint8_t
 {
-	None = 0,
-	YAxis = 1 << 0,
-	XAxis = 1 << 1,
-	Pause = 1 << 2,
+	YAxis = 14,
+	XAxis,
+	Pause = 3,
 };
 
 void handle(const new_input::dirty_actions_t &actions)
@@ -27,12 +24,12 @@ void handle(const new_input::dirty_actions_t &actions)
 	{
 		switch (action_data.action)
 		{
-		case (action_slot_t)input_action::YAxis:
+		case (slot_t)input_action::YAxis:
 		{
 			LOG("YAxis!");
 		}
 		break;
-		case (action_slot_t)input_action::Pause:
+		case (slot_t)input_action::Pause:
 		{
 			LOG("Pause!");
 		}
@@ -52,18 +49,16 @@ int main(int, char **)
 	action_owner admin = get_new_owner();
 
 	// Key, When it should be marked as changed, State, Effect, initial state
-	binding forward{player1,
-	                (key_state_t)key_state::Pressed |
-	                    (key_state_t)key_state::Released,
-	                (action_slot_t)input_action::YAxis, action_effect::Positive,
-	                key_state::Up};
-	binding backward{player1,
-	                 (key_state_t)key_state::Pressed |
-	                     (key_state_t)key_state::Released,
-	                 (action_slot_t)input_action::YAxis,
-	                 action_effect::Negative, key_state::Up};
+	binding forward{
+		player1,
+		(key_state_t)key_state::Pressed | (key_state_t)key_state::Released,
+		(slot_t)input_action::YAxis, action_effect::Positive, key_state::Up};
+	binding backward{
+		player1,
+		(key_state_t)key_state::Pressed | (key_state_t)key_state::Released,
+		(slot_t)input_action::YAxis, action_effect::Negative, key_state::Up};
 	binding pause{admin, (key_state_t)key_state::Pressed,
-	              (action_slot_t)input_action::Pause, action_effect::Toggle,
+	              (slot_t)input_action::Pause, action_effect::Toggle,
 	              key_state::Up};
 
 	bind(key::W, forward);
@@ -78,7 +73,7 @@ int main(int, char **)
 	// Consume
 	auto actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 1), "Calling W&S should result in one action");
-	GOODERT((actions.begin()->action == (action_slot_t)input_action::YAxis),
+	GOODERT((actions.begin()->action == (slot_t)input_action::YAxis),
 	        "Should be the YAxis action");
 	GOODERT((actions.begin()->value == 0),
 	        "Should be zero as W add 1 and S removes 1");
@@ -96,7 +91,7 @@ int main(int, char **)
 
 	actions = get_dirty_actions(admin);
 	GOODERT((actions.size() == 1 &&
-	         actions.begin()->action == (action_slot_t)input_action::Pause),
+	         actions.begin()->action == (slot_t)input_action::Pause),
 	        "Esc was pressed, owned by admin, it should pause");
 	handle(actions);
 
@@ -110,18 +105,20 @@ int main(int, char **)
 
 	key_callback(key::W, key_state::Released);
 
-	actions = get_dirty_actions(player1);
-	GOODERT((actions.size() == 1 &&
-	         actions.begin()->action == (action_slot_t)input_action::YAxis),
+	// actions = get_dirty_actions(player1);
+	auto new_actions = get_dirty_actions(player1);
+	GOODERT((new_actions.size() == 1 &&
+	         new_actions.begin()->action == (slot_t)input_action::YAxis),
 	        "W released, owned by player, should be handled");
-	GOODERT((actions.begin()->value == -1),
-	        "Should be -1 as S is still pressed");
-	handle(actions);
+	GOODERT((new_actions.begin()->value == -1),
+	        "Should be -1 as S is still pressed. It's value: "
+	            << new_actions.begin()->value);
+	handle(new_actions);
 
 	key_callback(key::S, key_state::Released);
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 1 &&
-	         actions.begin()->action == (action_slot_t)input_action::YAxis),
+	         actions.begin()->action == (slot_t)input_action::YAxis),
 	        "S released, owned by player, should be handled");
 	GOODERT((actions.begin()->value == 0),
 	        "Should be 0 as both W & S are released/up");
@@ -130,7 +127,7 @@ int main(int, char **)
 	key_callback(key::Up, key_state::Pressed);
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 1 &&
-	         actions.begin()->action == (action_slot_t)input_action::YAxis),
+	         actions.begin()->action == (slot_t)input_action::YAxis),
 	        "Should work with W");
 	GOODERT((actions.begin()->value == 1), "1 as if it's W");
 	handle(actions);
@@ -144,7 +141,7 @@ int main(int, char **)
 	key_callback(key::W, key_state::Released);
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 1 &&
-	         actions.begin()->action == (action_slot_t)input_action::YAxis) &&
+	         actions.begin()->action == (slot_t)input_action::YAxis) &&
 	            actions.begin()->value == 0,
 	        "Should work as 'Up' is 'Pressed'");
 	handle(actions);
