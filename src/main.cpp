@@ -2,6 +2,7 @@
 #include "glm/geometric.hpp"
 #include "glm/matrix.hpp"
 #include "input/input.h"
+#include "input/new_input.h"
 #include "mid/mid.h"
 #include "renderer/renderer.h"
 #include "util/arena.h"
@@ -29,6 +30,13 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 
+enum class input_state : uint8_t
+{
+	YAxis = 1,
+	XAxis,
+	Pause,
+};
+
 int main(int, char **)
 {
 	bool is_two_players = false;
@@ -41,10 +49,44 @@ int main(int, char **)
 	platform::tick_timer timer{};
 
 	platform::window_data window{};
-	if (!platform::init(800, 600, window))
+	if (!platform::init(800, 600, window, new_input::key_callback))
 	{
 		LOG("platform::init failed");
 		return -1;
+	}
+
+	new_input::action_owner player1 = new_input::get_new_owner();
+	{ // Scope where I'm using new_input namespace
+		using namespace new_input;
+
+		// Key, When it should be marked as changed, State, Effect, initial
+		// state
+		meta_key forward{player1,
+		                 (key_state_t)key_state::Pressed |
+		                     (key_state_t)key_state::Released,
+		                 (state_idx)input_state::YAxis, action_effect::Negative,
+		                 key_state::Up};
+		meta_key backward{player1,
+		                  (key_state_t)key_state::Pressed |
+		                      (key_state_t)key_state::Released,
+		                  (state_idx)input_state::YAxis,
+		                  action_effect::Positive, key_state::Up};
+		meta_key right{player1,
+		               (key_state_t)key_state::Pressed |
+		                   (key_state_t)key_state::Released,
+		               (state_idx)input_state::XAxis, action_effect::Positive,
+		               key_state::Up};
+		meta_key left{player1,
+		              (key_state_t)key_state::Pressed |
+		                  (key_state_t)key_state::Released,
+		              (state_idx)input_state::XAxis, action_effect::Negative,
+		              key_state::Up};
+
+		bind(key::Up, forward);
+		bind(key::W, forward);
+		bind(key::S, backward);
+		bind(key::D, right);
+		bind(key::A, left);
 	}
 
 	const char *textures[]{
@@ -117,14 +159,6 @@ int main(int, char **)
 
 	smc.mesh_storage = &game_scene.entity_data.mesh_storage;
 	smc.commands_handle = &game_scene.draw_info.commands_handle;
-
-	struct player_input_ctx
-	{
-		ecs::storage &player_storage;
-		const ecs::entity player;
-	};
-	player_input_ctx player1_input_ctx{
-		.player_storage = game_scene.entity_data.player_storage, .player = {0}};
 #pragma endregion
 
 #pragma region admin_input
@@ -223,170 +257,6 @@ int main(int, char **)
 			renderer::update_draw_commands(cv2, last_comp_base,
 		                                   *smc.commands_handle);
 		});
-#pragma endregion
-
-#pragma region player_1_input
-	input::bind_key(player_1, GLFW_KEY_W, GLFW_PRESS | GLFW_RELEASE,
-	                &player1_input_ctx,
-	                [](void *data, int new_state)
-	                {
-						auto pic = (player_input_ctx *)data;
-						mid::player_component *pc{};
-
-						CHECK((ecs::get_component_chill(
-								  pic->player_storage, pic->player,
-								  sizeof(mid::player_component), (void **)&pc)),
-		                      "Failed getting player component");
-
-						auto v3 = &pc->movement;
-
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_S) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->z = 0;
-							}
-							else
-							{
-								v3->z = -1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_S) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->z = 1;
-							}
-							else
-							{
-								v3->z = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_1, GLFW_KEY_S, GLFW_PRESS | GLFW_RELEASE,
-	                &player1_input_ctx,
-	                [](void *data, int new_state)
-	                {
-						auto pic = (player_input_ctx *)data;
-						mid::player_component *pc{};
-
-						CHECK((ecs::get_component_chill(
-								  pic->player_storage, pic->player,
-								  sizeof(mid::player_component), (void **)&pc)),
-		                      "Failed getting player component");
-
-						auto v3 = &pc->movement;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_W) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->z = 0;
-							}
-							else
-							{
-								v3->z = 1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_W) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->z = -1;
-							}
-							else
-							{
-								v3->z = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_1, GLFW_KEY_A, GLFW_PRESS | GLFW_RELEASE,
-	                &player1_input_ctx,
-	                [](void *data, int new_state)
-	                {
-						auto pic = (player_input_ctx *)data;
-						mid::player_component *pc{};
-
-						CHECK((ecs::get_component_chill(
-								  pic->player_storage, pic->player,
-								  sizeof(mid::player_component), (void **)&pc)),
-		                      "Failed getting player component");
-
-						auto v3 = &pc->movement;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_D) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->x = 0;
-							}
-							else
-							{
-								v3->x = -1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_D) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->x = 1;
-							}
-							else
-							{
-								v3->x = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_1, GLFW_KEY_D, GLFW_PRESS | GLFW_RELEASE,
-	                &player1_input_ctx,
-	                [](void *data, int new_state)
-	                {
-						auto pic = (player_input_ctx *)data;
-						mid::player_component *pc{};
-
-						CHECK((ecs::get_component_chill(
-								  pic->player_storage, pic->player,
-								  sizeof(mid::player_component), (void **)&pc)),
-		                      "Failed getting player component");
-
-						auto v3 = &pc->movement;
-
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_A) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->x = 0;
-							}
-							else
-							{
-								v3->x = 1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_A) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->x = -1;
-							}
-							else
-							{
-								v3->x = 0;
-							}
-						}
-					});
 #pragma endregion
 
 #pragma region player_2_input
@@ -583,10 +453,6 @@ int main(int, char **)
 					});
 #pragma endregion
 
-	glfwSetKeyCallback(window.platform_window,
-	                   [](GLFWwindow *, int key, int, int action, int)
-	                   { input::execute_action(key, action); });
-
 	glfwSetCursorPos(window.platform_window, (double)window.width / 2,
 	                 (double)window.height / 2);
 	glfwGetCursorPos(window.platform_window, &current_cursor_pos.x,
@@ -611,6 +477,41 @@ int main(int, char **)
 		                               (void **)&player1_transform),
 		      "Couldn't get player transform");
 
+#pragma region new_input
+		auto actions = new_input::get_dirty_actions(player1);
+		for (auto &action_data : actions)
+		{
+			switch (action_data.action)
+			{
+			case (new_input::state_idx)input_state::YAxis:
+			{
+				LOG("YAxis!");
+				pc->movement.y = action_data.value;
+			}
+			break;
+
+			case (new_input::state_idx)input_state::XAxis:
+			{
+				LOG("XAxis!");
+				pc->movement.x = action_data.value;
+			}
+			break;
+
+			case (new_input::state_idx)input_state::Pause:
+			{
+				LOG("Pause!");
+			}
+			break;
+
+			default:
+			{
+				LOG("Not implemented");
+			}
+			break;
+			}
+		}
+#pragma endregion
+
 #pragma region handle-input
 		last_cursor_pos = current_cursor_pos;
 		glfwGetCursorPos(window.platform_window, &current_cursor_pos.x,
@@ -633,9 +534,14 @@ int main(int, char **)
 				glm::rotate(glm::mat4{1}, (float)rotation.x, player1_up);
 		}
 
-		if (pc->movement != glm::vec3{0})
+		if (pc->movement != glm::vec<2, int32_t>{0})
 		{
-			glm::vec3 movement = glm::normalize(pc->movement);
+			glm::vec<2, float> normalized_inp{
+				glm::normalize(glm::vec<2, float>(pc->movement))};
+
+			glm::vec3 movement =
+				glm::vec3{normalized_inp.x, 0, normalized_inp.y};
+
 			movement *= static_cast<float>(movement_speed *
 			                               platform::delta_time(timer));
 			*player1_transform = glm::translate(*player1_transform, movement);
