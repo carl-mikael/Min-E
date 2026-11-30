@@ -16,6 +16,9 @@ enum class key : key_t
 	D,
 	ESC,
 	Up,
+	Space,
+	F,
+	M,
 };
 
 using key_state_t = uint8_t;
@@ -36,14 +39,8 @@ enum class action_effect : int8_t
 	Toggle,
 };
 
-// User should create: enum class action for actions 0-31
-struct action_slot
-{
-	uint32_t slot_mask;
-};
-
 // Which state the binding should work on.
-// The 0 to 31 is allowed.
+// The 0 to nr of bits -1 is allowed. 0 to 31 for uint32_t.
 using state_idx = uint32_t;
 
 struct action_owner

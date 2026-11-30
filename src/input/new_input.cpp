@@ -79,6 +79,30 @@ constexpr void translate_glfw_codes(const int32_t glfw_key,
 	}
 	break;
 
+	case GLFW_KEY_SPACE:
+	{
+		out_key = key::Space;
+	}
+	break;
+
+	case GLFW_KEY_ESCAPE:
+	{
+		out_key = key::ESC;
+	}
+	break;
+
+	case GLFW_KEY_F:
+	{
+		out_key = key::F;
+	}
+	break;
+
+	case GLFW_KEY_M:
+	{
+		out_key = key::M;
+	}
+	break;
+
 	default:
 	{
 		// GOODERT((false), "Missing translation for glfw key: " << glfw_key);
@@ -217,7 +241,6 @@ void new_input::bind(key k, meta_key b) noexcept
 
 	key_data kd{};
 	kd.meta_key_id = get_hash(b);
-	LOG("Hash: " << kd.meta_key_id);
 
 	keys[k] = kd;
 
