@@ -108,3 +108,8 @@ bool platform::update(const platform::window_data &window,
 
 	return true;
 }
+
+void platform::qclose(const window_data &window) noexcept
+{
+	glfwSetWindowShouldClose(window.platform_window, true);
+}

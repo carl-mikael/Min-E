@@ -32,6 +32,9 @@ inline constexpr float get_aspect(const window_data &window,
 bool update(const platform::window_data &window,
             platform::tick_timer &timer) noexcept;
 
+// Close at next update
+void qclose(const window_data &window) noexcept;
+
 inline double delta_time(const tick_timer &timer) noexcept
 {
 	return timer.tick_time - timer.last_time;
