@@ -26,12 +26,12 @@ void handle_input(const new_input::dirty_actions_t &actions)
 	{
 		switch (action_data.action)
 		{
-		case (slot_t)input_action::YAxis:
+		case (state_idx)input_action::YAxis:
 		{
 			LOG("YAxis!");
 		}
 		break;
-		case (slot_t)input_action::Pause:
+		case (state_idx)input_action::Pause:
 		{
 			LOG("Pause!");
 		}
@@ -49,23 +49,24 @@ int main(int, char **)
 {
 	action_owner player1 = get_new_owner();
 
-	// Key, When it should be marked as changed, State, Effect, initial state
+	// Key, When it should be marked as changed, State, Effect, initial
+	// state
 	meta_key forward{
 		player1,
 		(key_state_t)key_state::Pressed | (key_state_t)key_state::Released,
-		(slot_t)input_action::YAxis, action_effect::Positive, key_state::Up};
+		(state_idx)input_action::YAxis, action_effect::Positive, key_state::Up};
 	meta_key backward{
 		player1,
 		(key_state_t)key_state::Pressed | (key_state_t)key_state::Released,
-		(slot_t)input_action::YAxis, action_effect::Negative, key_state::Up};
+		(state_idx)input_action::YAxis, action_effect::Negative, key_state::Up};
 	meta_key right{
 		player1,
 		(key_state_t)key_state::Pressed | (key_state_t)key_state::Released,
-		(slot_t)input_action::XAxis, action_effect::Positive, key_state::Up};
+		(state_idx)input_action::XAxis, action_effect::Positive, key_state::Up};
 	meta_key left{
 		player1,
 		(key_state_t)key_state::Pressed | (key_state_t)key_state::Released,
-		(slot_t)input_action::XAxis, action_effect::Negative, key_state::Up};
+		(state_idx)input_action::XAxis, action_effect::Negative, key_state::Up};
 
 	bind(key::Up, forward);
 	bind(key::W, forward);
@@ -74,13 +75,13 @@ int main(int, char **)
 	bind(key::A, left);
 
 	// Simulate platform sending key
-	GOODERT((!is_dirty((slot_t)input_action::YAxis)), "Shouldn't be dirty");
-	key_callback(key::W, key_state::Pressed);
-	GOODERT((is_dirty((slot_t)input_action::YAxis)), "Should be dirty");
-	key_callback(key::S, key_state::Pressed);
+	GOODERT((!is_dirty((state_idx)input_action::YAxis)), "Shouldn't be dirty");
+	process_callback(key::W, key_state::Pressed);
+	GOODERT((is_dirty((state_idx)input_action::YAxis)), "Should be dirty");
+	process_callback(key::S, key_state::Pressed);
 
-	key_callback(key::D, key_state::Pressed);
-	key_callback(key::S, key_state::Released);
+	process_callback(key::D, key_state::Pressed);
+	process_callback(key::S, key_state::Released);
 
 	auto actions = get_dirty_actions(player1);
 
@@ -89,12 +90,12 @@ int main(int, char **)
 	{
 		switch (action_data.action)
 		{
-		case (slot_t)input_action::YAxis:
+		case (state_idx)input_action::YAxis:
 		{
 			movement_inp.y = action_data.value;
 		}
 		break;
-		case (slot_t)input_action::XAxis:
+		case (state_idx)input_action::XAxis:
 		{
 			movement_inp.x = action_data.value;
 		}
@@ -109,7 +110,7 @@ int main(int, char **)
 
 	LOG_MEM("Movement inp: ", glm::value_ptr(movement_inp), 2);
 
-	return 1;
+	return 0;
 }
 
 int new_input_test()
@@ -117,17 +118,18 @@ int new_input_test()
 	action_owner player1 = get_new_owner();
 	action_owner admin = get_new_owner();
 
-	// Key, When it should be marked as changed, State, Effect, initial state
+	// Key, When it should be marked as changed, State, Effect, initial
+	// state
 	meta_key forward{
 		player1,
 		(key_state_t)key_state::Pressed | (key_state_t)key_state::Released,
-		(slot_t)input_action::YAxis, action_effect::Positive, key_state::Up};
+		(state_idx)input_action::YAxis, action_effect::Positive, key_state::Up};
 	meta_key backward{
 		player1,
 		(key_state_t)key_state::Pressed | (key_state_t)key_state::Released,
-		(slot_t)input_action::YAxis, action_effect::Negative, key_state::Up};
+		(state_idx)input_action::YAxis, action_effect::Negative, key_state::Up};
 	meta_key pause{admin, (key_state_t)key_state::Pressed,
-	               (slot_t)input_action::Pause, action_effect::Toggle,
+	               (state_idx)input_action::Pause, action_effect::Toggle,
 	               key_state::Up};
 
 	bind(key::W, forward);
@@ -136,21 +138,21 @@ int new_input_test()
 	bind(key::ESC, pause);
 
 	// Simulate platform sending key
-	key_callback(key::W, key_state::Pressed);
-	key_callback(key::S, key_state::Pressed);
+	process_callback(key::W, key_state::Pressed);
+	process_callback(key::S, key_state::Pressed);
 
 	// Consume
 	auto actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 1), "Calling W&S should result in one action");
-	GOODERT((actions.begin()->action == (slot_t)input_action::YAxis),
+	GOODERT((actions.begin()->action == (state_idx)input_action::YAxis),
 	        "Should be the YAxis action");
 	GOODERT((actions.begin()->value == 0),
 	        "Should be zero as W add 1 and S removes 1");
 	handle_input(actions);
 
-	key_callback(key::S, key_state::Pressed);
-	key_callback(key::D, key_state::Pressed);
-	key_callback(key::ESC, key_state::Pressed);
+	process_callback(key::S, key_state::Pressed);
+	process_callback(key::D, key_state::Pressed);
+	process_callback(key::ESC, key_state::Pressed);
 
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 0),
@@ -160,11 +162,11 @@ int new_input_test()
 
 	actions = get_dirty_actions(admin);
 	GOODERT((actions.size() == 1 &&
-	         actions.begin()->action == (slot_t)input_action::Pause),
+	         actions.begin()->action == (state_idx)input_action::Pause),
 	        "Esc was pressed, owned by admin, it should pause");
 	handle_input(actions);
 
-	key_callback(key::W, key_state::Down);
+	process_callback(key::W, key_state::Down);
 
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 0),
@@ -172,50 +174,50 @@ int new_input_test()
 	        "set to only be marked as dirty when it's Pressed or Released");
 	handle_input(actions);
 
-	key_callback(key::W, key_state::Released);
+	process_callback(key::W, key_state::Released);
 
 	// actions = get_dirty_actions(player1);
 	auto new_actions = get_dirty_actions(player1);
 	GOODERT((new_actions.size() == 1 &&
-	         new_actions.begin()->action == (slot_t)input_action::YAxis),
+	         new_actions.begin()->action == (state_idx)input_action::YAxis),
 	        "W released, owned by player, should be handled");
 	GOODERT((new_actions.begin()->value == -1),
 	        "Should be -1 as S is still pressed. It's value: "
 	            << new_actions.begin()->value);
 	handle_input(new_actions);
 
-	key_callback(key::S, key_state::Released);
+	process_callback(key::S, key_state::Released);
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 1 &&
-	         actions.begin()->action == (slot_t)input_action::YAxis),
+	         actions.begin()->action == (state_idx)input_action::YAxis),
 	        "S released, owned by player, should be handled");
 	GOODERT((actions.begin()->value == 0),
 	        "Should be 0 as both W & S are released/up");
 	handle_input(actions);
 
-	key_callback(key::Up, key_state::Pressed);
+	process_callback(key::Up, key_state::Pressed);
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 1 &&
-	         actions.begin()->action == (slot_t)input_action::YAxis),
+	         actions.begin()->action == (state_idx)input_action::YAxis),
 	        "Should work with W");
 	GOODERT((actions.begin()->value == 1), "1 as if it's W");
 	handle_input(actions);
 
-	key_callback(key::W, key_state::Pressed);
+	process_callback(key::W, key_state::Pressed);
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 0),
 	        "Shouldn't be able to happen as 'Up' is already 'Pressed'");
 	handle_input(actions);
 
-	key_callback(key::W, key_state::Released);
+	process_callback(key::W, key_state::Released);
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 1 &&
-	         actions.begin()->action == (slot_t)input_action::YAxis) &&
+	         actions.begin()->action == (state_idx)input_action::YAxis) &&
 	            actions.begin()->value == 0,
 	        "Should work as 'Up' is 'Pressed'");
 	handle_input(actions);
 
-	key_callback(key::Up, key_state::Released);
+	process_callback(key::Up, key_state::Released);
 	actions = get_dirty_actions(player1);
 	GOODERT((actions.size() == 0),
 	        "Nothing should happens since 'W' already entered 'Release'");
