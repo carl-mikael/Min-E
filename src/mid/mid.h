@@ -4,6 +4,7 @@
 #include "../renderer/renderer.h"
 #include "../util/ecs.h"
 
+#include "glm/detail/type_vec2.hpp"
 #include "glm/ext/vector_float3.hpp"
 #include <cstdint>
 #include <vector>
@@ -50,7 +51,7 @@ struct game_scene
 
 struct player_component
 {
-	glm::vec3 movement;
+	glm::vec<2, int32_t> movement;
 	float yaw;
 };
 
