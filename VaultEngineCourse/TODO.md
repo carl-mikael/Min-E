@@ -33,6 +33,13 @@ kanban-plugin: board
 
 ## Done
 
+- [ ] Iterator for ECS components
+
+
+***
+
+## Archive
+
 - [ ] [[ECS]]
 - [ ] At least these Components:
 	- [x] Iterate over Name/Tag and log result
