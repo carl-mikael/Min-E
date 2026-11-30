@@ -19,6 +19,7 @@ enum class key : key_t
 	Space,
 	F,
 	M,
+	L,
 };
 
 using key_state_t = uint8_t;
@@ -29,6 +30,7 @@ enum class key_state : key_state_t
 	Down = 1 << 1,
 	Released = 1 << 2,
 	Up = 1 << 3,
+	PressedAndReleased = Pressed | Released,
 };
 
 enum class action_effect : int8_t
