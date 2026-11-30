@@ -15,7 +15,7 @@
 
 namespace // Helpers
 {
-bool load_asset(const char *file, am::models_data &out_models) noexcept
+bool load_asset(const char *const file, am::models_data &out_models) noexcept
 {
 	LOG("Integrated loader, loading: " << file);
 	Assimp::Importer importer;
@@ -84,7 +84,7 @@ bool load_asset(const char *file, am::models_data &out_models) noexcept
 }
 } // namespace
 
-bool am::load_models(const char *files[], uint32_t file_count,
+bool am::load_models(const char *const files[], const uint32_t file_count,
                      models_data &out_models,
                      model_handles &out_model_handles) noexcept
 {
@@ -109,7 +109,7 @@ bool am::load_models(const char *files[], uint32_t file_count,
 	return true;
 }
 
-bool am::load_scene(const char *file, scene_data &out_scene) noexcept
+bool am::load_scene(const char *const file, scene_data &out_scene) noexcept
 {
 	LOG("Loading scene" << file);
 
@@ -202,18 +202,19 @@ bool am::load_scene(const char *file, scene_data &out_scene) noexcept
 	return true;
 }
 
-bool am::load_textures(const char *textures[], const size_t texture_count,
+bool am::load_textures(const char *const in_texture_paths[],
+                       const size_t texture_count,
                        const unsigned char *out_texture_data_arr[]) noexcept
 {
 	int width, height, nr_channels;
 	for (size_t i{0}; i < texture_count; ++i)
 	{
 		const unsigned char *data =
-			stbi_load(textures[i], &width, &height, &nr_channels, 0);
+			stbi_load(in_texture_paths[i], &width, &height, &nr_channels, 0);
 
 		if (data == nullptr)
 		{
-			LOG("Couldn't get texture from: " << textures[i]);
+			LOG("Couldn't get texture from: " << in_texture_paths[i]);
 			return false;
 		}
 

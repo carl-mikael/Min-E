@@ -40,16 +40,16 @@ constinit action actions[sizeof(slot_t) * 8] = {{0}};
 std::unordered_map<decltype(action_owner::id), slot_t> owner_to_dirt_actions{};
 constinit uint32_t owner_counter{0};
 
-slot_t set_bit(slot_t &bits, decltype(action_slot::slot_mask) slot) noexcept
+inline constexpr slot_t set_bit(slot_t &bits,
+                                decltype(action_slot::slot_mask) slot) noexcept
 {
 	return bits |= (1 << slot);
 }
 
-meta_key_hash get_hash(meta_key binding) noexcept
+inline meta_key_hash get_hash(meta_key binding) noexcept
 {
-	const size_t hash = std::hash<int>()(binding.action) ^
-	                    (std::hash<int>()((int32_t)binding.effect) << 1);
-	return hash;
+	return std::hash<int>()(binding.action) ^
+	       (std::hash<int>()((int32_t)binding.effect) << 1);
 }
 
 bool legal_state_change(key_state current, key_state new_state) noexcept

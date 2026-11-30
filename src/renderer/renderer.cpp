@@ -36,7 +36,7 @@ bool could_compile(unsigned int shader, const char *shader_path) noexcept
 
 bool set_unused_slot(renderer::slots &slots, renderer::slots &out_slot) noexcept
 {
-	uint32_t slots_left = std::countl_zero(slots.used);
+	uint16_t slots_left = static_cast<uint16_t>(std::countl_zero(slots.used));
 	if (slots_left == 0)
 	{
 		LOG("No free slot, setting out_slot to 0");
@@ -45,7 +45,7 @@ bool set_unused_slot(renderer::slots &slots, renderer::slots &out_slot) noexcept
 	}
 
 	out_slot.used = 16 - slots_left;
-	uint32_t mask = uint32_t{1} << out_slot.used;
+	uint16_t mask = uint16_t{1} << out_slot.used;
 
 	slots.used |= mask;
 	return true;
@@ -119,6 +119,32 @@ constexpr bool get_texture_format(const int nr_channels,
 	}
 
 	return true;
+}
+
+constexpr GLenum get_gl_format(const renderer::texture_format format) noexcept
+{
+	GLenum gl_format{GL_RGBA8};
+	switch (format)
+	{
+	case (renderer::texture_format)0: // Incase I want to switch name.
+	                                  // Invalid/None/etc.
+	{
+		LOG("Invalid format, using RGBA8");
+	}
+	break;
+	case renderer::texture_format::RGBA8:
+	{
+		gl_format = GL_RGBA8;
+	}
+	break;
+	default:
+	{
+		LOG("Unimplemented format, using RGBA8");
+	}
+	break;
+	}
+
+	return gl_format;
 }
 
 } // namespace
@@ -241,33 +267,15 @@ void renderer::create_texture3D(const int width, const int height,
 	glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &out_tex3d.handle);
 	out_tex3d.width = width;
 	out_tex3d.height = height;
-	GLenum gl_format{GL_RGBA8};
-	switch (format)
-	{
-	case (texture_format)0: // Incase I want to switch name. Invalid/None/etc.
-	{
-		LOG("Invalid format, using RGBA8");
-	}
-	break;
-	case texture_format::RGBA8:
-	{
-		gl_format = GL_RGBA8;
-	}
-	break;
-	default:
-	{
-		LOG("Unimplemented format, using RGBA8");
-	}
-	break;
-	}
-
-	out_tex3d.format = gl_format;
+	out_tex3d.format = format;
 
 	set_texture_params(out_tex3d.handle);
 
+	GLenum gl_format{get_gl_format(format)};
+
 	constexpr int mipmaps = 1;
-	glTextureStorage3D(out_tex3d.handle, mipmaps, out_tex3d.format,
-	                   out_tex3d.width, out_tex3d.height, MAX_TEXTURE_LAYERS);
+	glTextureStorage3D(out_tex3d.handle, mipmaps, gl_format, out_tex3d.width,
+	                   out_tex3d.height, MAX_TEXTURE_LAYERS);
 }
 
 bool renderer::upload_texture(const texture3D tex3d, const uint32_t index,

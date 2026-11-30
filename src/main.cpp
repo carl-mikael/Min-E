@@ -649,7 +649,8 @@ int main(int, char **)
 		void (*bounce)(void *) = [](void *component)
 		{
 			auto &transform = *reinterpret_cast<glm::mat4 *>(component);
-			const float move = 0.02f * sin(counter * 0.025f);
+			const float move =
+				0.02f * sin(static_cast<float>(counter) * 0.025f);
 			glm::vec3 comp_move =
 				glm::inverse(transform) * glm::vec4{0, move, 0, 0};
 			transform = glm::translate(transform, comp_move);

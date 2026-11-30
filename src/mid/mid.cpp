@@ -13,7 +13,7 @@ namespace
 {
 
 void upload_scene(mid::game_scene &out_game_scene,
-                  const std::vector<float> &instance_offsets) noexcept
+                  const std::vector<float> &in_instance_offsets) noexcept
 {
 	renderer::upload_texture_map_data(
 		out_game_scene.model_collection.tex_map_ubo, 0,
@@ -39,8 +39,9 @@ void upload_scene(mid::game_scene &out_game_scene,
 		renderer::upload_draw_commands(cv);
 
 	CHECK(renderer::upload_instance_offsets(
-			  {.data = instance_offsets.data(),
-	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
+			  {.data = in_instance_offsets.data(),
+	           .bytes =
+	               in_instance_offsets.size() * sizeof(in_instance_offsets[0])},
 			  out_game_scene.draw_info.offsets_handle),
 	      "Failed uploading instance offsets");
 }
@@ -64,7 +65,7 @@ void create_entity_storages(mid::game_scene &game_scene) noexcept
 	      "Failed creating player_storage");
 }
 
-void set_texture_data(int texture_size, const char **textures,
+void set_texture_data(int texture_size, const char *const *const in_textures,
                       const uint32_t count,
                       mid::model_collection &model_collection) noexcept
 {
@@ -73,7 +74,7 @@ void set_texture_data(int texture_size, const char **textures,
 	                           model_collection.tex_storage_handle);
 
 	std::vector<const unsigned char *> texture_data_arr(count);
-	am::load_textures(textures, count, texture_data_arr.data());
+	am::load_textures(in_textures, count, texture_data_arr.data());
 	renderer::upload_textures(model_collection.tex_storage_handle, 0,
 	                          texture_data_arr.data(), count);
 	renderer::bind_texture3D(model_collection.tex_storage_handle);
@@ -81,11 +82,12 @@ void set_texture_data(int texture_size, const char **textures,
 	model_collection.tex_map_ubo = renderer::create_texture_map_ubo();
 }
 
-void set_model_data(const char **models, const uint32_t count,
+void set_model_data(const char *const *const in_models, const uint32_t count,
                     mid::model_collection &mc) noexcept
 {
-	CHECK(am::load_models(models, count, mc.collection_data, mc.model_handles),
-	      "Failed to load models");
+	CHECK(
+		am::load_models(in_models, count, mc.collection_data, mc.model_handles),
+		"Failed to load models");
 
 	const float *vertex_data =
 		am::get_data(mc.collection_data.vertices.front());
@@ -102,14 +104,14 @@ void set_model_data(const char **models, const uint32_t count,
 	                                   mc.instance_offsets_slot);
 }
 
-void create_scene_entities(const char *scene_path,
+void create_scene_entities(const char *const in_scene_path,
                            mid::game_scene &out_game_scene) noexcept
 {
 	create_entity_storages(out_game_scene);
 
 	am::scene_data scene{};
-	CHECK(am::load_scene(scene_path, scene),
-	      "Failed to load scene: " << scene_path);
+	CHECK(am::load_scene(in_scene_path, scene),
+	      "Failed to load scene: " << in_scene_path);
 
 	std::memcpy(&out_game_scene.start, scene.start_pos,
 	            sizeof(scene.start_pos));
@@ -163,9 +165,8 @@ void create_scene_entities(const char *scene_path,
 			std::memcpy((instance_offsets.data() + posx_idx),
 			            glm::value_ptr(glm::vec3{0}), sizeof(float) * 3);
 
-			auto _ =
-				ecs::add_raw(out_game_scene.entity_data.transform_storage,
-			                 entity, glm::translate(glm::mat4{1}, model_pos));
+			ecs::add_raw(out_game_scene.entity_data.transform_storage, entity,
+			             glm::translate(glm::mat4{1}, model_pos));
 		}
 		else
 		{
@@ -173,10 +174,9 @@ void create_scene_entities(const char *scene_path,
 			                             scene.start_pos[2]};
 			const glm::vec3 player_goal{scene.goal_pos[0], scene.goal_pos[1],
 			                            scene.goal_pos[2]};
-			auto _ = ecs::add_raw(
-				out_game_scene.entity_data.transform_storage, entity,
-				glm::inverse(glm::lookAt(player_start, player_goal,
-			                             glm::vec3{0, 1, 0})));
+			ecs::add_raw(out_game_scene.entity_data.transform_storage, entity,
+			             glm::inverse(glm::lookAt(player_start, player_goal,
+			                                      glm::vec3{0, 1, 0})));
 		}
 
 		// Create texture component. i=0 == first texture that's was loaded,
