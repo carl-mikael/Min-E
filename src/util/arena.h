@@ -59,17 +59,17 @@ template <typename T> struct it
 	std::byte *obj;
 	const size_t obj_size;
 
-	constexpr bool operator==(const it &other) noexcept
+	constexpr bool operator==(const it &other) const noexcept
 	{
 		return obj == other.obj;
 	}
 
-	constexpr bool operator!=(const it &other) noexcept
+	constexpr bool operator!=(const it &other) const noexcept
 	{
 		return !(*this == other);
 	}
 
-	constexpr T &get() noexcept { return *reinterpret_cast<T *>(obj); }
+	constexpr T &get() const noexcept { return *reinterpret_cast<T *>(obj); }
 
 	// Prefix
 	constexpr it &operator++() noexcept
