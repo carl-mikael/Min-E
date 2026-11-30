@@ -117,6 +117,14 @@ int main(int, char **)
 
 	smc.mesh_storage = &game_scene.entity_data.mesh_storage;
 	smc.commands_handle = &game_scene.draw_info.commands_handle;
+
+	struct player_input_ctx
+	{
+		ecs::storage &player_storage;
+		const ecs::entity player;
+	};
+	player_input_ctx player1_input_ctx{
+		.player_storage = game_scene.entity_data.player_storage, .player = {0}};
 #pragma endregion
 
 #pragma region admin_input
@@ -216,14 +224,6 @@ int main(int, char **)
 		                                   *smc.commands_handle);
 		});
 #pragma endregion
-
-	struct player_input_ctx
-	{
-		ecs::storage &player_storage;
-		const ecs::entity player;
-	};
-	player_input_ctx player1_input_ctx{
-		.player_storage = game_scene.entity_data.player_storage, .player = {0}};
 
 #pragma region player_1_input
 	input::bind_key(player_1, GLFW_KEY_W, GLFW_PRESS | GLFW_RELEASE,
