@@ -6,7 +6,6 @@ kanban-plugin: board
 
 ## Backlog
 
-- [ ] Understand the offsets/padding for std140: https://learnopengl.com/Advanced-OpenGL/Advanced-GLSL
 - [ ] Use 2 back frame buffers to avoid capping tick rate to monitor hz and still allow for vsync
 - [ ] Super set of GLSL, custom pre parsing before uploading source.
 	Or
@@ -15,25 +14,30 @@ kanban-plugin: board
 - [ ] vertex pulling
 - [ ] clang tidy
 - [ ] Window resizing
-- [ ] [[input system]]
-- [ ] Action queue instead of if-statements in engine loop
+- [ ] Engine Overview
+- [ ] add second player back
+- [ ] Multiple scenes, same vao.
+	Right now creating a new scene is a new vao, reuploading everything twice.
+- [ ] GPU Memory
+	- [ ] Let user decide how much to allocate, instead of max.
+	- [ ] Track how much is allocated
 
 
 ## Next
 
-- [ ] add second player back
-- [ ] add second scene back
-- [ ] Engine Overview
 
 
 ## Now
 
-- [ ] [[New Input]]
 
 
 ## Done
 
 - [ ] Iterator for ECS components
+- [ ] [[New Input]]
+- [ ] [[input system]]
+- [ ] Action queue instead of if-statements in engine loop
+- [ ] add second scene back
 
 
 ***
@@ -52,12 +56,6 @@ kanban-plugin: board
 - [ ] Handle Multiple Textures
 	- [x] Store multiple textures
 	- [x] Pull and use from frag
-
-
-***
-
-## Archive
-
 - [ ] Add mouse rotation control
 	- [x] Hide cursor
 - [ ] Camera control
@@ -140,6 +138,7 @@ kanban-plugin: board
 - [ ] Update command buffer dynamically.
 	Use 2 buffers to ping-pong between. So all the work stays on the GPU.
 	Update draw count based on it.
+- [ ] Understand the offsets/padding for std140: https://learnopengl.com/Advanced-OpenGL/Advanced-GLSL
 
 %% kanban:settings
 ```

@@ -1,0 +1,17 @@
+- Tried adding back scene switching. It's not working :c. First scene renders like once, freezes, then all textures become black. I can switch to the other scene, all textures are black, and can't switch back. Haven't looked into it yet, but I think I don't handle multiple texture storages. Feels like I'm overwriting data since I can switch once but not back. RenderDoc time.
+	- Also, right now, I'm creating one vao per scene. Uploading everything twice to the GPU. Will fix.
+- Was binding stuff during creation. That's why textures were black initially.
+- This is why textures were black after switching scenes, oops. That's 1024 on width & height, and max layers is 1048. Just about 17gb. Guess I'll have to manage GPU memory and not allocate like there's no next frame. I'll make the user decide how much to allocate.
+- I'll start tracking, in code, how much memory is uploaded.
+- Still can't switch scene back though.
+	- Not exactly sure what I changed that made it work. I was messing up the current_scene* somehow/somewhere, probably the comparison where I was toggling it between first and second &game_scene. Anyhow, scene switching is soo back. Still uploading stuff twice thought, started with that to get stuff working again before doing a more robust solution.
+![[Pasted image 20261130232711.png]]
+
+- New input system is sooooooooo much cleaner. One minor bug is that if W is being held and Up is pressed and released, the forward state will be 0 instead of -1. Should probably create an Enum for the combination of Pressed and Released. Brb.
+![[Pasted image 20261130195754.png]]
+
+Very nice.
+![[Pasted image 20261130200350.png]]
+
+- Handling input in the loop:
+![[Pasted image 20261130200511.png]]
