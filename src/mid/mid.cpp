@@ -105,7 +105,8 @@ void set_model_data(const char *const *const in_models, const uint32_t count,
 }
 
 void create_scene_entities(const char *const in_scene_path,
-                           mid::game_scene &out_game_scene) noexcept
+                           mid::game_scene &out_game_scene,
+                           std::vector<float> &out_instance_offsets) noexcept
 {
 	create_entity_storages(out_game_scene);
 
@@ -193,8 +194,7 @@ void create_scene_entities(const char *const in_scene_path,
 	             mid::player_component{});
 
 	out_game_scene.draw_info.nr_commands = entity_count;
-
-	upload_scene(out_game_scene, instance_offsets);
+	out_instance_offsets = instance_offsets;
 }
 
 } // namespace
@@ -208,7 +208,10 @@ void mid::create_game_scene(const scene_input input,
 	set_model_data(input.model_paths, input.model_count,
 	               out_scene.model_collection);
 
-	create_scene_entities(input.scene_path, out_scene);
+	std::vector<float> instance_offsets;
+	create_scene_entities(input.scene_path, out_scene, instance_offsets);
+
+	upload_scene(out_scene, instance_offsets);
 }
 
 void mid::use_game_scene(game_scene &game_scene) noexcept

@@ -53,4 +53,47 @@ get_last_e_idx(const arena &in_arena, size_t element_size) noexcept
 	return get_index_of_end(in_arena, element_size) - 1;
 }
 
+// Helper to iterate over arena mem
+template <typename T> struct it
+{
+	std::byte *obj;
+	const size_t obj_size;
+
+	constexpr bool operator==(const it &other) noexcept
+	{
+		return obj == other.obj;
+	}
+
+	constexpr bool operator!=(const it &other) noexcept
+	{
+		return !(*this == other);
+	}
+
+	constexpr T &get() noexcept { return *reinterpret_cast<T *>(obj); }
+
+	// Prefix
+	constexpr it &operator++() noexcept
+	{
+		obj = (obj + obj_size);
+		return *this;
+	}
+
+	// Postfix
+	constexpr it &operator++(int steps) noexcept
+	{
+		obj = obj + (obj_size * steps);
+		return *this;
+	}
+};
+
+template <typename T> inline mem::it<T> begin(arena &in_arena) noexcept
+{
+	return mem::it<T>{in_arena.buffer, sizeof(T)};
+}
+
+template <typename T> inline mem::it<T> end(arena &in_arena) noexcept
+{
+	return mem::it<T>{(in_arena.buffer + in_arena.base), sizeof(T)};
+}
+
 } // namespace mem
