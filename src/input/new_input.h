@@ -42,7 +42,9 @@ struct action_slot
 	uint32_t slot_mask;
 };
 
-using slot_t = decltype(action_slot::slot_mask);
+// Which state the binding should work on.
+// The 0 to 31 is allowed.
+using state_idx = uint32_t;
 
 struct action_owner
 {
@@ -52,7 +54,7 @@ struct action_owner
 // For the user to handle
 struct action_data
 {
-	slot_t action;
+	state_idx action;
 	int32_t value;
 
 	bool operator==(const action_data &other) const noexcept
@@ -82,7 +84,7 @@ struct meta_key
 	key_state_t filter;
 
 	// Which State to effect?
-	slot_t action;
+	state_idx action;
 
 	// How should this binding effect the action's value?
 	action_effect effect;
@@ -93,12 +95,16 @@ struct meta_key
 
 void bind(key k, meta_key b) noexcept;
 
-void key_callback(key k, key_state new_state) noexcept;
+// Use this
+void key_callback(int32_t key, int32_t new_state) noexcept;
+
+// Exposed for testing
+void process_callback(key k, key_state new_state) noexcept;
 
 dirty_actions_t get_dirty_actions(action_owner owner) noexcept;
 
 action_owner get_new_owner() noexcept;
 
-bool is_dirty(slot_t action) noexcept;
+bool is_dirty(state_idx action) noexcept;
 
 } // namespace new_input

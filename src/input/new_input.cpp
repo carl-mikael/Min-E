@@ -1,12 +1,14 @@
 #include "new_input.h"
 #include "../macros.h"
 
+#include <GLFW/glfw3.h>
 #include <cstddef>
 #include <cstdint>
 #include <unordered_map>
 
 namespace
 {
+
 using namespace new_input;
 
 using meta_key_hash = size_t;
@@ -35,15 +37,88 @@ std::unordered_map<key, key_data> keys{};
 // meta_key. Like 'W', and 'Up'.
 std::unordered_map<meta_key_hash, meta_key> bindings{};
 // The values of each action/state slot
-constinit action actions[sizeof(slot_t) * 8] = {{0}};
+constinit action actions[sizeof(state_idx) * 8] = {{0}};
 // Map of owner -> dirty actions/states
-std::unordered_map<decltype(action_owner::id), slot_t> owner_to_dirt_actions{};
+std::unordered_map<state_idx, state_idx> owner_to_dirt_actions{};
 constinit uint32_t owner_counter{0};
 
-inline constexpr slot_t set_bit(slot_t &bits,
-                                decltype(action_slot::slot_mask) slot) noexcept
+constexpr void translate_glfw_codes(const int32_t glfw_key,
+                                    const int32_t glfw_state, key &out_key,
+                                    key_state &out_state) noexcept
 {
-	return bits |= (1 << slot);
+	// Key
+	switch (glfw_key)
+	{
+	case GLFW_KEY_W:
+	{
+		out_key = key::W;
+	}
+	break;
+
+	case GLFW_KEY_A:
+	{
+		out_key = key::A;
+	}
+	break;
+
+	case GLFW_KEY_S:
+	{
+		out_key = key::S;
+	}
+	break;
+
+	case GLFW_KEY_D:
+	{
+		out_key = key::D;
+	}
+	break;
+
+	case GLFW_KEY_UP:
+	{
+		out_key = key::Up;
+	}
+	break;
+
+	default:
+	{
+		// GOODERT((false), "Missing translation for glfw key: " << glfw_key);
+		LOG("Missing translation for glfw key: " << glfw_key);
+	}
+	break;
+	}
+
+	// Key state
+	switch (glfw_state)
+	{
+	case GLFW_PRESS:
+	{
+		out_state = key_state::Pressed;
+	}
+	break;
+
+	case GLFW_REPEAT:
+	{
+		out_state = key_state::Down;
+	}
+	break;
+
+	case GLFW_RELEASE:
+	{
+		out_state = key_state::Released;
+	}
+	break;
+
+	default:
+	{
+		GOODERT((false), "State not implemented/translate: " << glfw_state);
+	}
+	break;
+	}
+}
+
+inline constexpr void set_bit(state_idx &bits, state_idx inp_state) noexcept
+{
+	bits |= (1 << inp_state);
 }
 
 inline meta_key_hash get_hash(meta_key binding) noexcept
@@ -137,11 +212,12 @@ void process_data(key_data kd) noexcept
 
 void new_input::bind(key k, meta_key b) noexcept
 {
-	CHECK((b.action >= 0 && b.action < (slot_t)std::size(actions)),
+	CHECK((b.action >= 0 && b.action < (state_idx)std::size(actions)),
 	      "Action is out of bounds you tried: " << b.action);
 
 	key_data kd{};
 	kd.meta_key_id = get_hash(b);
+	LOG("Hash: " << kd.meta_key_id);
 
 	keys[k] = kd;
 
@@ -156,7 +232,15 @@ void new_input::bind(key k, meta_key b) noexcept
 	}
 }
 
-void new_input::key_callback(key k, key_state new_state) noexcept
+void new_input::key_callback(int32_t glfw_key, int32_t glfw_new_state) noexcept
+{
+	key k{};
+	key_state new_state{};
+	translate_glfw_codes(glfw_key, glfw_new_state, k, new_state);
+	process_callback(k, new_state);
+}
+
+void new_input::process_callback(key k, key_state new_state) noexcept
 {
 	if (!keys.contains(k))
 	{
@@ -171,10 +255,10 @@ void new_input::key_callback(key k, key_state new_state) noexcept
 
 dirty_actions_t new_input::get_dirty_actions(action_owner owner) noexcept
 {
-	slot_t dirty_mask = owner_to_dirt_actions[owner.id];
+	state_idx dirty_mask = owner_to_dirt_actions[owner.id];
 	dirty_actions_t dirty_actions{};
 
-	for (size_t i{0}; i < sizeof(slot_t) * 8; ++i)
+	for (size_t i{0}; i < sizeof(state_idx) * 8; ++i)
 	{
 		const bool dirt_action = (dirty_mask & 1 << i) != 0;
 		if (!dirt_action)
@@ -183,7 +267,7 @@ dirty_actions_t new_input::get_dirty_actions(action_owner owner) noexcept
 		}
 
 		// Action 0 is reserved
-		action_data ad{(slot_t)i, actions[i].value};
+		action_data ad{(state_idx)i, actions[i].value};
 		dirty_actions.insert(ad);
 	}
 
@@ -199,7 +283,7 @@ action_owner new_input::get_new_owner() noexcept
 	return {++owner_counter};
 }
 
-bool new_input::is_dirty(slot_t action) noexcept
+bool new_input::is_dirty(state_idx action) noexcept
 {
 	for (const auto &pair : owner_to_dirt_actions)
 	{
