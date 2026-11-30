@@ -1,7 +1,6 @@
 #pragma once
 #include "glm/geometric.hpp"
 #include "glm/matrix.hpp"
-#include "input/input.h"
 #include "input/new_input.h"
 #include "mid/mid.h"
 #include "renderer/renderer.h"
@@ -32,20 +31,23 @@
 
 enum class input_state : uint8_t
 {
-	YAxis = 1,
+	YAxis,
 	XAxis,
-	Pause,
+	Quit,
+	ToggleSplitScreen,
+	ToggleLineMode,
+	MightyAction,
 };
 
 int main(int, char **)
 {
 	bool is_two_players = false;
 	bool line_mode = false;
-	int yaw_input2{0};
 	glm::vec<2, double> last_cursor_pos{0};
 	glm::vec<2, double> current_cursor_pos{0};
 	glm::vec<2, double> mouse_delta{0};
-	glm::vec3 movement_input2{0};
+	constexpr float movement_speed{20};
+	constexpr float yaw_speed{1};
 	platform::tick_timer timer{};
 
 	platform::window_data window{};
@@ -55,12 +57,16 @@ int main(int, char **)
 		return -1;
 	}
 
+#pragma region new_input
+	new_input::action_owner admin = new_input::get_new_owner();
 	new_input::action_owner player1 = new_input::get_new_owner();
-	{ // Scope where I'm using new_input namespace
+
+	{ // Scope where I'm using new_input namespace for temp stuff
 		using namespace new_input;
 
 		// Key, When it should be marked as changed, State, Effect, initial
 		// state
+		// --- Player 1
 		meta_key forward{player1,
 		                 (key_state_t)key_state::Pressed |
 		                     (key_state_t)key_state::Released,
@@ -81,13 +87,42 @@ int main(int, char **)
 		                  (key_state_t)key_state::Released,
 		              (state_idx)input_state::XAxis, action_effect::Negative,
 		              key_state::Up};
+		// --- Player1 end
 
+		// --- Admin
+		meta_key close{admin, (key_state_t)key_state::Pressed,
+		               (state_idx)input_state::Quit, action_effect::Toggle,
+		               key_state::Up};
+
+		meta_key toggle_split_screen{admin, (key_state_t)key_state::Pressed,
+		                             (state_idx)input_state::ToggleSplitScreen,
+		                             action_effect::Toggle, key_state::Up};
+
+		meta_key toggle_line_mode{admin, (key_state_t)key_state::Pressed,
+		                          (state_idx)input_state::ToggleLineMode,
+		                          action_effect::Toggle, key_state::Up};
+
+		meta_key mighty_action{admin, (key_state_t)key_state::Pressed,
+		                       (state_idx)input_state::MightyAction,
+		                       action_effect::Toggle, key_state::Up};
+		// --- Admin end
+
+		// --- Player1
 		bind(key::Up, forward);
 		bind(key::W, forward);
 		bind(key::S, backward);
 		bind(key::D, right);
 		bind(key::A, left);
+		// --- Player1 end
+
+		// --- Admin
+		bind(key::ESC, close);
+		bind(key::Space, toggle_split_screen);
+		bind(key::F, toggle_line_mode);
+		bind(key::M, mighty_action);
+		// --- Admin end
 	}
+#pragma endregion
 
 	const char *textures[]{
 		"asset/model/plank.jpg",
@@ -131,328 +166,6 @@ int main(int, char **)
 	renderer::upload_projection(mubo, glm::value_ptr(perspective));
 #pragma endregion
 
-#pragma region input_ctx
-	constexpr float movement_speed{20};
-	constexpr float yaw_speed{1};
-
-	input::input_owner player_1{};
-	input::input_owner player_2{};
-	input::get_owner(player_1);
-	input::get_owner(player_2);
-
-	struct switch_player_count_context
-	{
-		bool *is_two_players;
-		renderer::camera_ubo *mubo;
-		platform::window_data *window;
-	} spcc;
-
-	spcc.is_two_players = &is_two_players;
-	spcc.mubo = &mubo;
-	spcc.window = &window;
-
-	struct switch_mesh_ctx
-	{
-		ecs::storage *mesh_storage;
-		renderer::commands_handle *commands_handle;
-	} smc;
-
-	smc.mesh_storage = &game_scene.entity_data.mesh_storage;
-	smc.commands_handle = &game_scene.draw_info.commands_handle;
-#pragma endregion
-
-#pragma region admin_input
-	input::bind_key(player_1, GLFW_KEY_ESCAPE, GLFW_PRESS, &window,
-	                [](void *data, int)
-	                {
-						glfwSetWindowShouldClose(
-							((platform::window_data *)data)->platform_window,
-							true);
-					});
-
-	input::bind_key(
-		player_1, GLFW_KEY_SPACE, GLFW_PRESS, &spcc,
-		[](void *data, int new_state)
-		{
-			if (new_state != GLFW_PRESS)
-			{
-				return;
-			}
-
-			LOG("Space! - Changing player count");
-			auto spcc = (switch_player_count_context *)data;
-			*spcc->is_two_players = !*spcc->is_two_players;
-
-			if (*spcc->is_two_players)
-			{
-				glEnable(GL_SCISSOR_TEST);
-			}
-			else
-			{
-				glDisable(GL_SCISSOR_TEST);
-			}
-
-			glm::mat4 perspective = glm::perspective(
-				fov, platform::get_aspect(*spcc->window, *spcc->is_two_players),
-				near, far);
-
-			glNamedBufferSubData(spcc->mubo->handle, 0, sizeof(glm::mat4),
-		                         glm::value_ptr(perspective));
-		});
-
-	input::bind_key(player_1, GLFW_KEY_F, GLFW_PRESS, &line_mode,
-	                [](void *data, int new_state)
-	                {
-						if (new_state != GLFW_PRESS)
-						{
-							return;
-						}
-						LOG("f!");
-						bool *line_mode = (bool *)data;
-						*line_mode = !*line_mode;
-						glPolygonMode(GL_FRONT_AND_BACK,
-		                              *line_mode ? GL_LINE : GL_FILL);
-					});
-
-	input::bind_key(
-		player_1, GLFW_KEY_M, GLFW_PRESS, (void *)&smc,
-		[](void *data, int new_state)
-		{
-			if (new_state != GLFW_PRESS)
-			{
-				return;
-			}
-
-			switch_mesh_ctx &smc = *(switch_mesh_ctx *)data;
-
-			renderer::draw_command *command1{};
-			mem::get_obj_at_chill(smc.mesh_storage->components,
-		                          sizeof(renderer::draw_command), 0,
-		                          (void **)&command1);
-
-			const size_t last_comp_index = mem::get_last_e_idx(
-				smc.mesh_storage->components, sizeof(renderer::draw_command));
-
-			renderer::draw_command *command2{};
-			mem::get_obj_at_chill(smc.mesh_storage->components,
-		                          sizeof(renderer::draw_command),
-		                          last_comp_index, (void **)&command2);
-
-			std::swap(*command1, *command2);
-
-			renderer::command_view cv1{
-				.data = reinterpret_cast<renderer::draw_command *>(
-					smc.mesh_storage->components.buffer),
-				.bytes = sizeof(renderer::draw_command)};
-
-			const size_t last_comp_base = smc.mesh_storage->components.base -
-		                                  sizeof(renderer::draw_command);
-
-			renderer::command_view cv2{
-				.data = reinterpret_cast<renderer::draw_command *>(
-					smc.mesh_storage->components.buffer + last_comp_base),
-				.bytes = sizeof(renderer::draw_command)};
-
-			renderer::update_draw_commands(cv1, 0, *smc.commands_handle);
-			renderer::update_draw_commands(cv2, last_comp_base,
-		                                   *smc.commands_handle);
-		});
-#pragma endregion
-
-#pragma region player_2_input
-	input::bind_key(player_2, GLFW_KEY_RIGHT, GLFW_PRESS | GLFW_RELEASE,
-	                &movement_input2,
-	                [](void *data, int new_state)
-	                {
-						auto v3 = (glm::vec3 *)data;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_LEFT) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->x = 0;
-							}
-							else
-							{
-								v3->x = 1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_LEFT) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->x = -1;
-							}
-							else
-							{
-								v3->x = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_2, GLFW_KEY_LEFT, GLFW_PRESS | GLFW_RELEASE,
-	                &movement_input2,
-	                [](void *data, int new_state)
-	                {
-						auto v3 = (glm::vec3 *)data;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_RIGHT) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->x = 0;
-							}
-							else
-							{
-								v3->x = -1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_RIGHT) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->x = 1;
-							}
-							else
-							{
-								v3->x = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_2, GLFW_KEY_UP, GLFW_PRESS | GLFW_RELEASE,
-	                &movement_input2,
-	                [](void *data, int new_state)
-	                {
-						auto v3 = (glm::vec3 *)data;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_DOWN) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->z = 0;
-							}
-							else
-							{
-								v3->z = -1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_DOWN) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->z = 1;
-							}
-							else
-							{
-								v3->z = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_2, GLFW_KEY_DOWN, GLFW_PRESS | GLFW_RELEASE,
-	                &movement_input2,
-	                [](void *data, int new_state)
-	                {
-						auto v3 = (glm::vec3 *)data;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_UP) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->z = 0;
-							}
-							else
-							{
-								v3->z = 1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_UP) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								v3->z = -1;
-							}
-							else
-							{
-								v3->z = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_2, GLFW_KEY_RIGHT_SHIFT, GLFW_PRESS | GLFW_RELEASE,
-	                &yaw_input2,
-	                [](void *data, int new_state)
-	                {
-						auto &yaw_input = *(int *)data;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_END) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								yaw_input = 0;
-							}
-							else
-							{
-								yaw_input = 1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_END) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								yaw_input = -1;
-							}
-							else
-							{
-								yaw_input = 0;
-							}
-						}
-					});
-
-	input::bind_key(player_2, GLFW_KEY_END, GLFW_PRESS | GLFW_RELEASE,
-	                &yaw_input2,
-	                [](void *data, int new_state)
-	                {
-						auto &yaw_input = *(int *)data;
-						if (new_state == GLFW_PRESS)
-						{
-							if ((input::get_key_state(GLFW_KEY_RIGHT_SHIFT) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								yaw_input = 0;
-							}
-							else
-							{
-								yaw_input = -1;
-							}
-						}
-
-						if (new_state == GLFW_RELEASE)
-						{
-							if ((input::get_key_state(GLFW_KEY_RIGHT_SHIFT) &
-			                     (GLFW_PRESS | GLFW_REPEAT)) != 0)
-							{
-								yaw_input = 1;
-							}
-							else
-							{
-								yaw_input = 0;
-							}
-						}
-					});
-#pragma endregion
-
 	glfwSetCursorPos(window.platform_window, (double)window.width / 2,
 	                 (double)window.height / 2);
 	glfwGetCursorPos(window.platform_window, &current_cursor_pos.x,
@@ -478,34 +191,117 @@ int main(int, char **)
 		      "Couldn't get player transform");
 
 #pragma region new_input
-		auto actions = new_input::get_dirty_actions(player1);
-		for (auto &action_data : actions)
+		auto admin_dirty_inp_states = new_input::get_dirty_actions(admin);
+		for (auto &action_data : admin_dirty_inp_states)
+		{
+			switch (action_data.action)
+			{
+			case (new_input::state_idx)input_state::Quit:
+			{
+				LOG("Queueing close");
+				platform::qclose(window);
+			}
+			break;
+
+			case (new_input::state_idx)input_state::ToggleSplitScreen:
+			{
+				LOG("Space! - Changing player count");
+				is_two_players = !is_two_players;
+
+				if (is_two_players)
+				{
+					glEnable(GL_SCISSOR_TEST);
+				}
+				else
+				{
+					glDisable(GL_SCISSOR_TEST);
+				}
+
+				glm::mat4 perspective = glm::perspective(
+					fov, platform::get_aspect(window, is_two_players), near,
+					far);
+
+				glNamedBufferSubData(mubo.handle, 0, sizeof(glm::mat4),
+				                     glm::value_ptr(perspective));
+			}
+			break;
+
+			case (new_input::state_idx)input_state::ToggleLineMode:
+			{
+				line_mode = !line_mode;
+				glPolygonMode(GL_FRONT_AND_BACK, line_mode ? GL_LINE : GL_FILL);
+			}
+			break;
+
+			case (new_input::state_idx)input_state::MightyAction:
+			{
+				auto &mesh_components =
+					game_scene.entity_data.mesh_storage.components;
+				renderer::draw_command *command1{};
+				mem::get_obj_at_chill(mesh_components,
+				                      sizeof(renderer::draw_command), 0,
+				                      (void **)&command1);
+
+				const size_t last_comp_index = mem::get_last_e_idx(
+					mesh_components, sizeof(renderer::draw_command));
+
+				renderer::draw_command *command2{};
+				mem::get_obj_at_chill(mesh_components,
+				                      sizeof(renderer::draw_command),
+				                      last_comp_index, (void **)&command2);
+
+				std::swap(*command1, *command2);
+
+				renderer::command_view cv1{
+					.data = reinterpret_cast<renderer::draw_command *>(
+						mesh_components.buffer),
+					.bytes = sizeof(renderer::draw_command)};
+
+				const size_t last_comp_base =
+					mesh_components.base - sizeof(renderer::draw_command);
+
+				renderer::command_view cv2{
+					.data = reinterpret_cast<renderer::draw_command *>(
+						mesh_components.buffer + last_comp_base),
+					.bytes = sizeof(renderer::draw_command)};
+
+				renderer::update_draw_commands(
+					cv1, 0, game_scene.draw_info.commands_handle);
+				renderer::update_draw_commands(
+					cv2, last_comp_base, game_scene.draw_info.commands_handle);
+			}
+			break;
+
+			default:
+			{
+				LOG("Implementation for admin input is missing for: "
+				    << action_data.action);
+			}
+			break;
+			}
+		}
+
+		auto p1_dirty_inp_states = new_input::get_dirty_actions(player1);
+		for (auto &action_data : p1_dirty_inp_states)
 		{
 			switch (action_data.action)
 			{
 			case (new_input::state_idx)input_state::YAxis:
 			{
-				LOG("YAxis!");
 				pc->movement.y = action_data.value;
 			}
 			break;
 
 			case (new_input::state_idx)input_state::XAxis:
 			{
-				LOG("XAxis!");
 				pc->movement.x = action_data.value;
-			}
-			break;
-
-			case (new_input::state_idx)input_state::Pause:
-			{
-				LOG("Pause!");
 			}
 			break;
 
 			default:
 			{
-				LOG("Not implemented");
+				LOG("Implementation for player input is missing for: "
+				    << action_data.action);
 			}
 			break;
 			}
