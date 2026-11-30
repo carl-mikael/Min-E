@@ -70,16 +70,15 @@ void set_texture_data(int texture_size, const char *const *const in_textures,
                       mid::model_collection &model_collection) noexcept
 {
 	renderer::create_texture3D(texture_size, texture_size,
-	                           renderer::texture_format::RGBA8,
+	                           renderer::texture_format::RGBA8, count,
 	                           model_collection.tex_storage_handle);
 
 	std::vector<const unsigned char *> texture_data_arr(count);
 	am::load_textures(in_textures, count, texture_data_arr.data());
 	renderer::upload_textures(model_collection.tex_storage_handle, 0,
 	                          texture_data_arr.data(), count);
-	renderer::bind_texture3D(model_collection.tex_storage_handle);
 
-	model_collection.tex_map_ubo = renderer::create_texture_map_ubo();
+	model_collection.tex_map_ubo = renderer::create_texture_map_ubo(count);
 }
 
 void set_model_data(const char *const *const in_models, const uint32_t count,
@@ -222,6 +221,8 @@ void mid::use_game_scene(game_scene &game_scene) noexcept
 		game_scene.model_collection.instance_offsets_slot,
 		game_scene.draw_info.offsets_handle);
 	renderer::use_draw_commands(game_scene.draw_info.commands_handle);
+	renderer::bind_texture3D(game_scene.model_collection.tex_storage_handle);
+	renderer::use_texture_map_ubo(game_scene.model_collection.tex_map_ubo);
 }
 
 void mid::destroy_game_scene(game_scene &in_scene) noexcept

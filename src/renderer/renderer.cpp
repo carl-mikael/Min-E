@@ -211,15 +211,19 @@ renderer::camera_ubo renderer::create_matrix_ubo() noexcept
 	return mubo;
 }
 
-renderer::texture_map_ubo renderer::create_texture_map_ubo() noexcept
+renderer::texture_map_ubo
+renderer::create_texture_map_ubo(const size_t layers) noexcept
 {
 	GLuint tex_map;
 	glCreateBuffers(1, &tex_map);
 	// Each element in an array in ubo that uses std140 is 16 bytes
-	glNamedBufferStorage(tex_map, 16 * MAX_TEXTURE_LAYERS, nullptr,
-	                     GL_DYNAMIC_STORAGE_BIT);
-	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TEXTURE_MAP, tex_map);
+	glNamedBufferStorage(tex_map, 16 * layers, nullptr, GL_DYNAMIC_STORAGE_BIT);
 	return {.handle = tex_map};
+}
+
+void renderer::use_texture_map_ubo(const texture_map_ubo tex_map_ubo) noexcept
+{
+	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TEXTURE_MAP, tex_map_ubo.handle);
 }
 
 void renderer::upload_texture_map_data(
@@ -262,12 +266,18 @@ void renderer::bind_texture2D(const texture2D &texture_info) noexcept
 
 void renderer::create_texture3D(const int width, const int height,
                                 const texture_format format,
+                                const uint32_t layers,
                                 texture3D &out_tex3d) noexcept
 {
+	GOODERT((layers > 0 && layers <= MAX_TEXTURE_LAYERS),
+	        "Layers are out of bounds, you need at least one and max "
+	            << MAX_TEXTURE_LAYERS << " and you specified: " << layers);
+
 	glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &out_tex3d.handle);
 	out_tex3d.width = width;
 	out_tex3d.height = height;
 	out_tex3d.format = format;
+	out_tex3d.layers = layers;
 
 	set_texture_params(out_tex3d.handle);
 
@@ -275,7 +285,7 @@ void renderer::create_texture3D(const int width, const int height,
 
 	constexpr int mipmaps = 1;
 	glTextureStorage3D(out_tex3d.handle, mipmaps, gl_format, out_tex3d.width,
-	                   out_tex3d.height, MAX_TEXTURE_LAYERS);
+	                   out_tex3d.height, layers);
 }
 
 bool renderer::upload_texture(const texture3D tex3d, const uint32_t index,
@@ -341,12 +351,9 @@ bool renderer::upload_objects(const float_view &vertices,
 		return false;
 	}
 
-	// 0 = can't interact with it again from client side.
-	constexpr GLbitfield no_client_side_access = GL_DYNAMIC_STORAGE_BIT;
-
 	// vertices
 	glNamedBufferStorage(vbo, vertices.bytes, vertices.data,
-	                     no_client_side_access);
+	                     GL_DYNAMIC_STORAGE_BIT);
 
 	constexpr GLintptr position_offset = 0;
 	constexpr GLsizei stride = 8 * sizeof(float);
@@ -367,8 +374,7 @@ bool renderer::upload_objects(const float_view &vertices,
 	glVertexArrayAttribBinding(vao, ATTR_UV, slot.used);
 
 	// indices
-	glNamedBufferStorage(ebo, indices.bytes, indices.data,
-	                     no_client_side_access);
+	glNamedBufferStorage(ebo, indices.bytes, indices.data, 0);
 	glVertexArrayElementBuffer(vao, ebo);
 
 	out_handle.id = vao;

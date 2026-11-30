@@ -42,6 +42,7 @@ struct texture3D
 	int width;
 	int height;
 	texture_format format;
+	uint32_t layers;
 };
 
 struct float_view
@@ -110,7 +111,9 @@ void upload_view(camera_ubo mubo, const float *m44) noexcept;
 camera_ubo create_matrix_ubo() noexcept;
 
 [[nodiscard]]
-texture_map_ubo create_texture_map_ubo() noexcept;
+texture_map_ubo create_texture_map_ubo(const size_t layers) noexcept;
+
+void use_texture_map_ubo(const texture_map_ubo tex_map_ubo) noexcept;
 
 void upload_texture_map_data(const texture_map_ubo tex_map_ubo,
                              const size_t offset, const size_t bytes,
@@ -122,7 +125,7 @@ bool create_texture2D(const char *texture_path,
 void bind_texture2D(const texture2D &texture_info) noexcept;
 
 void create_texture3D(const int width, const int height,
-                      const texture_format format,
+                      const texture_format format, const uint32_t layers,
                       texture3D &out_tex3d) noexcept;
 
 bool upload_texture(const texture3D tex3d, const uint32_t index,

@@ -37,6 +37,7 @@ enum class input_state : uint8_t
 	ToggleSplitScreen,
 	ToggleLineMode,
 	MightyAction,
+	Change,
 };
 
 int main(int, char **)
@@ -67,24 +68,16 @@ int main(int, char **)
 		// Key, When it should be marked as changed, State, Effect, initial
 		// state
 		// --- Player 1
-		meta_key forward{player1,
-		                 (key_state_t)key_state::Pressed |
-		                     (key_state_t)key_state::Released,
+		meta_key forward{player1, (key_state_t)key_state::PressedAndReleased,
 		                 (state_idx)input_state::YAxis, action_effect::Negative,
 		                 key_state::Up};
-		meta_key backward{player1,
-		                  (key_state_t)key_state::Pressed |
-		                      (key_state_t)key_state::Released,
+		meta_key backward{player1, (key_state_t)key_state::PressedAndReleased,
 		                  (state_idx)input_state::YAxis,
 		                  action_effect::Positive, key_state::Up};
-		meta_key right{player1,
-		               (key_state_t)key_state::Pressed |
-		                   (key_state_t)key_state::Released,
+		meta_key right{player1, (key_state_t)key_state::PressedAndReleased,
 		               (state_idx)input_state::XAxis, action_effect::Positive,
 		               key_state::Up};
-		meta_key left{player1,
-		              (key_state_t)key_state::Pressed |
-		                  (key_state_t)key_state::Released,
+		meta_key left{player1, (key_state_t)key_state::PressedAndReleased,
 		              (state_idx)input_state::XAxis, action_effect::Negative,
 		              key_state::Up};
 		// --- Player1 end
@@ -105,6 +98,10 @@ int main(int, char **)
 		meta_key mighty_action{admin, (key_state_t)key_state::Pressed,
 		                       (state_idx)input_state::MightyAction,
 		                       action_effect::Toggle, key_state::Up};
+
+		meta_key change{admin, (key_state_t)key_state::Pressed,
+		                (state_idx)input_state::Change, action_effect::Toggle,
+		                key_state::Up};
 		// --- Admin end
 
 		// --- Player1
@@ -120,6 +117,7 @@ int main(int, char **)
 		bind(key::Space, toggle_split_screen);
 		bind(key::F, toggle_line_mode);
 		bind(key::M, mighty_action);
+		bind(key::L, change);
 		// --- Admin end
 	}
 #pragma endregion
@@ -139,9 +137,17 @@ int main(int, char **)
 		1024,   textures,          std::size(textures),
 		models, std::size(models), "asset/scene/scene1.sid"};
 
-	mid::game_scene game_scene{};
-	mid::create_game_scene(game_scene_input, game_scene);
-	mid::use_game_scene(game_scene);
+	mid::scene_input game_scene_input2{
+		1024,   textures,          std::size(textures),
+		models, std::size(models), "asset/scene/scene2.sid"};
+
+	mid::game_scene game_scene1{};
+	mid::game_scene game_scene2{};
+	mid::create_game_scene(game_scene_input, game_scene1);
+	mid::create_game_scene(game_scene_input2, game_scene2);
+
+	mid::game_scene *current_scene = &game_scene1;
+	mid::use_game_scene(*current_scene);
 
 #pragma region create-shader
 	renderer::shader_program shader{};
@@ -175,19 +181,19 @@ int main(int, char **)
 	glEnable(GL_CULL_FACE);
 
 	glUseProgram(shader.program);
-	glBindVertexArray(game_scene.model_collection.handle.id);
+	glBindVertexArray(current_scene->model_collection.handle.id);
 	while (platform::update(window, timer))
 	{
 		mid::player_component *pc{};
-		CHECK(ecs::get_component_chill(game_scene.entity_data.player_storage,
-		                               {0}, sizeof(mid::player_component),
-		                               (void **)&pc),
+		CHECK(ecs::get_component_chill(
+				  current_scene->entity_data.player_storage, {0},
+				  sizeof(mid::player_component), (void **)&pc),
 		      "Couldn't get player component");
 
 		glm::mat4 *player1_transform{};
-		CHECK(ecs::get_component_chill(game_scene.entity_data.transform_storage,
-		                               {0}, sizeof(glm::mat4),
-		                               (void **)&player1_transform),
+		CHECK(ecs::get_component_chill(
+				  current_scene->entity_data.transform_storage, {0},
+				  sizeof(glm::mat4), (void **)&player1_transform),
 		      "Couldn't get player transform");
 
 #pragma region new_input
@@ -217,7 +223,7 @@ int main(int, char **)
 					glDisable(GL_SCISSOR_TEST);
 				}
 
-				glm::mat4 perspective = glm::perspective(
+				perspective = glm::perspective(
 					fov, platform::get_aspect(window, is_two_players), near,
 					far);
 
@@ -236,7 +242,7 @@ int main(int, char **)
 			case (new_input::state_idx)input_state::MightyAction:
 			{
 				auto &mesh_components =
-					game_scene.entity_data.mesh_storage.components;
+					current_scene->entity_data.mesh_storage.components;
 				renderer::draw_command *command1{};
 				mem::get_obj_at_chill(mesh_components,
 				                      sizeof(renderer::draw_command), 0,
@@ -266,9 +272,21 @@ int main(int, char **)
 					.bytes = sizeof(renderer::draw_command)};
 
 				renderer::update_draw_commands(
-					cv1, 0, game_scene.draw_info.commands_handle);
+					cv1, 0, current_scene->draw_info.commands_handle);
 				renderer::update_draw_commands(
-					cv2, last_comp_base, game_scene.draw_info.commands_handle);
+					cv2, last_comp_base,
+					current_scene->draw_info.commands_handle);
+			}
+			break;
+
+			case (new_input::state_idx)input_state::Change:
+			{
+				LOG("Changing!");
+				current_scene = (current_scene == &game_scene1) ? &game_scene2
+				                                                : &game_scene1;
+
+				mid::use_game_scene(*current_scene);
+				glBindVertexArray(current_scene->model_collection.handle.id);
 			}
 			break;
 
@@ -350,9 +368,9 @@ int main(int, char **)
 		++counter;
 
 		auto comp_it{ecs::comp_begin<glm::mat4>(
-			game_scene.entity_data.transform_storage)};
-		auto end_comp_it{
-			ecs::comp_end<glm::mat4>(game_scene.entity_data.transform_storage)};
+			current_scene->entity_data.transform_storage)};
+		auto end_comp_it{ecs::comp_end<glm::mat4>(
+			current_scene->entity_data.transform_storage)};
 
 		// Skip first comp (++comp_it) as we assume that's the player, as we
 		// want to bounce all transforms except the players. Because it would be
@@ -369,15 +387,16 @@ int main(int, char **)
 		// Skipping sizeof(glm::mat4) to ignore the player's transform
 		renderer::float_view update_view{
 			.data = reinterpret_cast<float *>(
-				game_scene.entity_data.transform_storage.components.buffer +
+				current_scene->entity_data.transform_storage.components.buffer +
 				sizeof(glm::mat4)),
-			.bytes = game_scene.entity_data.transform_storage.components.base -
-		             sizeof(glm::mat4),
+			.bytes =
+				current_scene->entity_data.transform_storage.components.base -
+				sizeof(glm::mat4),
 		};
 
 		// Update all matrices but the first one (skipping ther player's
 		// transform), since we bounce their transform every frame
-		renderer::update_matrices(game_scene.draw_info.matrices_handle,
+		renderer::update_matrices(current_scene->draw_info.matrices_handle,
 		                          sizeof(glm::mat4), update_view);
 #pragma region logic
 
@@ -393,12 +412,13 @@ int main(int, char **)
 		           window.height);
 
 		glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
-		                            game_scene.draw_info.nr_commands,
+		                            current_scene->draw_info.nr_commands,
 		                            sizeof(renderer::draw_command));
 #pragma endregion
 	}
 
-	mid::destroy_game_scene(game_scene);
+	mid::destroy_game_scene(game_scene1);
+	mid::destroy_game_scene(game_scene2);
 	glfwTerminate();
 	return 0;
 }
