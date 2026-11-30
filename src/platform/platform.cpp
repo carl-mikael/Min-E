@@ -4,9 +4,17 @@
 #include "GLFW/glfw3.h"
 #include <glad/glad.h>
 
-bool platform::init(int window_width, int window_height,
-                    window_data &out_window) noexcept
+namespace
 {
+platform::input_callback inp_callback;
+}
+
+bool platform::init(int window_width, int window_height,
+                    window_data &out_window,
+                    input_callback key_callback) noexcept
+{
+	inp_callback = key_callback;
+
 	if (!glfwInit())
 	{
 		LOG("glfwInit not working");
@@ -74,6 +82,10 @@ bool platform::init(int window_width, int window_height,
 
 	glfwSetInputMode(out_window.platform_window, GLFW_CURSOR,
 	                 GLFW_CURSOR_DISABLED);
+
+	glfwSetKeyCallback(out_window.platform_window,
+	                   [](GLFWwindow *, int key, int, int new_state, int)
+	                   { inp_callback(key, new_state); });
 
 	return true;
 }
