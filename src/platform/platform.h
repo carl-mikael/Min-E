@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 struct GLFWwindow;
 
 namespace platform
@@ -16,7 +17,10 @@ struct tick_timer
 	double last_time;
 };
 
-bool init(int width, int height, window_data &out_window) noexcept;
+using input_callback = void (*)(int32_t key, int32_t new_state);
+
+bool init(int width, int height, window_data &out_window,
+          input_callback) noexcept;
 
 inline constexpr float get_aspect(const window_data &window,
                                   const bool is_two_players) noexcept
