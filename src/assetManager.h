@@ -75,14 +75,15 @@ get_bytes(const models_data &md) noexcept
 }
 
 // Load model assets from disk
-bool load_models(const char *files[], uint32_t file_count,
+bool load_models(const char *const in_model_paths[], const uint32_t file_count,
                  models_data &out_models,
                  model_handles &out_model_handles) noexcept;
 
 // Load scene data from disk
-bool load_scene(const char *file, scene_data &out_scene) noexcept;
+bool load_scene(const char *const file, scene_data &out_scene) noexcept;
 
-bool load_textures(const char *textures[], const size_t texture_count,
+bool load_textures(const char *const in_texture_paths[],
+                   const size_t texture_count,
                    const unsigned char *out_texture_data_arr[]) noexcept;
 
 } // namespace am

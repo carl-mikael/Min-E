@@ -1,6 +1,7 @@
 #pragma once
 
 #include "arena.h"
+#include <cstddef>
 #include <cstdint>
 
 namespace ecs
@@ -33,6 +34,7 @@ bool create_storage(const size_t bookkeeping_capacity,
 
 bool destroy_storage(storage &in_storage) noexcept;
 
+// You should probably use the iterators instead
 void run_procedure(storage &in_storage, const size_t component_size,
                    void (*procedure)(void *component), size_t start_idx,
                    size_t end_idx) noexcept;
@@ -44,6 +46,20 @@ constexpr inline auto add_raw(storage &in_storage, const entity &in_entity,
 	allocate_component_chill(in_storage, in_entity, sizeof(decltype(component)),
 	                         &mem);
 	return new (mem) auto(component);
+}
+
+// Does not follow bookkeeping. Iterates over the mem in components as its
+// currently laid out.
+template <typename T> inline mem::it<T> comp_begin(storage &in_storage) noexcept
+{
+	return mem::begin<T>(in_storage.components);
+}
+
+// Does not follow bookkeeping. Iterates over the mem in components as its
+// currently laid out.
+template <typename T> inline mem::it<T> comp_end(storage &in_storage) noexcept
+{
+	return mem::end<T>(in_storage.components);
 }
 
 } // namespace ecs

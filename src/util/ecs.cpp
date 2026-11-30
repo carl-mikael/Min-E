@@ -77,10 +77,10 @@ void ecs::run_procedure(storage &in_storage, const size_t component_size,
                         size_t end_idx) noexcept
 {
 	std::byte *end = in_storage.components.buffer + (end_idx * component_size);
-	for (std::byte *i =
+	for (std::byte *component =
 	         in_storage.components.buffer + (start_idx * component_size);
-	     i != end; i += component_size)
+	     component != end; component += component_size)
 	{
-		procedure((void *)i);
+		procedure((void *)component);
 	}
 }

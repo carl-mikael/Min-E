@@ -41,7 +41,7 @@ struct texture3D
 	uint32_t handle;
 	int width;
 	int height;
-	int format;
+	texture_format format;
 };
 
 struct float_view

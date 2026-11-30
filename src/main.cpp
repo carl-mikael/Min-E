@@ -643,24 +643,26 @@ int main(int, char **)
 #pragma endregion
 
 #pragma region logic
-		// Hacked together ecs procedure
-		constinit static double counter{0};
-		counter++;
-		void (*bounce)(void *) = [](void *component)
-		{
-			auto &transform = *reinterpret_cast<glm::mat4 *>(component);
-			const float move = 0.02f * sin(counter * 0.025f);
-			glm::vec3 comp_move =
-				glm::inverse(transform) * glm::vec4{0, move, 0, 0};
-			transform = glm::translate(transform, comp_move);
-		};
+		// Static counter just for now
+		static constinit double counter{0};
+		++counter;
 
-		// Not updating first one because it's the player's.
-		ecs::run_procedure(
-			game_scene.entity_data.transform_storage, sizeof(glm::mat4), bounce,
-			1,
-			game_scene.entity_data.transform_storage.components.base /
-				sizeof(glm::mat4));
+		auto comp_it{ecs::comp_begin<glm::mat4>(
+			game_scene.entity_data.transform_storage)};
+		auto end_comp_it{
+			ecs::comp_end<glm::mat4>(game_scene.entity_data.transform_storage)};
+
+		// Skip first comp (++comp_it) as we assume that's the player, as we
+		// want to bounce all transforms except the players. Because it would be
+		// annoying/weird.
+		for (++comp_it; comp_it != end_comp_it; ++comp_it)
+		{
+			const float move =
+				0.02f * sin(static_cast<float>(counter) * 0.025f);
+			glm::vec3 comp_move =
+				glm::inverse(comp_it.get()) * glm::vec4{0, move, 0, 0};
+			comp_it.get() = glm::translate(comp_it.get(), comp_move);
+		}
 
 		// Skipping sizeof(glm::mat4) to ignore the player's transform
 		renderer::float_view update_view{
