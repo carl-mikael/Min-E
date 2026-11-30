@@ -6,7 +6,7 @@ What do I want it to actually do?
 - [ ] Remove
 - [x] Keep components packed
 
-- [ ] Free all arenas
+- [x] Free all arenas
 
 Struggling a bit to see how to fit an ECS into the engine, in a way that makes sense. What would it look like if every "thing" that's being rendered right now became an entity? Aka what information does every "thing" need/use.
 

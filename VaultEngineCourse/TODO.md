@@ -15,7 +15,7 @@ kanban-plugin: board
 - [ ] vertex pulling
 - [ ] clang tidy
 - [ ] Window resizing
-- [ ] [[input system]]
+- [ ] [[Input system]]
 - [ ] Action queue instead of if-statements in engine loop
 
 
@@ -28,10 +28,17 @@ kanban-plugin: board
 
 ## Now
 
+- [ ] Iterator for ECS components
 - [ ] [[New Input]]
 
 
 ## Done
+
+
+
+***
+
+## Archive
 
 - [ ] [[ECS]]
 - [ ] At least these Components:
@@ -45,12 +52,6 @@ kanban-plugin: board
 - [ ] Handle Multiple Textures
 	- [x] Store multiple textures
 	- [x] Pull and use from frag
-
-
-***
-
-## Archive
-
 - [ ] Add mouse rotation control
 	- [x] Hide cursor
 - [ ] Camera control
