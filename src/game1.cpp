@@ -1,4 +1,5 @@
-#include "game.h"
+#pragma once
+#include "minE.h"
 
 #include "glm/geometric.hpp"
 #include "glm/matrix.hpp"
@@ -24,7 +25,6 @@
 #include "glm/gtc/type_ptr.hpp"
 #include "glm/trigonometric.hpp"
 #include "macros.h"
-#include "platform/platform.h"
 #include "util/util.h"
 #include <GLFW/glfw3.h>
 #include <glad/glad.h>
@@ -52,7 +52,8 @@ struct game_state
 	glm::mat4 *player1_transform{};
 };
 
-#define gs (*static_cast<game1::game_state *>(state.user_data))
+#define gs /*Get a ref to game_state */                                        \
+	(*static_cast<game1::game_state *>(state->user_state))
 
 enum class input_state : uint8_t
 {
@@ -172,13 +173,13 @@ void create_shader(renderer::shader_program &out_shader) noexcept
 	      "Failed to create shader program");
 }
 
-void create_mubo(game::state &state) noexcept
+void create_mubo(MinE::engine_state_ *state) noexcept
 {
 	constexpr float near{0.1f}, far{100.0f};
 	constexpr float fov{glm::radians(45.0f)};
 
 	glm::mat4 perspective = glm::perspective(
-		fov, platform::get_aspect(state.window, gs.is_two_players), near, far);
+		fov, platform::get_aspect(state->window, gs.is_two_players), near, far);
 
 	gs.mubo = renderer::create_matrix_ubo();
 	renderer::upload_projection(gs.mubo, glm::value_ptr(perspective));
@@ -186,13 +187,12 @@ void create_mubo(game::state &state) noexcept
 
 } // namespace game1
 
-void game::preloop(game::state &state)
+void preloop(MinE::engine_state_ *state)
 {
-	LOG("Pre loop!");
 	game1::game_state *game = new game1::game_state;
-	state.user_data = game;
+	state->user_state = game;
 
-	platform::set_cursor_mode(state.window, platform::cursor_mode::Hidden);
+	platform::set_cursor_mode(state->window, platform::cursor_mode::Hidden);
 
 	game->admin = new_input::get_new_owner();
 	game->player1 = new_input::get_new_owner();
@@ -207,10 +207,10 @@ void game::preloop(game::state &state)
 
 	game1::create_mubo(state);
 
-	glfwSetCursorPos(state.window.platform_window,
-	                 (double)state.window.width / 2,
-	                 (double)state.window.height / 2);
-	glfwGetCursorPos(state.window.platform_window, &game->current_cursor_pos.x,
+	glfwSetCursorPos(state->window.platform_window,
+	                 (double)state->window.width / 2,
+	                 (double)state->window.height / 2);
+	glfwGetCursorPos(state->window.platform_window, &game->current_cursor_pos.x,
 	                 &game->current_cursor_pos.y);
 
 	glEnable(GL_DEPTH_TEST);
@@ -230,7 +230,7 @@ void game::preloop(game::state &state)
 	      "Couldn't get player transform");
 }
 
-void game::update(game::state &state)
+void update(MinE::engine_state_ *state)
 {
 	constexpr float near{0.1f}, far{100.0f};
 	constexpr float fov{glm::radians(45.0f)};
@@ -244,7 +244,7 @@ void game::update(game::state &state)
 		case (new_input::state_idx)game1::input_state::Quit:
 		{
 			LOG("Queueing close");
-			platform::qclose(state.window);
+			platform::qclose(state->window);
 		}
 		break;
 
@@ -263,7 +263,7 @@ void game::update(game::state &state)
 			}
 
 			gs.perspective = glm::perspective(
-				fov, platform::get_aspect(state.window, gs.is_two_players),
+				fov, platform::get_aspect(state->window, gs.is_two_players),
 				near, far);
 
 			glNamedBufferSubData(gs.mubo.handle, 0, sizeof(glm::mat4),
@@ -336,11 +336,11 @@ void game::update(game::state &state)
 		{
 			LOG("Toggle cursor mode");
 			const platform::cursor_mode current_mode =
-				platform::get_cursor_mode(state.window);
+				platform::get_cursor_mode(state->window);
 			platform::set_cursor_mode(
-				state.window, current_mode == platform::cursor_mode::Normal
-								  ? platform::cursor_mode::Hidden
-								  : platform::cursor_mode::Normal);
+				state->window, current_mode == platform::cursor_mode::Normal
+								   ? platform::cursor_mode::Hidden
+								   : platform::cursor_mode::Normal);
 		}
 		break;
 
@@ -382,7 +382,7 @@ void game::update(game::state &state)
 
 #pragma region handle-input
 	gs.last_cursor_pos = gs.current_cursor_pos;
-	glfwGetCursorPos(state.window.platform_window, &gs.current_cursor_pos.x,
+	glfwGetCursorPos(state->window.platform_window, &gs.current_cursor_pos.x,
 	                 &gs.current_cursor_pos.y);
 
 	gs.mouse_delta = gs.current_cursor_pos - gs.last_cursor_pos;
@@ -391,7 +391,7 @@ void game::update(game::state &state)
 	{
 		const glm::vec<2, double> rotation =
 			gs.mouse_delta * (double)gs.yaw_speed *
-			platform::delta_time(state.timer) * -1.;
+			platform::delta_time(state->timer) * -1.;
 
 		*gs.player1_transform *=
 			glm::rotate(glm::mat4{1}, (float)rotation.y, glm::vec3{1, 0, 0});
@@ -410,7 +410,7 @@ void game::update(game::state &state)
 		glm::vec3 movement = glm::vec3{normalized_inp.x, 0, normalized_inp.y};
 
 		movement *= static_cast<float>(gs.movement_speed *
-		                               platform::delta_time(state.timer));
+		                               platform::delta_time(state->timer));
 		*gs.player1_transform = glm::translate(*gs.player1_transform, movement);
 	}
 #pragma endregion
@@ -453,22 +453,34 @@ void game::update(game::state &state)
 #pragma region logic
 }
 
-void game::render(game::state &state)
+void render(MinE::engine_state_ *state)
 {
-	glScissor(0, 0, state.window.width / (gs.is_two_players ? 2 : 1),
-	          state.window.height);
+	glScissor(0, 0, state->window.width / (gs.is_two_players ? 2 : 1),
+	          state->window.height);
 	renderer::upload_view(gs.mubo,
 	                      glm::value_ptr(glm::inverse(*gs.player1_transform)));
 
 	glClearColor(0.8f, 0.12f, 0.12f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-	glViewport(0, 0, state.window.width / (gs.is_two_players ? 2 : 1),
-	           state.window.height);
+	glViewport(0, 0, state->window.width / (gs.is_two_players ? 2 : 1),
+	           state->window.height);
 
 	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
 	                            gs.current_scene->draw_info.nr_commands,
 	                            sizeof(renderer::draw_command));
 }
 
-void game::destroy(state &state) { delete &gs; }
+void destroy(MinE::engine_state_ *) {}
+
+int main(int, char **)
+{
+	MinE::game_callbacks_ game_functions{};
+	game_functions.preloop_func = &preloop;
+	game_functions.update_func = &update;
+	game_functions.render_func = &render;
+	game_functions.destroy_func = &destroy;
+
+	game1::game_state game_state{};
+	MinE::go(&game_functions, (void *)&game_state);
+}

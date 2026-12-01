@@ -21,6 +21,15 @@
     "allow_concurrent_runs": false,
   },
   {
+    "label": "Set Game Debug",
+    "command": "xmake f -m debug --log=y --custom-loader=n --editor=n | xmake -r Game",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "hide": "never",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+  },
+  {
     "label": "Set Testing Build",
     "command": "xmake f -m debug --log=y --custom-loader=n | xmake -r Testing",
     "cwd": "$ZED_WORKTREE_ROOT",
@@ -37,6 +46,10 @@
     "label": "Min-E Build",
     "command": "xmake",
     "args": ["build", "Min-E"],
+  },
+  {
+    "label": "Run Game",
+    "command": "xmake run Game",
   },
   {
     "label": "Testing Build",

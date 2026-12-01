@@ -72,7 +72,6 @@ target("Min-E")
     add_files("src/**.cpp")
 
     remove_files("src/dirty.cpp")
-    remove_files("src/engine.cpp")
     remove_files("src/game1.cpp")
 
     add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore", "imgui")
