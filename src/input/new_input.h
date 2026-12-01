@@ -20,6 +20,7 @@ enum class key : key_t
 	F,
 	M,
 	L,
+	T,
 };
 
 using key_state_t = uint8_t;

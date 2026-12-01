@@ -38,6 +38,7 @@ enum class input_state : uint8_t
 	ToggleLineMode,
 	MightyAction,
 	Change,
+	ToggleCursor,
 };
 
 int main(int, char **)
@@ -52,11 +53,10 @@ int main(int, char **)
 	platform::tick_timer timer{};
 
 	platform::window_data window{};
-	if (!platform::init(800, 600, window, new_input::key_callback))
-	{
-		LOG("platform::init failed");
-		return -1;
-	}
+	CHECK(platform::init(800, 600, window, new_input::key_callback),
+	      "Platform init failed");
+
+	platform::set_cursor_mode(window, platform::cursor_mode::Hidden);
 
 #pragma region new_input
 	new_input::action_owner admin = new_input::get_new_owner();
@@ -102,6 +102,10 @@ int main(int, char **)
 		meta_key change{admin, (key_state_t)key_state::Pressed,
 		                (state_idx)input_state::Change, action_effect::Toggle,
 		                key_state::Up};
+
+		meta_key toggle_cursor{admin, (key_state_t)key_state::Pressed,
+		                       (state_idx)input_state::ToggleCursor,
+		                       action_effect::Toggle, key_state::Up};
 		// --- Admin end
 
 		// --- Player1
@@ -118,6 +122,7 @@ int main(int, char **)
 		bind(key::F, toggle_line_mode);
 		bind(key::M, mighty_action);
 		bind(key::L, change);
+		bind(key::T, toggle_cursor);
 		// --- Admin end
 	}
 #pragma endregion
@@ -290,6 +295,17 @@ int main(int, char **)
 			}
 			break;
 
+			case (new_input::state_idx)input_state::ToggleCursor:
+			{
+				const platform::cursor_mode current_mode =
+					platform::get_cursor_mode(window);
+				platform::set_cursor_mode(
+					window, current_mode == platform::cursor_mode::Normal
+								? platform::cursor_mode::Hidden
+								: platform::cursor_mode::Normal);
+			}
+			break;
+
 			default:
 			{
 				LOG("Implementation for admin input is missing for: "
@@ -419,6 +435,6 @@ int main(int, char **)
 
 	mid::destroy_game_scene(game_scene1);
 	mid::destroy_game_scene(game_scene2);
-	glfwTerminate();
+	platform::terminate();
 	return 0;
 }

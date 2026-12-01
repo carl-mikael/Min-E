@@ -5,6 +5,13 @@ struct GLFWwindow;
 
 namespace platform
 {
+enum class cursor_mode : uint8_t
+{
+	None,
+	Normal,
+	Hidden,
+};
+
 struct window_data
 {
 	int width, height;
@@ -34,6 +41,14 @@ bool update(const platform::window_data &window,
 
 // Close at next update
 void qclose(const window_data &window) noexcept;
+
+void terminate() noexcept;
+
+void set_cursor_mode(platform::window_data window,
+                     const cursor_mode new_mode) noexcept;
+
+[[nodiscard]]
+platform::cursor_mode get_cursor_mode(platform::window_data window) noexcept;
 
 inline double delta_time(const tick_timer &timer) noexcept
 {

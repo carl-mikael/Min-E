@@ -22,6 +22,13 @@ option("custom-loader")
     add_defines("MINE_LOADER")
 option_end()
 
+option("editor")
+    set_default(true)
+    set_showmenu(true)
+    set_description("include editor")
+    add_defines("EDITOR")
+option_end()
+
 if is_mode("debug") or has_config("log") then
     add_defines("MINE_LOG");
 end
@@ -45,6 +52,10 @@ local glad_extensions = {
 local gl_api = "gl=" .. GL_MAJOR_VERSION .. "." .. GL_MINOR_VERSION
 
 add_requires("glfw", "glm", "assimp", "stb", "onecore")
+add_requires("imgui v1.93.1-docking", { configs = {
+    glfw = true,
+    opengl3 = true,
+} })
 
 add_requires("glad v0.1.36", { configs = {
     spec = "gl",
@@ -62,8 +73,8 @@ target("Min-E")
 
     remove_files("src/dirty.cpp")
 
-    add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore")
-    add_options("log", "custom-loader")
+    add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore", "imgui")
+    add_options("log", "custom-loader", "editor")
     add_defines("GLFW_INCLUDE_NONE")
 
     if is_mode("debug") then
