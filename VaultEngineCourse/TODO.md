@@ -25,19 +25,35 @@ kanban-plugin: board
 
 ## Next
 
+- [ ] Editor should be capable of:
+	- [ ] Spawning objects
+	- [ ] Selecting objects
+	- [ ] Deleting objects
+	- [ ] Swapping mesh of selected object
+	- [ ] Save the scene to disk
+	- [ ] Reloading the scene from disk
+- [ ] The editor should be at least slightly more efficient than editing the scene file itself
 
 
 ## Now
 
+- [ ] Project structure
+	- [x] Engine
+	- [ ] Folders
+	- [ ] Game
 
 
 ## Done
 
+- [ ] Mouse
+	- [x] Toggle visibility
+	- [ ] Toggle camera control
 - [ ] Iterator for ECS components
 - [ ] [[New Input]]
 - [ ] [[input system]]
 - [ ] Action queue instead of if-statements in engine loop
 - [ ] add second scene back
+- [ ] add dear imgui to project
 
 
 ***
