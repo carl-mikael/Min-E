@@ -60,6 +60,8 @@ target("Min-E")
     set_kind("binary")
     add_files("src/**.cpp")
 
+    remove_files("src/dirty.cpp")
+
     add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore")
     add_options("log", "custom-loader")
     add_defines("GLFW_INCLUDE_NONE")

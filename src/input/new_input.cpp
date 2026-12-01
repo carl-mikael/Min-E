@@ -180,7 +180,7 @@ bool legal_state_change(key_state current, key_state new_state) noexcept
 
 void process_data(key_data kd) noexcept
 {
-	CHECK(bindings.contains(kd.meta_key_id), "Binding doesn't exist");
+	GOODERT((bindings.contains(kd.meta_key_id)), "Binding doesn't exist");
 
 	meta_key &b = bindings[kd.meta_key_id];
 	if (!legal_state_change(b.state, kd.state))

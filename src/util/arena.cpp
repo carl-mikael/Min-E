@@ -98,8 +98,6 @@ bool mem::destroy_arena(arena &in_arena) noexcept
 {
 	// https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtualfree#:~:text=Value-,Meaning,-MEM_DECOMMIT
 	BOOL result = VirtualFree((void *)in_arena.buffer, 0, MEM_RELEASE);
-	DWORD error = GetLastError();
-
 #ifdef DEBUG
 	// From ai, to get string error code
 	auto get_win_error = [](unsigned long err)
@@ -120,6 +118,7 @@ bool mem::destroy_arena(arena &in_arena) noexcept
 	};
 	if (result == 0)
 	{
+		DWORD error = GetLastError();
 		fprintf(stderr, "VirtualAlloc reserve failed (%lu): %s\n", error,
 		        get_win_error(error).c_str());
 	}
