@@ -1,3 +1,10 @@
+- This week's assignment is to create the/a level editor. Had an idea that I'm pretty stoked about:
+	- What if I create a neural network that reads a drawing and outputs which meshes are needed. Maybe unreasonable but would be sick af. Without having done a nn before, I think getting multiple outputs and also the positions would be tricky. Might have to divide the image, but would I not need to know which parts are used to divide it... Ohh wait maybe this is the token thing. If the image is divided into a grid, and each square is a token. The nn can output one output that's a transformed grid, where each cell now represents which model. Having a mesh cross cells would be an issue though, since each output cell has to represent a complete mesh/part.
+		- I wonder if the output token could be like half which model and half how to modify it.
+		- Would I need to retrain the model for each new model imported though?
+		- Also, I would need to train it...
+	- What if I instead just parsed the image? It would be very cool. Oooo what if I create it like a domain language. Using tokens like straight line (direction), corner (direction), and white space. Then use the tokens to construct atomic labels like square, and triangle.
+
 - Tried adding back scene switching. It's not working :c. First scene renders like once, freezes, then all textures become black. I can switch to the other scene, all textures are black, and can't switch back. Haven't looked into it yet, but I think I don't handle multiple texture storages. Feels like I'm overwriting data since I can switch once but not back. RenderDoc time.
 	- Also, right now, I'm creating one vao per scene. Uploading everything twice to the GPU. Will fix.
 - Was binding stuff during creation. That's why textures were black initially.
