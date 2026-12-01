@@ -72,6 +72,8 @@ target("Min-E")
     add_files("src/**.cpp")
 
     remove_files("src/dirty.cpp")
+    remove_files("src/engine.cpp")
+    remove_files("src/game1.cpp")
 
     add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore", "imgui")
     add_options("log", "custom-loader", "editor")
@@ -86,6 +88,30 @@ target("Min-E")
         os.cp("$(projectdir)/asset/", target:targetdir())
         os.cp("$(projectdir)/src/" .. GLSL_SEMANTICS, target:targetdir())
     end)
+
+target("Game")
+    set_languages("c++20")
+    set_kind("binary")
+    add_files("src/**.cpp")
+
+    remove_files("src/main.cpp")
+    remove_files("src/dirty.cpp")
+    remove_files("src/editor/editor.cpp")
+
+    add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore")
+    add_options("log", "custom-loader")
+    add_defines("GLFW_INCLUDE_NONE")
+
+    if is_mode("debug") then
+        add_defines("DEBUG")
+	end
+
+    after_build( function (target)
+        os.cp("$(projectdir)/src/shader", target:targetdir())
+        os.cp("$(projectdir)/asset/", target:targetdir())
+        os.cp("$(projectdir)/src/" .. GLSL_SEMANTICS, target:targetdir())
+    end)
+
 
 target("Testing")
     set_languages("c++20")
