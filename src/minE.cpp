@@ -7,17 +7,16 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 
-
 namespace
 {
-void engine_destroy(MinE::engine_state_ &state)
+void engine_destroy(MinE::engine_state_ &state) noexcept
 {
 	// Destroy
 	state.game_callbacks->destroy_func(&state);
 	platform::terminate();
 }
 
-void engine_update(MinE::engine_state_ &state)
+void engine_update(MinE::engine_state_ &state) noexcept
 {
 	while (platform::update(state.window, state.timer))
 	{
@@ -30,7 +29,7 @@ void engine_update(MinE::engine_state_ &state)
 }
 } // namespace
 
-void MinE::go(game_callbacks_ *callbacks, void *user_state)
+void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 {
 	engine_state_ state{platform::tick_timer{}, platform::window_data{},
 	                    callbacks, user_state};

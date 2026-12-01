@@ -22,6 +22,6 @@ struct game_callbacks_
 	void (*destroy_func)(engine_state_ *state);
 };
 
-void go(game_callbacks_ *callbacks, void *user_state);
+void go(game_callbacks_ *callbacks, void *user_state) noexcept;
 
 } // namespace MinE
