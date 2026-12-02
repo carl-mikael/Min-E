@@ -18,11 +18,20 @@ void editor::init(MinE::engine_state_ *state) noexcept
 	LOG("Binding input");
 	editor::bind_inputs(((editor_state_ *)state->E_editor_state)->inp_owner);
 
+	// Record game mouse pos so we can set it back when toggling to game, so the
+	// game doesn't get a delta from the mouse movement in the editor
+	editor_state_::mouse_pos_ mp{};
+	platform::get_cursor_pos(state->window, mp.x, mp.y);
+	es.game_mouse_pos = mp;
+	es.mouse_pos = mp;
+
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Normal);
 }
 
 void editor::update(MinE::engine_state_ *state) noexcept
 {
+	platform::get_cursor_pos(state->window, es.mouse_pos.x, es.mouse_pos.y);
+
 	// Only update imgui if we aren't playing
 	if (!es.is_playing)
 	{
@@ -59,10 +68,23 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		case (new_input::state_idx)editor::input_state::ToggleCursor:
 		{
 			LOG("Toggle editor/game");
+			// If you were playing, record the mouse pos
+			if (es.is_playing)
+			{
+				es.game_mouse_pos = es.mouse_pos;
+			}
+
 			es.is_playing = !es.is_playing;
 			platform::set_cursor_mode(
 				state->window, es.is_playing ? platform::cursor_mode::Hidden
 				                             : platform::cursor_mode::Normal);
+
+			// We toggled to playing, use the recorded mouse pos
+			if (es.is_playing)
+			{
+				platform::set_cursor_pos(state->window, es.game_mouse_pos.x,
+				                         es.game_mouse_pos.y);
+			}
 		}
 		break;
 

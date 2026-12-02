@@ -50,6 +50,12 @@ void set_cursor_mode(platform::window_data window,
 [[nodiscard]]
 platform::cursor_mode get_cursor_mode(platform::window_data window) noexcept;
 
+void get_cursor_pos(platform::window_data window, double &x_pos,
+                    double &y_pos) noexcept;
+
+void set_cursor_pos(platform::window_data window, const double x_pos,
+                    const double y_pos) noexcept;
+
 inline double delta_time(const tick_timer &timer) noexcept
 {
 	return timer.tick_time - timer.last_time;

@@ -10,7 +10,7 @@
 namespace
 {
 platform::input_callback inp_callback;
-}
+} // namespace
 
 bool platform::init(int window_width, int window_height,
                     window_data &out_window,
@@ -178,4 +178,16 @@ platform::get_cursor_mode(platform::window_data window) noexcept
 	}
 
 	return mode;
+}
+
+void platform::get_cursor_pos(platform::window_data window, double &x_pos,
+                              double &y_pos) noexcept
+{
+	glfwGetCursorPos(window.platform_window, &x_pos, &y_pos);
+}
+
+void platform::set_cursor_pos(platform::window_data window, const double x_pos,
+                              const double y_pos) noexcept
+{
+	glfwSetCursorPos(window.platform_window, x_pos, y_pos);
 }

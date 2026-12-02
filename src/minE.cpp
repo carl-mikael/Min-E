@@ -24,19 +24,23 @@ void engine_update(MinE::engine_state_ &state) noexcept
 {
 	while (platform::update(state.window, state.timer))
 	{
+		// If editor, only update game when playing is true
 #ifdef EDITOR
 		if (((editor::editor_state_ *)state.E_editor_state)->is_playing)
 		{
-#endif
 			state.game_callbacks->update_func(&state);
-#ifdef EDITOR
 		}
+#else
+		// If not editor, always update game
+		state.game_callbacks->update_func(&state);
+#endif
 
+#ifdef EDITOR
 		// Always update editor. It handles playing vs not playing
 		// Should be after events are pulled
 		editor::update(&state);
 #endif
-		// Render
+		// Always Render
 		state.game_callbacks->render_func(&state);
 
 #ifdef EDITOR

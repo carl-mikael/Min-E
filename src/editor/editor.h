@@ -17,6 +17,12 @@ struct editor_state_
 {
 	bool is_playing;
 	bool is_line_mode;
+	// Record game mouse pos so the game doesn't get a delta when switching back
+	// into it from editor mode
+	struct mouse_pos_
+	{
+		double x, y;
+	} game_mouse_pos, mouse_pos;
 	new_input::action_owner *inp_owner;
 };
 
