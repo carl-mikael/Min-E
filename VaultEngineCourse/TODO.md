@@ -30,17 +30,19 @@ kanban-plugin: board
 	- [ ] Selecting objects
 	- [ ] Deleting objects
 	- [ ] Swapping mesh of selected object
+	- [ ] Swapping texture of selected object
 	- [ ] Save the scene to disk
 	- [ ] Reloading the scene from disk
 - [ ] The editor should be at least slightly more efficient than editing the scene file itself
+- [ ] Project structure
+	- [x] Engine
+	- [ ] Folders
+	- [x] Game
 
 
 ## Now
 
-- [ ] Project structure
-	- [x] Engine
-	- [ ] Folders
-	- [ ] Game
+- [ ] [[Editor]]
 
 
 ## Done
