@@ -3,16 +3,6 @@
 
 using namespace new_input;
 
-enum class input_state : uint8_t
-{
-	Quit = 20,
-	ToggleSplitScreen,
-	ToggleLineMode,
-	MightyAction,
-	Change,
-	ToggleCursor,
-};
-
 void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 {
 	auto &editor = *editor_p;
