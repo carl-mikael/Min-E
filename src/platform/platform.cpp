@@ -7,10 +7,6 @@
 #include <cstdint>
 #include <glad/glad.h>
 
-#ifdef EDITOR
-#include "../editor/editor.h"
-#endif
-
 namespace
 {
 platform::input_callback inp_callback;
@@ -91,33 +87,18 @@ bool platform::init(int window_width, int window_height,
 	                   [](GLFWwindow *, int key, int, int new_state, int)
 	                   { inp_callback(key, new_state); });
 
-#ifdef EDITOR
-	editor::init(out_window);
-#endif
-
 	return true;
 }
 
 bool platform::update(const platform::window_data &window,
                       platform::tick_timer &timer) noexcept
 {
-#ifdef EDITOR
-	// update_end before update_begin because it's a looping.
-	// End should be after your rendering and before swapping buffers.
-	editor::update_end();
-#endif
-
 	glfwSwapBuffers(window.platform_window);
 	glfwPollEvents();
 
 	double time = glfwGetTime();
 	timer.last_time = timer.tick_time;
 	timer.tick_time = time;
-
-#ifdef EDITOR
-	// Should be after events are pulled
-	editor::update_begin();
-#endif
 
 	if (glfwWindowShouldClose(window.platform_window))
 	{
@@ -133,13 +114,7 @@ void platform::qclose(const window_data &window) noexcept
 	glfwSetWindowShouldClose(window.platform_window, true);
 }
 
-void platform::terminate() noexcept
-{
-#ifdef EDITOR
-	editor::terminate();
-#endif
-	glfwTerminate();
-}
+void platform::terminate() noexcept { glfwTerminate(); }
 
 void platform::set_cursor_mode(platform::window_data window,
                                const cursor_mode new_mode) noexcept

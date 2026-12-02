@@ -1,52 +1,87 @@
 #include "editor.h"
+#include "../input/new_input.h"
+#include "../macros.h"
+#include "../minE.h"
+#include <glad/glad.h>
 
-#include "imgui.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_opengl3.h"
+#include "bindInputs.h"
+#include "eImGui.h"
 
-void editor::init(platform::window_data window) noexcept
+#define es /*Get a ref to E_editor_state */                                    \
+	(*static_cast<editor::editor_state_ *>(state->E_editor_state))
+
+void editor::init(MinE::engine_state_ *state) noexcept
 {
-	// Setup Dear ImGui context
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
-	ImGuiIO &io = ImGui::GetIO();
-	io.ConfigFlags |=
-		ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard Controls
-	io.ConfigFlags |=
-		ImGuiConfigFlags_NavEnableGamepad;            // Enable Gamepad Controls
-	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // IF using Docking Branch
+	LOG("Begin init");
+	editor::imgui_init(&state->window);
 
-	// Setup Platform/Renderer backends
-	ImGui_ImplGlfw_InitForOpenGL(
-		window.platform_window,
-		true); // Second param install_callback=true will install
-	           // GLFW callbacks and chain to existing ones.
-	ImGui_ImplOpenGL3_Init();
+	LOG("Binding input");
+	editor::bind_inputs(((editor_state_ *)state->E_editor_state)->inp_owner);
+
+	platform::set_cursor_mode(state->window, platform::cursor_mode::Normal);
 }
 
-void editor::update_begin() noexcept
+void editor::update(MinE::engine_state_ *state) noexcept
 {
-	// (Your code calls glfwPollEvents())
-	// ...
-	// Start the Dear ImGui frame
-	ImGui_ImplOpenGL3_NewFrame();
-	ImGui_ImplGlfw_NewFrame();
-	ImGui::NewFrame();
-	ImGui::ShowDemoWindow(); // Show demo window! :)
+	// Only update imgui if we aren't playing
+	if (!es.is_playing)
+	{
+		editor::imgui_update_begin();
+	}
+
+	// Always pull input
+	new_input::action_owner &editor_inp_owner =
+		*((editor_state_ *)state->E_editor_state)->inp_owner;
+
+	auto editor_dirt_inp_states =
+		new_input::get_dirty_actions(editor_inp_owner);
+
+	for (auto &action_data : editor_dirt_inp_states)
+	{
+		switch (action_data.action)
+		{
+		case (new_input::state_idx)editor::input_state::Quit:
+		{
+			LOG("Queueing close");
+			platform::qclose(state->window);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::ToggleLineMode:
+		{
+			LOG("ToggleLineMode");
+			es.is_line_mode = !es.is_line_mode;
+			glPolygonMode(GL_FRONT_AND_BACK,
+			              es.is_line_mode ? GL_LINE : GL_FILL);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::ToggleCursor:
+		{
+			LOG("Toggle editor/game");
+			es.is_playing = !es.is_playing;
+			platform::set_cursor_mode(
+				state->window, es.is_playing ? platform::cursor_mode::Hidden
+				                             : platform::cursor_mode::Normal);
+		}
+		break;
+
+		default:
+		{
+			LOG("Implementation for admin input is missing for: "
+			    << action_data.action);
+		}
+		break;
+		}
+	}
 }
 
-void editor::update_end() noexcept
+void editor::update_end(MinE::engine_state_ *state) noexcept
 {
-	// Rendering
-	// (Your code clears your framebuffer, renders your other stuff etc.)
-	ImGui::Render();
-	ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-	// (Your code calls glfwSwapBuffers() etc.)
+	if (!es.is_playing)
+	{
+		editor::imgui_update_end();
+	}
 }
 
-void editor::terminate() noexcept
-{
-	ImGui_ImplOpenGL3_Shutdown();
-	ImGui_ImplGlfw_Shutdown();
-	ImGui::DestroyContext();
-}
+void editor::terminate() noexcept { editor::imgui_terminate(); }

@@ -12,6 +12,10 @@ struct engine_state_
 	platform::window_data window;
 	game_callbacks_ *game_callbacks;
 	void *user_state;
+#ifdef EDITOR
+	// Variable only when compiled with EDITOR
+	void *E_editor_state;
+#endif
 };
 
 struct game_callbacks_

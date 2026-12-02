@@ -95,11 +95,17 @@ target("Game")
 
     remove_files("src/main.cpp")
     remove_files("src/dirty.cpp")
-    remove_files("src/editor/editor.cpp")
 
     add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore")
-    add_options("log", "custom-loader")
+    add_options("log", "custom-loader", "editor")
     add_defines("GLFW_INCLUDE_NONE")
+
+    if has_config("editor") then
+        add_packages("imgui")
+        else
+        remove_files("src/editor/**.cpp")
+    end
+
 
     if is_mode("debug") then
         add_defines("DEBUG")

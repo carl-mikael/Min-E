@@ -9,12 +9,8 @@
 #include "util/arena.h"
 #include "util/ecs.h"
 #include <cassert>
-#include <cstddef>
-#include <cstring>
-#include <ctime>
 #include <string>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 #include "glm/ext/matrix_clip_space.hpp"
@@ -37,10 +33,8 @@ struct game_state
 	mid::game_scene game_scene1{};
 	mid::game_scene game_scene2{};
 	mid::game_scene *current_scene;
-	new_input::action_owner admin;
 	new_input::action_owner player1;
 	bool is_two_players = false;
-	bool line_mode = false;
 	glm::vec<2, double> last_cursor_pos{0};
 	glm::vec<2, double> current_cursor_pos{0};
 	glm::vec<2, double> mouse_delta{0};
@@ -65,10 +59,10 @@ enum class input_state : uint8_t
 	MightyAction,
 	Change,
 	ToggleCursor,
+	UOB = 20, // Editor uses 20+. This isn't very good ik.
 };
 
-void bind_inputs(new_input::action_owner player1,
-                 new_input::action_owner admin) noexcept
+void bind_inputs(new_input::action_owner player1) noexcept
 {
 	{ // Scope where I'm using new_input namespace for temp stuff
 		using namespace new_input;
@@ -90,32 +84,6 @@ void bind_inputs(new_input::action_owner player1,
 		              key_state::Up};
 		// --- Player1 end
 
-		// --- Admin
-		meta_key close{admin, (key_state_t)key_state::Pressed,
-		               (state_idx)input_state::Quit, action_effect::Toggle,
-		               key_state::Up};
-
-		meta_key toggle_split_screen{admin, (key_state_t)key_state::Pressed,
-		                             (state_idx)input_state::ToggleSplitScreen,
-		                             action_effect::Toggle, key_state::Up};
-
-		meta_key toggle_line_mode{admin, (key_state_t)key_state::Pressed,
-		                          (state_idx)input_state::ToggleLineMode,
-		                          action_effect::Toggle, key_state::Up};
-
-		meta_key mighty_action{admin, (key_state_t)key_state::Pressed,
-		                       (state_idx)input_state::MightyAction,
-		                       action_effect::Toggle, key_state::Up};
-
-		meta_key change{admin, (key_state_t)key_state::Pressed,
-		                (state_idx)input_state::Change, action_effect::Toggle,
-		                key_state::Up};
-
-		meta_key toggle_cursor{admin, (key_state_t)key_state::Pressed,
-		                       (state_idx)input_state::ToggleCursor,
-		                       action_effect::Toggle, key_state::Up};
-		// --- Admin end
-
 		// --- Player1
 		bind(key::Up, forward);
 		bind(key::W, forward);
@@ -123,15 +91,6 @@ void bind_inputs(new_input::action_owner player1,
 		bind(key::D, right);
 		bind(key::A, left);
 		// --- Player1 end
-
-		// --- Admin
-		bind(key::ESC, close);
-		bind(key::Space, toggle_split_screen);
-		bind(key::F, toggle_line_mode);
-		bind(key::M, mighty_action);
-		bind(key::L, change);
-		bind(key::T, toggle_cursor);
-		// --- Admin end
 	}
 }
 
@@ -194,9 +153,8 @@ void preloop(MinE::engine_state_ *state)
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Hidden);
 
-	game->admin = new_input::get_new_owner();
 	game->player1 = new_input::get_new_owner();
-	game1::bind_inputs(game->player1, game->admin);
+	game1::bind_inputs(game->player1);
 
 	game1::create_scenes(game->game_scene1, game->game_scene2);
 	gs.current_scene = &game->game_scene1;
@@ -232,127 +190,6 @@ void preloop(MinE::engine_state_ *state)
 
 void update(MinE::engine_state_ *state)
 {
-	constexpr float near{0.1f}, far{100.0f};
-	constexpr float fov{glm::radians(45.0f)};
-
-	auto admin_dirty_inp_states = new_input::get_dirty_actions(gs.admin);
-
-	for (auto &action_data : admin_dirty_inp_states)
-	{
-		switch (action_data.action)
-		{
-		case (new_input::state_idx)game1::input_state::Quit:
-		{
-			LOG("Queueing close");
-			platform::qclose(state->window);
-		}
-		break;
-
-		case (new_input::state_idx)game1::input_state::ToggleSplitScreen:
-		{
-			LOG("Space! - Changing player count");
-			gs.is_two_players = !gs.is_two_players;
-
-			if (gs.is_two_players)
-			{
-				glEnable(GL_SCISSOR_TEST);
-			}
-			else
-			{
-				glDisable(GL_SCISSOR_TEST);
-			}
-
-			gs.perspective = glm::perspective(
-				fov, platform::get_aspect(state->window, gs.is_two_players),
-				near, far);
-
-			glNamedBufferSubData(gs.mubo.handle, 0, sizeof(glm::mat4),
-			                     glm::value_ptr(gs.perspective));
-		}
-		break;
-
-		case (new_input::state_idx)game1::input_state::ToggleLineMode:
-		{
-			LOG("ToggleLineMode");
-			gs.line_mode = !gs.line_mode;
-			glPolygonMode(GL_FRONT_AND_BACK, gs.line_mode ? GL_LINE : GL_FILL);
-		}
-		break;
-
-		case (new_input::state_idx)game1::input_state::MightyAction:
-		{
-			LOG("Might Action");
-			auto &mesh_components =
-				gs.current_scene->entity_data.mesh_storage.components;
-			renderer::draw_command *command1{};
-			mem::get_obj_at_chill(mesh_components,
-			                      sizeof(renderer::draw_command), 0,
-			                      (void **)&command1);
-
-			const size_t last_comp_index = mem::get_last_e_idx(
-				mesh_components, sizeof(renderer::draw_command));
-
-			renderer::draw_command *command2{};
-			mem::get_obj_at_chill(mesh_components,
-			                      sizeof(renderer::draw_command),
-			                      last_comp_index, (void **)&command2);
-
-			std::swap(*command1, *command2);
-
-			renderer::command_view cv1{
-				.data = reinterpret_cast<renderer::draw_command *>(
-					mesh_components.buffer),
-				.bytes = sizeof(renderer::draw_command)};
-
-			const size_t last_comp_base =
-				mesh_components.base - sizeof(renderer::draw_command);
-
-			renderer::command_view cv2{
-				.data = reinterpret_cast<renderer::draw_command *>(
-					mesh_components.buffer + last_comp_base),
-				.bytes = sizeof(renderer::draw_command)};
-
-			renderer::update_draw_commands(
-				cv1, 0, gs.current_scene->draw_info.commands_handle);
-			renderer::update_draw_commands(
-				cv2, last_comp_base,
-				gs.current_scene->draw_info.commands_handle);
-		}
-		break;
-
-		case (new_input::state_idx)game1::input_state::Change:
-		{
-			LOG("Changing!");
-			gs.current_scene = (gs.current_scene == &gs.game_scene1)
-			                       ? &gs.game_scene2
-			                       : &gs.game_scene1;
-
-			mid::use_game_scene(*gs.current_scene);
-			glBindVertexArray(gs.current_scene->model_collection.handle.id);
-		}
-		break;
-
-		case (new_input::state_idx)game1::input_state::ToggleCursor:
-		{
-			LOG("Toggle cursor mode");
-			const platform::cursor_mode current_mode =
-				platform::get_cursor_mode(state->window);
-			platform::set_cursor_mode(
-				state->window, current_mode == platform::cursor_mode::Normal
-								   ? platform::cursor_mode::Hidden
-								   : platform::cursor_mode::Normal);
-		}
-		break;
-
-		default:
-		{
-			LOG("Implementation for admin input is missing for: "
-			    << action_data.action);
-		}
-		break;
-		}
-	}
-
 	auto p1_dirty_inp_states = new_input::get_dirty_actions(gs.player1);
 	for (auto &action_data : p1_dirty_inp_states)
 	{

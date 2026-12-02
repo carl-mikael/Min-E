@@ -1,13 +1,29 @@
 #pragma once
-#include "../platform/platform.h"
+
+namespace new_input
+{
+struct action_owner;
+}
+
+namespace MinE
+{
+struct engine_state_;
+}
 
 namespace editor
 {
 
-void init(platform::window_data window) noexcept;
+struct editor_state_
+{
+	bool is_playing;
+	bool is_line_mode;
+	new_input::action_owner *inp_owner;
+};
 
-void update_begin() noexcept;
-void update_end() noexcept;
+void init(MinE::engine_state_ *state) noexcept;
+
+void update(MinE::engine_state_ *state) noexcept;
+void update_end(MinE::engine_state_ *state) noexcept;
 void terminate() noexcept;
 
 } // namespace editor
