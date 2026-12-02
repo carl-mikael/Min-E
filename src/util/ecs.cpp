@@ -9,8 +9,6 @@ bool ecs::get_component_chill(const storage &in_storage,
                               const size_t component_size,
                               void **component) noexcept
 {
-	using entity_id_t = decltype(in_entity.id);
-
 	entity_id_t *component_index_p;
 	component_index_p = (entity_id_t *)mem::get_obj_at(
 		in_storage.bookkeeping, sizeof(entity_id_t), in_entity.id);
@@ -58,12 +56,22 @@ bool ecs::allocate_component_chill(storage &in_storage, const entity &in_entity,
 	return true;
 }
 
-bool ecs::create_storage(const size_t bookkeeping_capacity,
-                         const size_t components_capacity,
+bool ecs::create_storage(const size_t entity_capacity,
+                         const size_t component_size,
                          storage &out_storage) noexcept
 {
-	return mem::create_arena(bookkeeping_capacity, out_storage.bookkeeping) &&
-	       mem::create_arena(components_capacity, out_storage.components);
+	const size_t component_bytes = entity_capacity * component_size;
+	const size_t component_arena_bytes =
+		(mem::MIN_ARENA_CAPACITY > component_bytes) ? mem::MIN_ARENA_CAPACITY
+													: component_bytes;
+
+	const size_t bookkeeping_bytes = entity_capacity * sizeof(entity_id_t);
+	const size_t bookkeeping_arena_bytes =
+		(mem::MIN_ARENA_CAPACITY > bookkeeping_bytes) ? mem::MIN_ARENA_CAPACITY
+													  : bookkeeping_bytes;
+
+	return mem::create_arena(component_arena_bytes, out_storage.components) &&
+	       mem::create_arena(bookkeeping_arena_bytes, out_storage.bookkeeping);
 }
 
 bool ecs::destroy_storage(storage &in_storage) noexcept

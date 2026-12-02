@@ -12,13 +12,16 @@
 namespace
 {
 
+// Needs to be the same type that's stored in texture map ubo
+using texture_t = uint32_t;
+
 void upload_scene(mid::game_scene &out_game_scene,
                   const std::vector<float> &in_instance_offsets) noexcept
 {
 	renderer::upload_texture_map_data(
 		out_game_scene.model_collection.tex_map_ubo, 0,
 		out_game_scene.entity_data.texture_storage.components.base,
-		reinterpret_cast<uint32_t *>(
+		reinterpret_cast<texture_t *>(
 			out_game_scene.entity_data.texture_storage.components.buffer));
 
 	renderer::float_view models_matrices_view{
@@ -46,21 +49,19 @@ void upload_scene(mid::game_scene &out_game_scene,
 	      "Failed uploading instance offsets");
 }
 
-void create_entity_storages(mid::game_scene &game_scene) noexcept
+void create_entity_storages(mid::game_scene &game_scene,
+                            const size_t entity_count) noexcept
 {
-	constexpr size_t arena_size{mem::MIN_ARENA_CAPACITY};
-	LOG("Allocating game_scene storages' arenas, with bytes: " << arena_size);
-
-	CHECK(ecs::create_storage(arena_size, arena_size,
+	CHECK(ecs::create_storage(entity_count, sizeof(renderer::draw_command),
 	                          game_scene.entity_data.mesh_storage),
 	      "Failed to create mesh_storage");
-	CHECK(ecs::create_storage(arena_size, arena_size,
+	CHECK(ecs::create_storage(entity_count, sizeof(glm::mat4),
 	                          game_scene.entity_data.transform_storage),
 	      "Failed to create transform_storage");
-	CHECK(ecs::create_storage(arena_size, arena_size,
+	CHECK(ecs::create_storage(entity_count, sizeof(texture_t),
 	                          game_scene.entity_data.texture_storage),
 	      "Failed to create texture_storage");
-	CHECK(ecs::create_storage(arena_size, arena_size,
+	CHECK(ecs::create_storage(entity_count, sizeof(mid::player_component),
 	                          game_scene.entity_data.player_storage),
 	      "Failed creating player_storage");
 }
@@ -107,8 +108,6 @@ void create_scene_entities(const char *const in_scene_path,
                            mid::game_scene &out_game_scene,
                            std::vector<float> &out_instance_offsets) noexcept
 {
-	create_entity_storages(out_game_scene);
-
 	am::scene_data scene{};
 	CHECK(am::load_scene(in_scene_path, scene),
 	      "Failed to load scene: " << in_scene_path);
@@ -122,6 +121,9 @@ void create_scene_entities(const char *const in_scene_path,
 	std::vector<float> instance_offsets(scene.objects_data.positions);
 	out_game_scene.entity_data.entities =
 		std::vector<ecs::entity>(entity_count);
+
+	create_entity_storages(out_game_scene, entity_count);
+
 	// Construct entities, count instances, and fix instance_offsets
 	for (int i{0}; i < entity_count; ++i)
 	{
@@ -184,7 +186,7 @@ void create_scene_entities(const char *const in_scene_path,
 		// i should have the same type as what's being stored in the vert shader
 		// texture_map
 		ecs::add_raw(out_game_scene.entity_data.texture_storage, entity,
-		             static_cast<uint32_t>(i));
+		             static_cast<texture_t>(i));
 	}
 
 	constexpr size_t player_entity = 0;
