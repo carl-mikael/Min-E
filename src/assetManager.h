@@ -32,7 +32,7 @@ struct model_handle
 	uint32_t base_vertex;
 };
 
-struct model_handles
+struct model_handles_
 {
 	std::vector<model_handle> handles;
 };
@@ -46,7 +46,7 @@ struct model_data_sizes
 
 struct objects_data
 {
-	// The ids specified in the file. "Instance groups"
+	// Mesh Ids
 	std::vector<uint32_t> ids;
 	// How many instances per id. First index, is nr inctences for the first id
 	std::vector<uint32_t> instance_counts;
@@ -55,7 +55,7 @@ struct objects_data
 	std::vector<float> positions;
 };
 
-struct scene_data
+struct scene_data_
 {
 	uint32_t id;
 	float start_pos[3];
@@ -63,9 +63,15 @@ struct scene_data
 	objects_data objects_data;
 };
 
+struct scenes_data_
+{
+	std::vector<scene_data_> data;
+};
+
 struct am_state_
 {
-	std::vector<model_handle> model_handles;
+	model_handles_ model_handles;
+	scenes_data_ scenes;
 };
 
 inline constexpr const float *get_data(const vertex &vert) noexcept
@@ -85,7 +91,7 @@ bool load_models(const char *const in_model_paths[], const uint32_t file_count,
                  models_data &out_models, am_state_ &am_state) noexcept;
 
 // Load scene data from disk
-bool load_scene(const char *const file, scene_data &out_scene) noexcept;
+bool load_scene(const char *const file, am_state_ &am_state) noexcept;
 
 bool load_textures(const char *const in_texture_paths[],
                    const size_t texture_count,

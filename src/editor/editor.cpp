@@ -77,7 +77,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			es.is_playing = !es.is_playing;
 			platform::set_cursor_mode(
 				state->window, es.is_playing ? platform::cursor_mode::Hidden
-				                             : platform::cursor_mode::Normal);
+											 : platform::cursor_mode::Normal);
 
 			// We toggled to playing, use the recorded mouse pos
 			if (es.is_playing)

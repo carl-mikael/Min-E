@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/sceneFace.h"
 #include "platform/platform.h"
 
 namespace am
@@ -34,6 +35,7 @@ struct engine_state_
 	platform::window_data window;
 	entity_state_ entity_state;
 	am::am_state_ *am_state;
+	core::scene_state_ scene_state;
 	game_callbacks_ *game_callbacks;
 	void *user_state;
 #ifdef EDITOR

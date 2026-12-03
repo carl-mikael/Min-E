@@ -1,3 +1,7 @@
+- I struggle hard thinking about editor and how everything should come together.
+
+- The creator of RenderDoc is my savior.
+
 - Ok added ECS to engine state. Added core namespace and function for game can call to allocate ECS. Another function to add entity. But, storing renderer::draw_command as mesh doesn't really hold up anymore. Because, removing an entity would result in loss of information, I only stored the mesh draw command on the entities. I think I'll add an asset manager state that stores the asset data. And then the mesh component could either copy or redirect to the asset manager's data. I'm not completely sure how to handle instancing yet.
 
 - New idea that I'm even more excited about. VFX artist friend taught me a bit about how Houdini works. It's a program where you create stuff procedurally. He showed me how he used a mesh as input, dragged some nodes (procedures) from it, and then had an effect where the mesh exploded, and could switch which mesh was used. I think that's absolutely sick, and somewhat in line with how my engine works so far.

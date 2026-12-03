@@ -1,5 +1,6 @@
 #include "minE.h"
 #include "assetManager.h"
+#include "core/sceneFace.h"
 #include "input/new_input.h"
 #include "macros.h"
 
@@ -63,6 +64,7 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 	                    platform::window_data{},
 	                    entity_state_{},
 	                    &am_state,
+	                    core::scene_state_{},
 	                    callbacks,
 	                    user_state
 #ifdef EDITOR

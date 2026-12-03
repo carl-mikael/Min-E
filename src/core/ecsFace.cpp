@@ -56,7 +56,7 @@ void core::add_entity(MinE::engine_state_ *state, const uint32_t mesh_idx,
 	//             sizeof(core::transform_comp));
 
 	const am::model_handle model_handle =
-		state->am_state->model_handles[mesh_idx];
+		state->am_state->model_handles.handles[mesh_idx];
 
 	auto mesh = ecs::add_raw(
 		*reinterpret_cast<ecs::storage *>(state->entity_state.mesh_storage.mem),

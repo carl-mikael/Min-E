@@ -86,10 +86,10 @@ void set_model_data(const char *const *const in_models, const uint32_t count,
                     mid::model_collection &mc) noexcept
 {
 	// @WARNING: bs code watch out. temp am_state_ as I'm refactoring
-	am::am_state_ am_state{mc.model_handles.handles};
+	am::am_state_ am_state{mc.model_handles, {}};
 	CHECK(am::load_models(in_models, count, mc.collection_data, am_state),
 	      "Failed to load models");
-	mc.model_handles.handles = std::move(am_state.model_handles);
+	mc.model_handles = std::move(am_state.model_handles);
 	// bs end
 
 	const float *vertex_data =
@@ -111,10 +111,11 @@ void create_scene_entities(const char *const in_scene_path,
                            mid::game_scene &out_game_scene,
                            std::vector<float> &out_instance_offsets) noexcept
 {
-	am::scene_data scene{};
-	CHECK(am::load_scene(in_scene_path, scene),
+	am::am_state_ am_state{};
+	CHECK(am::load_scene(in_scene_path, am_state),
 	      "Failed to load scene: " << in_scene_path);
 
+	am::scene_data_ &scene = am_state.scenes.data.back();
 	std::memcpy(&out_game_scene.start, scene.start_pos,
 	            sizeof(scene.start_pos));
 	std::memcpy(&out_game_scene.goal, scene.goal_pos, sizeof(scene.goal_pos));

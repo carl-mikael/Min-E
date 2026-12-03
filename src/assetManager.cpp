@@ -103,14 +103,21 @@ bool am::load_models(const char *const files[], const uint32_t file_count,
 		handles[i] = mh;
 	}
 
-	am_state.model_handles = std::move(handles);
+	// am_state.model_handles.handles = std::move(handles);
+	const size_t base = am_state.model_handles.handles.size();
+	am_state.model_handles.handles.resize(
+		am_state.model_handles.handles.capacity() + handles.size());
+	am_state.model_handles.handles.insert(
+		am_state.model_handles.handles.begin() + base, handles.begin(),
+		handles.end());
 
 	return true;
 }
 
-bool am::load_scene(const char *const file, scene_data &out_scene) noexcept
+bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
 {
 	LOG("Loading scene" << file);
+	scene_data_ new_scene{};
 
 	std::ifstream file_stream{file, std::ios::binary};
 	if (!file_stream.is_open())
@@ -139,7 +146,7 @@ bool am::load_scene(const char *const file, scene_data &out_scene) noexcept
 		{
 		case util::pack_as_int("sid", 3):
 		{
-			util::set_values(delim_idx, line, &out_scene.id, " ", 1);
+			util::set_values(delim_idx, line, &new_scene.id, " ", 1);
 		}
 		break;
 
@@ -155,8 +162,8 @@ bool am::load_scene(const char *const file, scene_data &out_scene) noexcept
 			// seperate instance groups
 			uint32_t id{};
 			util::set_values(delim_idx, line, &id, " ", 1);
-			out_scene.objects_data.ids.push_back(id);
-			std::vector<float> &vertices = out_scene.objects_data.positions;
+			new_scene.objects_data.ids.push_back(id);
+			std::vector<float> &vertices = new_scene.objects_data.positions;
 			uint32_t instance_count{0};
 
 			while (true)
@@ -177,19 +184,19 @@ bool am::load_scene(const char *const file, scene_data &out_scene) noexcept
 				}
 			}
 
-			out_scene.objects_data.instance_counts.push_back(instance_count);
+			new_scene.objects_data.instance_counts.push_back(instance_count);
 		}
 		break;
 
 		case util::pack_as_int("sp", 2):
 		{
-			util::set_values(delim_idx, line, &out_scene.start_pos[0], " /", 3);
+			util::set_values(delim_idx, line, &new_scene.start_pos[0], " /", 3);
 		}
 		break;
 
 		case util::pack_as_int("gp", 2):
 		{
-			util::set_values(delim_idx, line, &out_scene.goal_pos[0], " /", 3);
+			util::set_values(delim_idx, line, &new_scene.goal_pos[0], " /", 3);
 		}
 		break;
 
@@ -198,6 +205,7 @@ bool am::load_scene(const char *const file, scene_data &out_scene) noexcept
 		}
 	}
 
+	am_state.scenes.data.push_back(new_scene);
 	return true;
 }
 

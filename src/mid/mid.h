@@ -17,7 +17,7 @@ struct model_collection
 	renderer::slots slot; // model collection vertices, indices
 	renderer::slots instance_offsets_slot;
 	am::models_data collection_data;
-	am::model_handles model_handles;
+	am::model_handles_ model_handles;
 	renderer::handle handle; // model collection vertices, indices
 	renderer::texture_map_ubo tex_map_ubo;
 	renderer::texture3D tex_storage_handle;

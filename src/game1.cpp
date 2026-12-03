@@ -1,6 +1,5 @@
 #pragma once
 #include "assetManager.h"
-#include "core/ecsFace.h"
 #include "minE.h"
 
 #include "glm/matrix.hpp"
@@ -221,10 +220,10 @@ void preloop(MinE::engine_state_ *state)
 	CHECK(renderer::upload_objects(v_vertices, v_indices, used_slots, handle),
 	      "Failed to upload objects");
 
-	core::create_entity_state(state->entity_state, 100);
-	core::add_entity(state, 0, 0);
-	core::add_entity(state, 2, 2);
-	core::add_entity(state, 1, 1);
+	// core::create_entity_state(state->entity_state, 100);
+	// core::add_entity(state, 0, 0);
+	// core::add_entity(state, 2, 2);
+	// core::add_entity(state, 1, 1);
 
 	ecs::storage *transform_storage = reinterpret_cast<ecs::storage *>(
 		state->entity_state.transform_storage.mem);

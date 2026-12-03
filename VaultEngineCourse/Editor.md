@@ -1,7 +1,11 @@
 What even is an editor?
 - Tool to represent game state
 - Tool to change game state
-- Tool to save/load game state
+- Tool to manage scene.
+	- Tool to load scene
+	- Tool to save scene
+
+Think of it as a tool to create a scene file.
 
 How is it supposed to know what to show?
 How does it get the information?
