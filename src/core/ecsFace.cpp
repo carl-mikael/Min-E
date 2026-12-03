@@ -5,8 +5,6 @@
 #include "../renderer/renderer.h"
 #include "../util/ecs.h"
 #include "glm/ext/matrix_float4x4.hpp"
-#include "glm/ext/matrix_transform.hpp"
-#include "glm/ext/vector_float3.hpp"
 #include <cstring>
 
 void core::create_entity_state(MinE::entity_state_ &entity_state,

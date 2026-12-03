@@ -11,7 +11,9 @@
 #include "util/arena.h"
 #include "util/ecs.h"
 #include <cassert>
+#include <iterator>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -30,11 +32,17 @@
 
 namespace game1
 {
+
+struct renderer_handles
+{
+	renderer::handle handle;
+	renderer::matrices_handle matrices;
+	renderer::commands_handle commands;
+	renderer::instance_offsets_handle offsets;
+};
+
 struct game_state
 {
-	mid::game_scene game_scene1{};
-	mid::game_scene game_scene2{};
-	mid::game_scene *current_scene;
 	new_input::action_owner player1;
 	bool is_two_players = false;
 	glm::vec<2, double> last_cursor_pos{0};
@@ -46,6 +54,8 @@ struct game_state
 	renderer::camera_ubo mubo;
 	mid::player_component *pc{};
 	glm::mat4 *player1_transform{};
+	renderer_handles render_handles;
+	int32_t nr_draw_commands;
 };
 
 #define gs /*Get a ref to game_state */                                        \
@@ -146,13 +156,22 @@ void create_mubo(MinE::engine_state_ *state) noexcept
 	renderer::upload_projection(gs.mubo, glm::value_ptr(perspective));
 }
 
+inline ecs::storage &
+get_storage(MinE::opaque_ecs_storage &opaque_storage) noexcept
+{
+	return *reinterpret_cast<ecs::storage *>(opaque_storage.mem);
+}
+
 } // namespace game1
 
 void preloop(MinE::engine_state_ *state)
 {
+	game1::game_state *game = new game1::game_state;
+	state->user_state = game;
+
 #pragma region new_shit
 	const char *models[]{
-		"asset/model/StoneGolem.obj",
+		"asset/model/cube.obj",
 		"asset/model/tree.obj",
 		"asset/model/StoneGolem.obj",
 	};
@@ -177,29 +196,108 @@ void preloop(MinE::engine_state_ *state)
 	renderer::texture_map_ubo tex_map_ubo =
 		renderer::create_texture_map_ubo(texture_count);
 
+	constexpr float near{0.1f}, far{100.0f};
+	constexpr float fov{glm::radians(45.0f)};
+
+	glm::mat4 perspective = glm::perspective(
+		fov, platform::get_aspect(state->window, gs.is_two_players), near, far);
+	gs.mubo = renderer::create_matrix_ubo();
+
+	renderer::upload_projection(gs.mubo, glm::value_ptr(perspective));
+
+	glm::mat4 view = glm::lookAt(glm::vec3{0, 5, 30}, glm::vec3{0, 5, 0},
+	                             glm::vec3{0, 1, 0});
+	renderer::upload_view(gs.mubo, glm::value_ptr(view));
+
 	am::models_data models_data{};
 	am::load_models(models, std::size(models), models_data, *state->am_state);
 
-	core::create_entity_state(state->entity_state, 100);
-	core::add_entity(state, 2, 0);
-#pragma endregion
+	const float *vertex_data = am::get_data(models_data.vertices.front());
+	am::model_data_sizes model_data_sizes = am::get_bytes(models_data);
 
-	game1::game_state *game = new game1::game_state;
-	state->user_state = game;
+	renderer::float_view v_vertices{vertex_data,
+	                                model_data_sizes.vertices_size};
+	renderer::indices_view v_indices{models_data.indices.data(),
+	                                 model_data_sizes.indices_size};
+
+	renderer::slots used_slots{};
+	renderer::handle handle{};
+	CHECK(renderer::upload_objects(v_vertices, v_indices, used_slots, handle),
+	      "Failed to upload objects");
+
+	core::create_entity_state(state->entity_state, 100);
+	core::add_entity(state, 0, 0);
+	core::add_entity(state, 2, 2);
+	core::add_entity(state, 1, 1);
+
+	ecs::storage *transform_storage = reinterpret_cast<ecs::storage *>(
+		state->entity_state.transform_storage.mem);
+	renderer::float_view models_matrices_view{
+		.data = (float *)transform_storage->components.buffer,
+		.bytes = transform_storage->components.base};
+
+	renderer::matrices_handle matrices_handle{};
+	renderer::upload_matrices(models_matrices_view, matrices_handle);
+
+	auto &mesh_storage = game1::get_storage(state->entity_state.mesh_storage);
+	renderer::command_view cv{.data =
+	                              reinterpret_cast<renderer::draw_command *>(
+									  mesh_storage.components.buffer),
+	                          .bytes = mesh_storage.components.base};
+
+	renderer::commands_handle commands_handle =
+		renderer::upload_draw_commands(cv);
+
+	auto &texture_storage =
+		game1::get_storage(state->entity_state.texture_storage);
+	renderer::upload_texture_map_data(
+		tex_map_ubo, 0, texture_storage.components.base,
+		(uint32_t *)texture_storage.components.buffer);
+
+	renderer::instance_offsets_handle offsets_handle{};
+	std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
+	CHECK(renderer::upload_instance_offsets(
+			  {.data = glm::value_ptr(instance_offsets.front()),
+	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
+			  offsets_handle),
+	      "Failed uploading instance offsets");
+
+	renderer::slots instance_offsets_slot{};
+	renderer::add_instance_offset_attr(handle, used_slots,
+	                                   instance_offsets_slot);
+
+	renderer::use_texture_map_ubo(tex_map_ubo);
+	renderer::use_matrices(matrices_handle);
+	renderer::use_instance_offsets(handle, instance_offsets_slot,
+	                               offsets_handle);
+	renderer::use_draw_commands(commands_handle);
+	renderer::bind_texture3D(tex3d);
+
+	gs.render_handles = game1::renderer_handles{
+		handle, matrices_handle, commands_handle, offsets_handle};
+	gs.nr_draw_commands =
+		(decltype(gs.nr_draw_commands))(cv.bytes /
+	                                    sizeof(renderer::draw_command));
+
+	GOODERT((std::is_same<decltype(gs.nr_draw_commands), int32_t>()),
+	        "OpenGL expects number of draw commands to be an int");
+
+	glBindVertexArray(handle.id);
+#pragma endregion
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Hidden);
 
 	game->player1 = new_input::get_new_owner();
 	game1::bind_inputs(game->player1);
 
-	game1::create_scenes(game->game_scene1, game->game_scene2);
-	gs.current_scene = &game->game_scene1;
-	mid::use_game_scene(*gs.current_scene);
+	// game1::create_scenes(game->game_scene1, game->game_scene2);
+	// gs.current_scene = &game->game_scene1;
+	// mid::use_game_scene(*gs.current_scene);
 
 	renderer::shader_program shader{};
 	game1::create_shader(shader);
 
-	game1::create_mubo(state);
+	// game1::create_mubo(state);
 
 	glfwSetCursorPos(state->window.platform_window,
 	                 (double)state->window.width / 2,
@@ -211,46 +309,41 @@ void preloop(MinE::engine_state_ *state)
 	glEnable(GL_CULL_FACE);
 
 	glUseProgram(shader.program);
-	glBindVertexArray(gs.current_scene->model_collection.handle.id);
+	// glBindVertexArray(gs.current_scene->model_collection.handle.id);
 
-	CHECK(ecs::get_component_chill(gs.current_scene->entity_data.player_storage,
-	                               {0}, sizeof(mid::player_component),
-	                               (void **)&gs.pc),
-	      "Couldn't get player component");
-
-	CHECK(ecs::get_component_chill(
-			  gs.current_scene->entity_data.transform_storage, {0},
-			  sizeof(glm::mat4), (void **)&gs.player1_transform),
-	      "Couldn't get player transform");
+	// CHECK(ecs::get_component_chill(*transform_storage, {0},
+	// sizeof(glm::mat4),
+	//                                (void **)&gs.player1_transform),
+	//       "Couldn't get player transform");
 }
 
 void update(MinE::engine_state_ *state)
 {
-	auto p1_dirty_inp_states = new_input::get_dirty_actions(gs.player1);
-	for (auto &action_data : p1_dirty_inp_states)
-	{
-		switch (action_data.action)
-		{
-		case (new_input::state_idx)game1::input_state::YAxis:
-		{
-			gs.pc->movement.y = action_data.value;
-		}
-		break;
+	// auto p1_dirty_inp_states = new_input::get_dirty_actions(gs.player1);
+	// for (auto &action_data : p1_dirty_inp_states)
+	// {
+	// switch (action_data.action)
+	// {
+	// case (new_input::state_idx)game1::input_state::YAxis:
+	// {
+	// 	gs.pc->movement.y = action_data.value;
+	// }
+	// break;
 
-		case (new_input::state_idx)game1::input_state::XAxis:
-		{
-			gs.pc->movement.x = action_data.value;
-		}
-		break;
+	// case (new_input::state_idx)game1::input_state::XAxis:
+	// {
+	// 	gs.pc->movement.x = action_data.value;
+	// }
+	// break;
 
-		default:
-		{
-			LOG("Implementation for player input is missing for: "
-			    << action_data.action);
-		}
-		break;
-		}
-	}
+	// default:
+	// {
+	// 	LOG("Implementation for player input is missing for: "
+	// 	    << action_data.action);
+	// }
+	// break;
+	// }
+	// }
 #pragma endregion
 
 #pragma region handle-input
@@ -260,32 +353,32 @@ void update(MinE::engine_state_ *state)
 
 	gs.mouse_delta = gs.current_cursor_pos - gs.last_cursor_pos;
 
-	if (gs.mouse_delta != glm::vec<2, double>(0))
-	{
-		const glm::vec<2, double> rotation =
-			gs.mouse_delta * (double)gs.yaw_speed *
-			platform::delta_time(state->timer) * -1.;
+	// if (gs.mouse_delta != glm::vec<2, double>(0))
+	// {
+	// 	const glm::vec<2, double> rotation =
+	// 		gs.mouse_delta * (double)gs.yaw_speed *
+	// 		platform::delta_time(state->timer) * -1.;
 
-		*gs.player1_transform *=
-			glm::rotate(glm::mat4{1}, (float)rotation.y, glm::vec3{1, 0, 0});
+	// 	*gs.player1_transform *=
+	// 		glm::rotate(glm::mat4{1}, (float)rotation.y, glm::vec3{1, 0, 0});
 
-		glm::vec3 player1_up =
-			glm::inverse(*gs.player1_transform) * glm::vec4(0, 1, 0, 0);
-		*gs.player1_transform *=
-			glm::rotate(glm::mat4{1}, (float)rotation.x, player1_up);
-	}
+	// 	glm::vec3 player1_up =
+	// 		glm::inverse(*gs.player1_transform) * glm::vec4(0, 1, 0, 0);
+	// 	*gs.player1_transform *=
+	// 		glm::rotate(glm::mat4{1}, (float)rotation.x, player1_up);
+	// }
 
-	if (gs.pc->movement != glm::vec<2, int32_t>{0})
-	{
-		glm::vec<2, float> normalized_inp{
-			glm::normalize(glm::vec<2, float>(gs.pc->movement))};
+	// if (gs.pc->movement != glm::vec<2, int32_t>{0})
+	// {
+	// 	glm::vec<2, float> normalized_inp{
+	// 		glm::normalize(glm::vec<2, float>(gs.pc->movement))};
 
-		glm::vec3 movement = glm::vec3{normalized_inp.x, 0, normalized_inp.y};
+	// 	glm::vec3 movement = glm::vec3{normalized_inp.x, 0, normalized_inp.y};
 
-		movement *= static_cast<float>(gs.movement_speed *
-		                               platform::delta_time(state->timer));
-		*gs.player1_transform = glm::translate(*gs.player1_transform, movement);
-	}
+	// 	movement *= static_cast<float>(gs.movement_speed *
+	// 	                               platform::delta_time(state->timer));
+	// 	*gs.player1_transform = glm::translate(*gs.player1_transform, movement);
+	// }
 #pragma endregion
 
 #pragma region logic
@@ -294,14 +387,11 @@ void update(MinE::engine_state_ *state)
 	++counter;
 
 	auto comp_it{ecs::comp_begin<glm::mat4>(
-		gs.current_scene->entity_data.transform_storage)};
+		game1::get_storage(state->entity_state.transform_storage))};
 	auto end_comp_it{ecs::comp_end<glm::mat4>(
-		gs.current_scene->entity_data.transform_storage)};
+		game1::get_storage(state->entity_state.transform_storage))};
 
-	// Skip first comp (++comp_it) as we assume that's the player, as we
-	// want to bounce all transforms except the players. Because it would be
-	// annoying/weird.
-	for (++comp_it; comp_it != end_comp_it; ++comp_it)
+	for (; comp_it != end_comp_it; ++comp_it)
 	{
 		const float move = 0.02f * sin(static_cast<float>(counter) * 0.025f);
 		glm::vec3 comp_move =
@@ -312,17 +402,13 @@ void update(MinE::engine_state_ *state)
 	// Skipping sizeof(glm::mat4) to ignore the player's transform
 	renderer::float_view update_view{
 		.data = reinterpret_cast<float *>(
-			gs.current_scene->entity_data.transform_storage.components.buffer +
-			sizeof(glm::mat4)),
-		.bytes =
-			gs.current_scene->entity_data.transform_storage.components.base -
-			sizeof(glm::mat4),
+			game1::get_storage(state->entity_state.transform_storage)
+				.components.buffer),
+		.bytes = game1::get_storage(state->entity_state.transform_storage)
+	                 .components.base,
 	};
 
-	// Update all matrices but the first one (skipping ther player's
-	// transform), since we bounce their transform every frame
-	renderer::update_matrices(gs.current_scene->draw_info.matrices_handle,
-	                          sizeof(glm::mat4), update_view);
+	renderer::update_matrices(gs.render_handles.matrices, 0, update_view);
 #pragma region logic
 }
 
@@ -330,8 +416,8 @@ void render(MinE::engine_state_ *state)
 {
 	glScissor(0, 0, state->window.width / (gs.is_two_players ? 2 : 1),
 	          state->window.height);
-	renderer::upload_view(gs.mubo,
-	                      glm::value_ptr(glm::inverse(*gs.player1_transform)));
+	// renderer::upload_view(gs.mubo,
+	//                       glm::value_ptr(glm::inverse(*gs.player1_transform)));
 
 	glClearColor(0.8f, 0.12f, 0.12f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -340,7 +426,7 @@ void render(MinE::engine_state_ *state)
 	           state->window.height);
 
 	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
-	                            gs.current_scene->draw_info.nr_commands,
+	                            gs.nr_draw_commands,
 	                            sizeof(renderer::draw_command));
 }
 
