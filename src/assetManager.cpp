@@ -85,8 +85,7 @@ bool load_asset(const char *const file, am::models_data &out_models) noexcept
 } // namespace
 
 bool am::load_models(const char *const files[], const uint32_t file_count,
-                     models_data &out_models,
-                     model_handles &out_model_handles) noexcept
+                     models_data &out_models, am_state_ &am_state) noexcept
 {
 	size_t handle_count = static_cast<size_t>(file_count);
 	std::vector<model_handle> handles(handle_count);
@@ -96,15 +95,15 @@ bool am::load_models(const char *const files[], const uint32_t file_count,
 		LOG("loading model from file: " << file);
 
 		model_handle mh{};
-		mh.first_index = out_models.indices.size();
-		mh.base_vertex = out_models.vertices.size();
+		mh.first_index = static_cast<uint32_t>(out_models.indices.size());
+		mh.base_vertex = static_cast<uint32_t>(out_models.vertices.size());
 		load_asset(file, out_models);
 		mh.index_count =
 			static_cast<uint32_t>(out_models.indices.size() - mh.first_index);
 		handles[i] = mh;
 	}
 
-	out_model_handles.handles = std::move(handles);
+	am_state.model_handles = std::move(handles);
 
 	return true;
 }

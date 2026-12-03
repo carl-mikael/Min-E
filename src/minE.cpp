@@ -1,4 +1,5 @@
 #include "minE.h"
+#include "assetManager.h"
 #include "input/new_input.h"
 #include "macros.h"
 
@@ -57,7 +58,11 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 	editor::editor_state_ editor_state{};
 #endif
 
-	engine_state_ state{platform::tick_timer{}, platform::window_data{},
+	am::am_state_ am_state{};
+	engine_state_ state{platform::tick_timer{},
+	                    platform::window_data{},
+	                    entity_state_{},
+	                    &am_state,
 	                    callbacks,
 	                    user_state
 #ifdef EDITOR

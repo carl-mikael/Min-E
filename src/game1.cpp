@@ -1,4 +1,6 @@
 #pragma once
+#include "assetManager.h"
+#include "core/ecsFace.h"
 #include "minE.h"
 
 #include "glm/geometric.hpp"
@@ -148,6 +150,40 @@ void create_mubo(MinE::engine_state_ *state) noexcept
 
 void preloop(MinE::engine_state_ *state)
 {
+#pragma region new_shit
+	const char *models[]{
+		"asset/model/StoneGolem.obj",
+		"asset/model/tree.obj",
+		"asset/model/StoneGolem.obj",
+	};
+
+	const char *textures[]{
+		"asset/model/plank.jpg",
+		"asset/model/bamboo.jpg",
+		"asset/model/panel.jpg",
+	};
+
+	constexpr uint32_t texture_size = 1024;
+	const uint32_t texture_count = std::size(textures);
+	renderer::texture3D tex3d{};
+	renderer::create_texture3D(texture_size, texture_size,
+	                           renderer::texture_format::RGBA8, texture_count,
+	                           tex3d);
+
+	std::vector<const unsigned char *> texture_data_arr(texture_count);
+	am::load_textures(textures, texture_count, texture_data_arr.data());
+	renderer::upload_textures(tex3d, 0, texture_data_arr.data(), texture_count);
+
+	renderer::texture_map_ubo tex_map_ubo =
+		renderer::create_texture_map_ubo(texture_count);
+
+	am::models_data models_data{};
+	am::load_models(models, std::size(models), models_data, *state->am_state);
+
+	core::create_entity_state(state->entity_state, 100);
+	core::add_entity(state, 2, 0);
+#pragma endregion
+
 	game1::game_state *game = new game1::game_state;
 	state->user_state = game;
 

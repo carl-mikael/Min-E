@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <vector>
+
 // Asset manager
 namespace am
 {
@@ -9,7 +10,6 @@ namespace am
 // due to deadlines I'll do it for now.
 // Don't want to decide which types the user should use, so I'm keeping it
 // generic.
-// Move to common, I think
 struct vertex
 {
 	float pos[3];
@@ -28,8 +28,8 @@ struct models_data
 struct model_handle
 {
 	uint32_t index_count;
-	size_t first_index;
-	size_t base_vertex;
+	uint32_t first_index;
+	uint32_t base_vertex;
 };
 
 struct model_handles
@@ -50,7 +50,8 @@ struct objects_data
 	std::vector<uint32_t> ids;
 	// How many instances per id. First index, is nr inctences for the first id
 	std::vector<uint32_t> instance_counts;
-	// Where are the objects placed
+	// First position for each obj is transform translation, the other are
+	// instance offsets
 	std::vector<float> positions;
 };
 
@@ -62,9 +63,14 @@ struct scene_data
 	objects_data objects_data;
 };
 
+struct am_state_
+{
+	std::vector<model_handle> model_handles;
+};
+
 inline constexpr const float *get_data(const vertex &vert) noexcept
 {
-	return &vert.pos[0];
+	return vert.pos;
 }
 
 inline constexpr const model_data_sizes
@@ -76,8 +82,7 @@ get_bytes(const models_data &md) noexcept
 
 // Load model assets from disk
 bool load_models(const char *const in_model_paths[], const uint32_t file_count,
-                 models_data &out_models,
-                 model_handles &out_model_handles) noexcept;
+                 models_data &out_models, am_state_ &am_state) noexcept;
 
 // Load scene data from disk
 bool load_scene(const char *const file, scene_data &out_scene) noexcept;

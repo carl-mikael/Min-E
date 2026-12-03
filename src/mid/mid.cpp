@@ -85,9 +85,12 @@ void set_texture_data(int texture_size, const char *const *const in_textures,
 void set_model_data(const char *const *const in_models, const uint32_t count,
                     mid::model_collection &mc) noexcept
 {
-	CHECK(
-		am::load_models(in_models, count, mc.collection_data, mc.model_handles),
-		"Failed to load models");
+	// @WARNING: bs code watch out. temp am_state_ as I'm refactoring
+	am::am_state_ am_state{mc.model_handles.handles};
+	CHECK(am::load_models(in_models, count, mc.collection_data, am_state),
+	      "Failed to load models");
+	mc.model_handles.handles = std::move(am_state.model_handles);
+	// bs end
 
 	const float *vertex_data =
 		am::get_data(mc.collection_data.vertices.front());

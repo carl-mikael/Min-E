@@ -5,15 +5,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <errhandlingapi.h>
-#include <memoryapi.h>
-#include <minwindef.h>
-#include <processthreadsapi.h>
-#include <securitybaseapi.h>
 #include <sysinfoapi.h>
-#include <winbase.h>
-#include <winnt.h>
-#include <winsock.h>
-#include <winuser.h>
 
 #ifdef DEBUG
 #include <string>
@@ -80,14 +72,14 @@ bool mem::create_arena(const size_t capacity, arena &out_arena) noexcept
 	void *mem = VirtualAlloc2(GetCurrentProcess(), nullptr, capacity,
 	                          MEM_COMMIT | MEM_RESERVE | MEM_64K_PAGES,
 	                          PAGE_READWRITE, &param, 1);
-
 	if (mem == nullptr)
 	{
 		LOG("Mem is nullptr");
 		return false;
 	}
 
-	out_arena.buffer = reinterpret_cast<std::byte *>(mem);
+	out_arena.buffer = static_cast<std::byte *>(mem);
+
 	out_arena.base = 0;
 	out_arena.capacity = capacity;
 

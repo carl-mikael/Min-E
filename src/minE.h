@@ -2,14 +2,38 @@
 
 #include "platform/platform.h"
 
+namespace am
+{
+struct am_state_;
+}
+
 namespace MinE
 {
 struct game_callbacks_;
+
+// If this is annoying you could store pointer in engine_state_ and create it in
+// go, like with am_state_. Prob better...
+struct opaque_ecs_storage
+{
+	// ecs::storage
+	alignas(8) unsigned char mem[48];
+};
+
+struct entity_state_
+{
+	size_t capacity;
+	size_t count;
+	opaque_ecs_storage transform_storage;
+	opaque_ecs_storage mesh_storage;
+	opaque_ecs_storage texture_storage;
+};
 
 struct engine_state_
 {
 	platform::tick_timer timer;
 	platform::window_data window;
+	entity_state_ entity_state;
+	am::am_state_ *am_state;
 	game_callbacks_ *game_callbacks;
 	void *user_state;
 #ifdef EDITOR
