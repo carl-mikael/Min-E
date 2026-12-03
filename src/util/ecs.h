@@ -30,10 +30,6 @@ bool allocate_component_chill(storage &in_storage, const entity &in_entity,
                               const size_t component_size,
                               void **out_mem) noexcept;
 
-// bool create_storage(const size_t bookkeeping_capacity,
-//                     const size_t components_capacity,
-//                     storage &out_storage) noexcept;
-
 bool create_storage(const size_t entity_capacity, const size_t component_size,
                     storage &out_storage) noexcept;
 
