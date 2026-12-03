@@ -42,6 +42,7 @@ struct scene_input_
 
 struct scene_handle_
 {
+	// am::scene_scenes_ idx?
 	uint32_t handle;
 };
 
@@ -51,6 +52,12 @@ struct opaque_ecs_storage
 {
 	// ecs::storage
 	alignas(8) unsigned char mem[48];
+};
+
+struct opaque_am_scene_data_
+{
+	// am::scene_data_
+	alignas(8) unsigned char mem[120];
 };
 
 struct entity_state_
@@ -64,6 +71,7 @@ struct entity_state_
 
 struct scene_
 {
+	opaque_am_scene_data_ scene_data;
 	entity_state_ entity_state;
 };
 

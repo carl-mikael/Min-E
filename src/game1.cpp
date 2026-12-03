@@ -154,11 +154,11 @@ void create_mubo(MinE::engine_state_ *state) noexcept
 	renderer::upload_projection(gs.mubo, glm::value_ptr(perspective));
 }
 
-inline ecs::storage &
-get_storage(MinE::opaque_ecs_storage &opaque_storage) noexcept
-{
-	return *reinterpret_cast<ecs::storage *>(opaque_storage.mem);
-}
+// inline ecs::storage &
+// get_storage(MinE::opaque_ecs_storage &opaque_storage) noexcept
+// {
+// 	return *reinterpret_cast<ecs::storage *>(opaque_storage.mem);
+// }
 
 } // namespace game1
 
@@ -225,29 +225,30 @@ void preloop(MinE::engine_state_ *state)
 	// core::add_entity(state, 2, 2);
 	// core::add_entity(state, 1, 1);
 
-	ecs::storage *transform_storage = reinterpret_cast<ecs::storage *>(
-		state->entity_state.transform_storage.mem);
-	renderer::float_view models_matrices_view{
-		.data = (float *)transform_storage->components.buffer,
-		.bytes = transform_storage->components.base};
+	// ecs::storage *transform_storage = reinterpret_cast<ecs::storage *>(
+	// 	state->entity_state.transform_storage.mem);
+	// renderer::float_view models_matrices_view{
+	// 	.data = (float *)transform_storage->components.buffer,
+	// 	.bytes = transform_storage->components.base};
 
-	renderer::matrices_handle matrices_handle{};
-	renderer::upload_matrices(models_matrices_view, matrices_handle);
+	// renderer::matrices_handle matrices_handle{};
+	// renderer::upload_matrices(models_matrices_view, matrices_handle);
 
-	auto &mesh_storage = game1::get_storage(state->entity_state.mesh_storage);
-	renderer::command_view cv{.data =
-	                              reinterpret_cast<renderer::draw_command *>(
-									  mesh_storage.components.buffer),
-	                          .bytes = mesh_storage.components.base};
+	// auto &mesh_storage =
+	// game1::get_storage(state->entity_state.mesh_storage);
+	// renderer::command_view cv{.data =
+	//                               reinterpret_cast<renderer::draw_command *>(
+	// 								  mesh_storage.components.buffer),
+	//                           .bytes = mesh_storage.components.base};
 
-	renderer::commands_handle commands_handle =
-		renderer::upload_draw_commands(cv);
+	// renderer::commands_handle commands_handle =
+	// 	renderer::upload_draw_commands(cv);
 
-	auto &texture_storage =
-		game1::get_storage(state->entity_state.texture_storage);
-	renderer::upload_texture_map_data(
-		tex_map_ubo, 0, texture_storage.components.base,
-		(uint32_t *)texture_storage.components.buffer);
+	// auto &texture_storage =
+	// 	game1::get_storage(state->entity_state.texture_storage);
+	// renderer::upload_texture_map_data(
+	// 	tex_map_ubo, 0, texture_storage.components.base,
+	// 	(uint32_t *)texture_storage.components.buffer);
 
 	renderer::instance_offsets_handle offsets_handle{};
 	std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
@@ -261,18 +262,18 @@ void preloop(MinE::engine_state_ *state)
 	renderer::add_instance_offset_attr(handle, used_slots,
 	                                   instance_offsets_slot);
 
-	renderer::use_texture_map_ubo(tex_map_ubo);
-	renderer::use_matrices(matrices_handle);
-	renderer::use_instance_offsets(handle, instance_offsets_slot,
-	                               offsets_handle);
-	renderer::use_draw_commands(commands_handle);
+	// renderer::use_texture_map_ubo(tex_map_ubo);
+	// renderer::use_matrices(matrices_handle);
+	// renderer::use_instance_offsets(handle, instance_offsets_slot,
+	//                                offsets_handle);
+	// renderer::use_draw_commands(commands_handle);
 	renderer::bind_texture3D(tex3d);
 
-	gs.render_handles = game1::renderer_handles{
-		handle, matrices_handle, commands_handle, offsets_handle};
-	gs.nr_draw_commands =
-		(decltype(gs.nr_draw_commands))(cv.bytes /
-	                                    sizeof(renderer::draw_command));
+	// gs.render_handles = game1::renderer_handles{
+	// 	handle, matrices_handle, commands_handle, offsets_handle};
+	// gs.nr_draw_commands =
+	// 	(decltype(gs.nr_draw_commands))(cv.bytes /
+	//                                     sizeof(renderer::draw_command));
 
 	GOODERT((std::is_same<decltype(gs.nr_draw_commands), int32_t>()),
 	        "OpenGL expects number of draw commands to be an int");
@@ -381,29 +382,29 @@ void update(MinE::engine_state_ *state)
 	static constinit double counter{0};
 	++counter;
 
-	auto comp_it{ecs::comp_begin<glm::mat4>(
-		game1::get_storage(state->entity_state.transform_storage))};
-	auto end_comp_it{ecs::comp_end<glm::mat4>(
-		game1::get_storage(state->entity_state.transform_storage))};
+	// auto comp_it{ecs::comp_begin<glm::mat4>(
+	// 	game1::get_storage(state->entity_state.transform_storage))};
+	// auto end_comp_it{ecs::comp_end<glm::mat4>(
+	// 	game1::get_storage(state->entity_state.transform_storage))};
 
-	for (; comp_it != end_comp_it; ++comp_it)
-	{
-		const float move = 0.02f * sin(static_cast<float>(counter) * 0.025f);
-		glm::vec3 comp_move =
-			glm::inverse(comp_it.get()) * glm::vec4{0, move, 0, 0};
-		comp_it.get() = glm::translate(comp_it.get(), comp_move);
-	}
+	// for (; comp_it != end_comp_it; ++comp_it)
+	// {
+	// 	const float move = 0.02f * sin(static_cast<float>(counter) * 0.025f);
+	// 	glm::vec3 comp_move =
+	// 		glm::inverse(comp_it.get()) * glm::vec4{0, move, 0, 0};
+	// 	comp_it.get() = glm::translate(comp_it.get(), comp_move);
+	// }
 
 	// Skipping sizeof(glm::mat4) to ignore the player's transform
-	renderer::float_view update_view{
-		.data = reinterpret_cast<float *>(
-			game1::get_storage(state->entity_state.transform_storage)
-				.components.buffer),
-		.bytes = game1::get_storage(state->entity_state.transform_storage)
-	                 .components.base,
-	};
+	// renderer::float_view update_view{
+	// 	.data = reinterpret_cast<float *>(
+	// 		game1::get_storage(state->entity_state.transform_storage)
+	// 			.components.buffer),
+	// 	.bytes = game1::get_storage(state->entity_state.transform_storage)
+	//                  .components.base,
+	// };
 
-	renderer::update_matrices(gs.render_handles.matrices, 0, update_view);
+	// renderer::update_matrices(gs.render_handles.matrices, 0, update_view);
 #pragma region logic
 }
 

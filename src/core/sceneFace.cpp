@@ -11,8 +11,8 @@ namespace
 void create_entity_state(core::entity_state_ &out_entity_state,
                          const size_t max_entities) noexcept
 {
-	GOODERT((sizeof(MinE::opaque_ecs_storage) == sizeof(ecs::storage) &&
-	         alignof(MinE::opaque_ecs_storage) == alignof(ecs::storage)),
+	GOODERT((sizeof(core::opaque_ecs_storage) == sizeof(ecs::storage) &&
+	         alignof(core::opaque_ecs_storage) == alignof(ecs::storage)),
 	        "It needs to match the ecs storage");
 
 	out_entity_state.capacity = max_entities;

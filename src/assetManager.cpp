@@ -146,7 +146,9 @@ bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
 		{
 		case util::pack_as_int("sid", 3):
 		{
-			util::set_values(delim_idx, line, &new_scene.id, " ", 1);
+			// It's not used for anything right now.
+			LOG("Ignoring sid id");
+			// util::set_values(delim_idx, line, &new_scene.id, " ", 1);
 		}
 		break;
 

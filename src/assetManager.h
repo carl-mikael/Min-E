@@ -57,10 +57,9 @@ struct objects_data
 
 struct scene_data_
 {
-	uint32_t id;
+	objects_data objects_data;
 	float start_pos[3];
 	float goal_pos[3];
-	objects_data objects_data;
 };
 
 struct scenes_data_
