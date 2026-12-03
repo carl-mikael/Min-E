@@ -3,7 +3,6 @@
 #include "core/ecsFace.h"
 #include "minE.h"
 
-#include "glm/geometric.hpp"
 #include "glm/matrix.hpp"
 #include "input/new_input.h"
 #include "mid/mid.h"
@@ -166,9 +165,6 @@ get_storage(MinE::opaque_ecs_storage &opaque_storage) noexcept
 
 void preloop(MinE::engine_state_ *state)
 {
-	game1::game_state *game = new game1::game_state;
-	state->user_state = game;
-
 #pragma region new_shit
 	const char *models[]{
 		"asset/model/cube.obj",
@@ -287,8 +283,8 @@ void preloop(MinE::engine_state_ *state)
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Hidden);
 
-	game->player1 = new_input::get_new_owner();
-	game1::bind_inputs(game->player1);
+	gs.player1 = new_input::get_new_owner();
+	game1::bind_inputs(gs.player1);
 
 	// game1::create_scenes(game->game_scene1, game->game_scene2);
 	// gs.current_scene = &game->game_scene1;
@@ -302,8 +298,8 @@ void preloop(MinE::engine_state_ *state)
 	glfwSetCursorPos(state->window.platform_window,
 	                 (double)state->window.width / 2,
 	                 (double)state->window.height / 2);
-	glfwGetCursorPos(state->window.platform_window, &game->current_cursor_pos.x,
-	                 &game->current_cursor_pos.y);
+	glfwGetCursorPos(state->window.platform_window, &gs.current_cursor_pos.x,
+	                 &gs.current_cursor_pos.y);
 
 	glEnable(GL_DEPTH_TEST);
 	glEnable(GL_CULL_FACE);
