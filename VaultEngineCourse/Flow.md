@@ -3,10 +3,10 @@
 - [x] Tells engine to go.
 
 -- Engine go --
-- [ ] Initiates states.
-	- [ ] Create rend_state.
-		- [ ] You need to create 3D Texture Storage and other things, look at [[Rendering]]
-		- [ ] Add instance offsets attrib
+- [x] Initiates states.
+	- [ ] Create rend_state. Doing temp way to test rn
+		- [x] You need to create 3D Texture Storage and other things, look at [[Rendering]]
+		- [x] Add instance offsets attrib
 
 -- Before update loop --
 - [x] Game/Engine has to load models and textures.
@@ -22,10 +22,12 @@ A new scene is created:
 	- [x] entities are created
 	- [x] renderer::scene_ rend_data is created
 	- [x] handle to am_scenes_ is set
-- [ ] core::scenes_ current is set to index 0 (since the scene we added is the first scene in the scenes_array)
+- [x] Set current scene
+	- [x] core::scenes_ current is set to index 0 (since the scene we added is the first scene in the scenes_array)
+	- [x] Bind renderer to use current scene
 
 -- Render Update --
-Engine renders current scene
+- [ ] Engine renders current scene
 
 -- At any time: Editor can load/add a new scene --
 Same process as the first time except it doesn't set the current scene to the new one.

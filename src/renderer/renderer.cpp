@@ -95,8 +95,8 @@ void set_texture_params(
 	glTextureParameteri(tex_handle, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 }
 
-constexpr bool get_texture_format(const int nr_channels,
-                                  GLenum &out_format) noexcept
+constexpr bool get_e_texture_format(const int nr_channels,
+                                    GLenum &out_format) noexcept
 {
 
 	switch (nr_channels)
@@ -121,18 +121,18 @@ constexpr bool get_texture_format(const int nr_channels,
 	return true;
 }
 
-constexpr GLenum get_gl_format(const renderer::texture_format format) noexcept
+constexpr GLenum get_gl_format(const renderer::e_texture_format format) noexcept
 {
 	GLenum gl_format{GL_RGBA8};
 	switch (format)
 	{
-	case (renderer::texture_format)0: // Incase I want to switch name.
-	                                  // Invalid/None/etc.
+	case (renderer::e_texture_format)0: // Incase I want to switch name.
+	                                    // Invalid/None/etc.
 	{
 		LOG("Invalid format, using RGBA8");
 	}
 	break;
-	case renderer::texture_format::RGBA8:
+	case renderer::e_texture_format::RGBA8:
 	{
 		gl_format = GL_RGBA8;
 	}
@@ -231,11 +231,11 @@ void renderer::use_texture_map(const texture_map_ &in_tex_map) noexcept
 	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TEXTURE_MAP, in_tex_map.handle);
 }
 
-void renderer::upload_texture_map_data(const texture_map_, const size_t offset,
-                                       const size_t bytes,
+void renderer::upload_texture_map_data(const texture_map_ in_tex_map,
+                                       const size_t offset, const size_t bytes,
                                        const uint32_t *data) noexcept
 {
-	glNamedBufferSubData(tex_map_ubo.handle, offset, bytes, data);
+	glNamedBufferSubData(in_tex_map.handle, offset, bytes, data);
 }
 
 bool renderer::create_texture2D(const char *texture_path,
@@ -255,7 +255,7 @@ bool renderer::create_texture2D(const char *texture_path,
 	set_texture_params(out_texture_info.handle);
 
 	GLenum format;
-	get_texture_format(nr_channels, format);
+	get_e_texture_format(nr_channels, format);
 
 	glTextureStorage2D(out_texture_info.handle, 1, format, width, height);
 	glTextureSubImage2D(out_texture_info.handle, 0, 0, 0, width, height, GL_RGB,
@@ -270,7 +270,7 @@ void renderer::bind_texture2D(const texture2D &texture_info) noexcept
 }
 
 void renderer::create_texture3D(const int width, const int height,
-                                const texture_format format,
+                                const e_texture_format format,
                                 const uint32_t layers,
                                 texture3D_ &out_tex3d) noexcept
 {
@@ -282,7 +282,7 @@ void renderer::create_texture3D(const int width, const int height,
 	out_tex3d.width = width;
 	out_tex3d.height = height;
 	out_tex3d.format = format;
-	out_tex3d.layers = layers;
+	out_tex3d.size = layers;
 
 	set_texture_params(out_tex3d.handle);
 
@@ -509,13 +509,16 @@ bool renderer::upload_instance_offsets(const float_view &offsets,
 	return true;
 }
 
+// This one should probably not take these args, but it works for now. Would
+// rather have this one only take what it needs and add another func called
+// "use_scene" which would bind all the things needed to render that scene
 void renderer::use_instance_offsets(
-	const handle_ &handle, const slot_ &instance_offset_slot,
+	const state_ &state,
 	const instance_offsets_ &instance_offsets_handle) noexcept
 {
-	glVertexArrayVertexBuffer(handle.id, instance_offset_slot.used,
-	                          instance_offsets_handle.handle, 0,
-	                          3 * sizeof(float));
+	glVertexArrayVertexBuffer(
+		state.handle.id, state.instance_offsets_attribute.slot.used,
+		instance_offsets_handle.handle, 0, 3 * sizeof(float));
 }
 
 void renderer::upload_models(state_ &rend_state, const float_view &vertices,
@@ -567,4 +570,12 @@ void renderer::upload_models(state_ &rend_state, const float_view &vertices,
 	// indices
 	glNamedBufferStorage(ebo, indices.bytes, indices.data, 0);
 	glVertexArrayElementBuffer(vao, ebo);
+}
+
+void renderer::draw_scene(const scene_ &scene) noexcept
+{
+	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
+	                            scene.commands.size /
+	                                sizeof(renderer::draw_command),
+	                            sizeof(renderer::draw_command));
 }

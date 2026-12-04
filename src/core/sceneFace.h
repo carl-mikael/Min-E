@@ -84,7 +84,7 @@ struct scenes_array_
 
 struct scenes_
 {
-	uint32_t current;
+	scene_handle_ current;
 	scenes_array_ scenes;
 };
 

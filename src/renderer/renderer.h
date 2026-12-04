@@ -5,7 +5,7 @@
 
 namespace renderer
 {
-enum class texture_format : uint8_t
+enum class e_texture_format : uint8_t
 {
 	INVALID,
 	RGBA8,
@@ -43,7 +43,7 @@ struct texture3D_
 	uint32_t handle;
 	int width;
 	int height;
-	texture_format format;
+	e_texture_format format;
 	uint32_t capacity;
 	uint32_t size;
 };
@@ -169,7 +169,7 @@ bool create_texture2D(const char *texture_path,
 void bind_texture2D(const texture2D &texture_info) noexcept;
 
 void create_texture3D(const int width, const int height,
-                      const texture_format format, const uint32_t layers,
+                      const e_texture_format format, const uint32_t layers,
                       texture3D_ &out_tex3d) noexcept;
 
 bool upload_texture(const texture3D_ tex3d, const uint32_t index,
@@ -204,9 +204,14 @@ bool add_instance_offset_attr(const handle_ &handle_, slot_ &slots_used,
 bool upload_instance_offsets(const float_view &offsets,
                              instance_offsets_ &out_handle) noexcept;
 
-void use_instance_offsets(const handle_ &handle_,
-                          const slot_ &instance_offset_slot,
-                          const instance_offsets_ &instance_offsets_) noexcept;
+// void use_instance_offsets(const handle_ &handle_,
+//                           const slot_ &instance_offset_slot,
+//                           const instance_offsets_ &instance_offsets_)
+//                           noexcept;
+
+void use_instance_offsets(
+	const state_ &state,
+	const instance_offsets_ &instance_offsets_handle) noexcept;
 
 bool update_matrices(const model_matrices_ &models_handle,
                      const size_t byte_offset,
@@ -220,6 +225,6 @@ bool upload_instance_offsets(const float_view &offsets,
 void upload_models(state_ &rend_state, const float_view &vertices,
                    const indices_view &indices) noexcept;
 
-// void create_scene() noexcept;
+void draw_scene(const scene_ &scene) noexcept;
 
 } // namespace renderer

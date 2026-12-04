@@ -61,11 +61,12 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 #endif
 
 	am::am_state_ am_state{};
+	renderer::state_ rend_state{};
 	engine_state_ state{platform::tick_timer{},
 	                    platform::window_data{},
 
 	                    &am_state,
-	                    renderer::state_{},
+	                    rend_state,
 	                    core::scenes_{},
 
 	                    callbacks,

@@ -1,14 +1,9 @@
 #pragma once
 #include "assetManager.h"
-#include "glm/common.hpp"
 #include "minE.h"
 
-#include "glm/matrix.hpp"
 #include "input/new_input.h"
-#include "mid/mid.h"
 #include "renderer/renderer.h"
-#include "util/arena.h"
-#include "util/ecs.h"
 #include <cassert>
 #include <iterator>
 #include <string>
@@ -51,7 +46,6 @@ struct game_state
 	float yaw_speed{1};
 	glm::mat4 perspective;
 	renderer::camera_ubo mubo;
-	mid::player_component *pc{};
 	glm::mat4 *player1_transform{};
 	renderer_handles render_handles;
 	int32_t nr_draw_commands;
@@ -105,31 +99,31 @@ void bind_inputs(new_input::action_owner player1) noexcept
 	}
 }
 
-void create_scenes(mid::game_scene &out_game_scene1,
-                   mid::game_scene &out_game_scene2) noexcept
-{
-	const char *textures[]{
-		"asset/model/plank.jpg",
-		"asset/model/bamboo.jpg",
-		"asset/model/panel.jpg",
-	};
-	const char *models[]{
-		"asset/model/cube.obj",
-		"asset/model/tree.obj",
-		"asset/model/StoneGolem.obj",
-	};
+// void create_scenes(mid::game_scene &out_game_scene1,
+//                    mid::game_scene &out_game_scene2) noexcept
+// {
+// 	const char *textures[]{
+// 		"asset/model/plank.jpg",
+// 		"asset/model/bamboo.jpg",
+// 		"asset/model/panel.jpg",
+// 	};
+// 	const char *models[]{
+// 		"asset/model/cube.obj",
+// 		"asset/model/tree.obj",
+// 		"asset/model/StoneGolem.obj",
+// 	};
 
-	mid::scene_input game_scene_input{
-		1024,   textures,          std::size(textures),
-		models, std::size(models), "asset/scene/scene1.sid"};
+// 	mid::scene_input game_scene_input{
+// 		1024,   textures,          std::size(textures),
+// 		models, std::size(models), "asset/scene/scene1.sid"};
 
-	mid::scene_input game_scene_input2{
-		1024,   textures,          std::size(textures),
-		models, std::size(models), "asset/scene/scene2.sid"};
+// 	mid::scene_input game_scene_input2{
+// 		1024,   textures,          std::size(textures),
+// 		models, std::size(models), "asset/scene/scene2.sid"};
 
-	mid::create_game_scene(game_scene_input, out_game_scene1);
-	mid::create_game_scene(game_scene_input2, out_game_scene2);
-}
+// 	mid::create_game_scene(game_scene_input, out_game_scene1);
+// 	mid::create_game_scene(game_scene_input2, out_game_scene2);
+// }
 
 void create_shader(renderer::shader_program &out_shader) noexcept
 {
@@ -190,8 +184,13 @@ void preloop(MinE::engine_state_ *state)
 		"asset/model/panel.jpg",
 	};
 
-	constexpr uint32_t texture_size = 1024;
-	const uint32_t texture_count = std::size(textures);
+	const unsigned char *textures_data[std::size(textures)];
+	am::load_textures(textures, std::size(textures), textures_data);
+	renderer::upload_textures(state->rend_state.tex_storage, 0, textures_data,
+	                          std::size(textures_data));
+
+	// constexpr uint32_t texture_size = 1024;
+	// const uint32_t texture_count = std::size(textures);
 	// renderer::texture3D_ tex3d{};
 	// renderer::create_texture3D(texture_size, texture_size,
 	//                            renderer::texture_format::RGBA8,
@@ -294,7 +293,7 @@ void preloop(MinE::engine_state_ *state)
 	GOODERT((std::is_same<decltype(gs.nr_draw_commands), int32_t>()),
 	        "OpenGL expects number of draw commands to be an int");
 
-	glBindVertexArray(handle.id);
+	glBindVertexArray(state->rend_state.handle.id);
 #pragma endregion
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Hidden);
@@ -437,9 +436,12 @@ void render(MinE::engine_state_ *state)
 	glViewport(0, 0, state->window.width / (gs.is_two_players ? 2 : 1),
 	           state->window.height);
 
-	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
-	                            gs.nr_draw_commands,
-	                            sizeof(renderer::draw_command));
+	renderer::draw_scene(
+		state->scenes_state.scenes.data[state->scenes_state.current.index]
+			.rend_data);
+	// glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
+	//                             gs.nr_draw_commands,
+	//                             sizeof(renderer::draw_command));
 }
 
 void destroy(MinE::engine_state_ *) {}

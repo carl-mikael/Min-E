@@ -144,6 +144,15 @@ void core::add_scene(MinE::engine_state_ *state,
 	        "want, remove this check."); // Just checked less then 100 in case
 	                                     // it was using uninit mem.
 
+	// -- TEMP BEGIN: creating rend_state's tex3D storage
+	LOG("WARNING! TEMP! - Creating tex3D storage");
+	constexpr const uint32_t tex_size = 1024;
+	constexpr const uint32_t tex_storage_size = 3;
+	renderer::create_texture3D(tex_size, tex_size,
+	                           renderer::e_texture_format::RGBA8,
+	                           tex_storage_size, state->rend_state.tex_storage);
+	// -- TEMP END
+
 	renderer::create_texture_map(state->rend_state.tex_storage.capacity,
 	                             scene_rend_data.tex_map);
 
@@ -165,6 +174,13 @@ void core::add_scene(MinE::engine_state_ *state,
 
 	renderer::upload_draw_commands(cv, scene_rend_data.commands);
 
+	//-- TEMP BEGIN: creating/adding instance offsets attrib
+	LOG("WARNING! TEMP! - Adding instance offset attrib when adding scene");
+	renderer::add_instance_offset_attr(
+		state->rend_state.handle, state->rend_state.slots,
+		state->rend_state.instance_offsets_attribute.slot);
+	//-- TEMP END
+
 	std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
 	CHECK(renderer::upload_instance_offsets(
 			  {.data = glm::value_ptr(instance_offsets.front()),
@@ -177,7 +193,16 @@ void core::set_scene(MinE::engine_state_ *state,
                      const scene_handle_ handle) noexcept
 {
 	// Set current scene to new scene
-	state->scenes_state.current_scene = handle;
+	state->scenes_state.current = handle;
 
-	// Build draw command?
+	// Bind current scene's stuff
+	core::scene_ &current_scene =
+		state->scenes_state.scenes.data[state->scenes_state.current.index];
+
+	renderer::scene_ &rend_scene = current_scene.rend_data;
+	renderer::use_texture_map(rend_scene.tex_map);
+	renderer::use_matrices(rend_scene.model_matrices);
+	renderer::use_draw_commands(rend_scene.commands);
+	renderer::use_instance_offsets(state->rend_state,
+	                               rend_scene.instance_offsets);
 }
