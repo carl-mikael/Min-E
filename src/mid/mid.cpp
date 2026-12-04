@@ -30,8 +30,8 @@ void upload_scene(mid::game_scene &out_game_scene,
 		.bytes = out_game_scene.entity_data.transform_storage.components.base,
 	};
 
-	renderer::upload_matrices(models_matrices_view,
-	                          out_game_scene.draw_info.matrices_handle);
+	renderer::upload_model_matrices(models_matrices_view,
+	                                out_game_scene.draw_info.matrices_handle);
 
 	renderer::command_view cv{
 		.data = reinterpret_cast<renderer::draw_command *>(
@@ -79,7 +79,7 @@ void set_texture_data(int texture_size, const char *const *const in_textures,
 	renderer::upload_textures(model_collection.tex_storage_handle, 0,
 	                          texture_data_arr.data(), count);
 
-	model_collection.tex_map_ubo = renderer::create_texture_map_ubo(count);
+	model_collection.tex_map_ubo = renderer::create_texture_mapnt);
 }
 
 void set_model_data(const char *const *const in_models, const uint32_t count,

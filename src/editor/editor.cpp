@@ -26,6 +26,12 @@ void editor::init(MinE::engine_state_ *state) noexcept
 	es.mouse_pos = mp;
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Normal);
+
+	// Load/add scene
+	core::scene_input_ scene_input{"asset/scene/start_up.sid", 100};
+	core::add_scene(state, scene_input);
+	// Set scene to first scene
+	core::set_scene(state, core::scene_handle_{0});
 }
 
 void editor::update(MinE::engine_state_ *state) noexcept

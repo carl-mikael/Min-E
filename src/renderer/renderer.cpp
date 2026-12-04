@@ -34,7 +34,7 @@ bool could_compile(unsigned int shader, const char *shader_path) noexcept
 	return true;
 }
 
-bool set_unused_slot(renderer::slots &slots, renderer::slots &out_slot) noexcept
+bool set_unused_slot(renderer::slot_ &slots, renderer::slot_ &out_slot) noexcept
 {
 	uint16_t slots_left = static_cast<uint16_t>(std::countl_zero(slots.used));
 	if (slots_left == 0)
@@ -211,24 +211,29 @@ renderer::camera_ubo renderer::create_matrix_ubo() noexcept
 	return mubo;
 }
 
-renderer::texture_map_ubo
-renderer::create_texture_map_ubo(const size_t layers) noexcept
+void renderer::create_texture_map(const uint32_t layers,
+                                  texture_map_ &out_tex_map) noexcept
 {
-	GLuint tex_map;
-	glCreateBuffers(1, &tex_map);
+	GLuint tex_map_handle;
+	glCreateBuffers(1, &tex_map_handle);
 	// Each element in an array in ubo that uses std140 is 16 bytes
-	glNamedBufferStorage(tex_map, 16 * layers, nullptr, GL_DYNAMIC_STORAGE_BIT);
-	return {.handle = tex_map};
+	glNamedBufferStorage(tex_map_handle, 16 * layers, nullptr,
+	                     GL_DYNAMIC_STORAGE_BIT);
+
+	LOG("Warning! - Setting capacity to tex map size");
+	out_tex_map.handle = tex_map_handle;
+	out_tex_map.size = layers;
+	out_tex_map.capacity = out_tex_map.size;
 }
 
-void renderer::use_texture_map_ubo(const texture_map_ubo tex_map_ubo) noexcept
+void renderer::use_texture_map(const texture_map_ &in_tex_map) noexcept
 {
-	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TEXTURE_MAP, tex_map_ubo.handle);
+	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TEXTURE_MAP, in_tex_map.handle);
 }
 
-void renderer::upload_texture_map_data(
-	const renderer::texture_map_ubo tex_map_ubo, const size_t offset,
-	const size_t bytes, const uint32_t *data) noexcept
+void renderer::upload_texture_map_data(const texture_map_, const size_t offset,
+                                       const size_t bytes,
+                                       const uint32_t *data) noexcept
 {
 	glNamedBufferSubData(tex_map_ubo.handle, offset, bytes, data);
 }
@@ -267,7 +272,7 @@ void renderer::bind_texture2D(const texture2D &texture_info) noexcept
 void renderer::create_texture3D(const int width, const int height,
                                 const texture_format format,
                                 const uint32_t layers,
-                                texture3D &out_tex3d) noexcept
+                                texture3D_ &out_tex3d) noexcept
 {
 	GOODERT((layers > 0 && layers <= MAX_TEXTURE_LAYERS),
 	        "Layers are out of bounds, you need at least one and max "
@@ -288,7 +293,7 @@ void renderer::create_texture3D(const int width, const int height,
 	                   out_tex3d.height, layers);
 }
 
-bool renderer::upload_texture(const texture3D tex3d, const uint32_t index,
+bool renderer::upload_texture(const texture3D_ tex3d, const uint32_t index,
                               const unsigned char *tex_data) noexcept
 {
 	// Layer is like index to a 2D texture in the 3D texture storage.
@@ -309,7 +314,7 @@ bool renderer::upload_texture(const texture3D tex3d, const uint32_t index,
 	return true;
 }
 
-bool renderer::upload_textures(const texture3D tex3d, const uint32_t offset,
+bool renderer::upload_textures(const texture3D_ tex3d, const uint32_t offset,
                                const unsigned char **tex_data_arr,
                                const uint32_t count) noexcept
 {
@@ -326,30 +331,216 @@ bool renderer::upload_textures(const texture3D tex3d, const uint32_t offset,
 	return true;
 }
 
-void renderer::bind_texture3D(const texture3D tex3d) noexcept
+void renderer::bind_texture3D(const texture3D_ tex3d) noexcept
 {
 	glBindTextureUnit(TEX3D, tex3d.handle);
 }
 
-bool renderer::upload_objects(const float_view &vertices,
-                              const indices_view &indices, slots &used_slots,
-                              handle &out_handle) noexcept
+// bool renderer::upload_objects(const float_view &vertices,
+//                               const indices_view &indices, slot_ &used_slots,
+//                               handle_ &out_handle) noexcept
+// {
+// 	GLuint vao;
+// 	glCreateVertexArrays(1, &vao);
+
+// 	constexpr int nr_handles = 2;
+// 	GLuint buffer_handles[nr_handles];
+// 	GLuint &vbo = buffer_handles[0];
+// 	GLuint &ebo = buffer_handles[1];
+// 	glCreateBuffers(nr_handles, buffer_handles);
+
+// 	slot_ slot;
+// 	if (!set_unused_slot(used_slots, slot))
+// 	{
+// 		LOG("No free slot, returning false");
+// 		return false;
+// 	}
+
+// 	// vertices
+// 	glNamedBufferStorage(vbo, vertices.bytes, vertices.data,
+// 	                     GL_DYNAMIC_STORAGE_BIT);
+
+// 	constexpr GLintptr position_offset = 0;
+// 	constexpr GLsizei stride = 8 * sizeof(float);
+// 	glVertexArrayVertexBuffer(vao, slot.used, vbo, position_offset, stride);
+
+// 	glEnableVertexArrayAttrib(vao, ATTR_POS);
+// 	glVertexArrayAttribFormat(vao, ATTR_POS, 3, GL_FLOAT, GL_FALSE, 0);
+// 	glVertexArrayAttribBinding(vao, ATTR_POS, slot.used);
+
+// 	glEnableVertexArrayAttrib(vao, ATTR_NORMAL);
+// 	glVertexArrayAttribFormat(vao, ATTR_NORMAL, 3, GL_FLOAT, GL_FALSE,
+// 	                          3 * sizeof(float));
+// 	glVertexArrayAttribBinding(vao, ATTR_NORMAL, slot.used);
+
+// 	glEnableVertexArrayAttrib(vao, ATTR_UV);
+// 	glVertexArrayAttribFormat(vao, ATTR_UV, 2, GL_FLOAT, GL_FALSE,
+// 	                          6 * sizeof(float));
+// 	glVertexArrayAttribBinding(vao, ATTR_UV, slot.used);
+
+// 	// indices
+// 	glNamedBufferStorage(ebo, indices.bytes, indices.data, 0);
+// 	glVertexArrayElementBuffer(vao, ebo);
+
+// 	out_handle.id = vao;
+// 	out_handle.used = slot;
+// 	return true;
+// }
+
+void renderer::upload_draw_commands(const command_view &commands,
+                                    commands_ &out_commands) noexcept
 {
-	GLuint vao;
-	glCreateVertexArrays(1, &vao);
+	// upload draw commands
+	GLuint indirect_commands;
+	glCreateBuffers(1, &indirect_commands);
+	glNamedBufferStorage(indirect_commands, commands.bytes, commands.data,
+	                     GL_DYNAMIC_STORAGE_BIT);
 
-	constexpr int nr_handles = 2;
-	GLuint buffer_handles[nr_handles];
-	GLuint &vbo = buffer_handles[0];
-	GLuint &ebo = buffer_handles[1];
-	glCreateBuffers(nr_handles, buffer_handles);
+	out_commands.size = (uint32_t)commands.bytes;
+	LOG("Warning! - Setting commands capacity to its size");
+	out_commands.capacity = out_commands.capacity;
+	out_commands.handle = indirect_commands;
+}
 
-	slots slot;
-	if (!set_unused_slot(used_slots, slot))
+bool renderer::update_draw_commands(
+	const command_view &commands, const size_t bytes_offset,
+	const renderer::commands_ &commands_handle) noexcept
+{
+	if (commands.bytes > commands_handle.capacity)
 	{
-		LOG("No free slot, returning false");
+		LOG("Can't fit that");
 		return false;
 	}
+
+	glNamedBufferSubData(commands_handle.handle, bytes_offset, commands.bytes,
+	                     commands.data);
+	return true;
+}
+
+void renderer::use_draw_commands(const commands_ &handle) noexcept
+{
+	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, handle.handle);
+}
+
+bool renderer::upload_model_matrices(const float_view &models,
+                                     model_matrices_ &out_handle) noexcept
+{
+	GLuint models_handle;
+	glCreateBuffers(1, &models_handle);
+	// Need nullptr when allocating more than that's being uploaded.
+	// Otherwise it keeps reading past the data end of the data.
+	glNamedBufferStorage(models_handle, UBO_MAX_SIZE, nullptr,
+	                     GL_DYNAMIC_STORAGE_BIT);
+
+	if (models.bytes > UBO_MAX_SIZE)
+	{
+		LOG("Can't fit that");
+		return false;
+	}
+
+	glNamedBufferSubData(models_handle, 0, models.bytes, models.data);
+
+	LOG("Warning! - Setting model matrices capacity to UBO_MAX_SIZE!"); // User
+	                                                                    // should
+	                                                                    // chose
+	                                                                    // cap
+	out_handle.handle = models_handle;
+	out_handle.capacity = UBO_MAX_SIZE;
+	out_handle.size = models.bytes;
+
+	return true;
+}
+
+bool renderer::update_matrices(const model_matrices_ &models_handle,
+                               const size_t byte_offset,
+                               const float_view &new_data) noexcept
+{
+	const size_t end = byte_offset + new_data.bytes;
+	if (end > models_handle.capacity)
+	{
+		LOG("This would write over capactity");
+		return false;
+	}
+
+	glNamedBufferSubData(models_handle.handle, byte_offset, new_data.bytes,
+	                     new_data.data);
+
+	return true;
+}
+
+void renderer::use_matrices(const model_matrices_ &models_handle) noexcept
+{
+	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_MODELS, models_handle.handle);
+}
+
+bool renderer::add_instance_offset_attr(
+	const handle_ &handle, slot_ &slots_used,
+	slot_ &out_instance_offsets_slot) noexcept
+{
+	slot_ slot;
+	if (!set_unused_slot(slots_used, slot))
+	{
+		LOG("No free slot returning");
+		return false;
+	}
+
+	glVertexArrayAttribFormat(handle.id, ATTR_INST_OFFSET, 3, GL_FLOAT, false,
+	                          0);
+	glVertexArrayBindingDivisor(handle.id, slot.used, 1);
+	glEnableVertexArrayAttrib(handle.id, ATTR_INST_OFFSET);
+	glVertexArrayAttribBinding(handle.id, ATTR_INST_OFFSET, slot.used);
+
+	out_instance_offsets_slot = slot;
+	return true;
+}
+
+bool renderer::upload_instance_offsets(const float_view &offsets,
+                                       instance_offsets_ &out_handle) noexcept
+{
+	GLuint instance_offsets;
+	glCreateBuffers(1, &instance_offsets);
+	glNamedBufferStorage(instance_offsets, offsets.bytes, offsets.data, 0);
+
+	LOG("Warning! - Setting capacity when uploading instance offsets, to size");
+	out_handle.handle = instance_offsets;
+	out_handle.size = (uint32_t)offsets.bytes;
+	out_handle.capacity = out_handle.size;
+
+	return true;
+}
+
+void renderer::use_instance_offsets(
+	const handle_ &handle, const slot_ &instance_offset_slot,
+	const instance_offsets_ &instance_offsets_handle) noexcept
+{
+	glVertexArrayVertexBuffer(handle.id, instance_offset_slot.used,
+	                          instance_offsets_handle.handle, 0,
+	                          3 * sizeof(float));
+}
+
+void renderer::upload_models(state_ &rend_state, const float_view &vertices,
+                             const indices_view &indices) noexcept
+{
+	LOG("Warning! - Creating renderer::state_ here, setting capacities to "
+	    "their sizes");
+	glCreateVertexArrays(1, &rend_state.handle.id);
+	glCreateBuffers(1, &rend_state.base_attributes.handle);
+	glCreateBuffers(1, &rend_state.indices.handle);
+
+	GLuint &vao = rend_state.handle.id;
+
+	GLuint &vbo = rend_state.base_attributes.handle;
+	rend_state.base_attributes.size = (uint32_t)vertices.bytes;
+	rend_state.base_attributes.capacity = rend_state.base_attributes.size;
+
+	GLuint &ebo = rend_state.indices.handle;
+	rend_state.indices.size = (uint32_t)indices.bytes;
+	rend_state.indices.capacity = rend_state.indices.size;
+
+	slot_ &slot = rend_state.slots;
+
+	CHECK(set_unused_slot(rend_state.slots, rend_state.base_attributes.slot),
+	      "No free slot available");
 
 	// vertices
 	glNamedBufferStorage(vbo, vertices.bytes, vertices.data,
@@ -376,127 +567,4 @@ bool renderer::upload_objects(const float_view &vertices,
 	// indices
 	glNamedBufferStorage(ebo, indices.bytes, indices.data, 0);
 	glVertexArrayElementBuffer(vao, ebo);
-
-	out_handle.id = vao;
-	out_handle.used = slot;
-	return true;
-}
-
-renderer::commands_handle
-renderer::upload_draw_commands(const command_view &commands) noexcept
-{
-	// upload draw commands
-	GLuint indirect_commands;
-	glCreateBuffers(1, &indirect_commands);
-	glNamedBufferStorage(indirect_commands, commands.bytes, commands.data,
-	                     GL_DYNAMIC_STORAGE_BIT);
-
-	return {.handle = indirect_commands, .capacity = commands.bytes};
-}
-
-bool renderer::update_draw_commands(
-	const command_view &commands, const size_t bytes_offset,
-	const renderer::commands_handle &commands_handle) noexcept
-{
-	if (commands.bytes > commands_handle.capacity)
-	{
-		LOG("Can't fit that");
-		return false;
-	}
-
-	glNamedBufferSubData(commands_handle.handle, bytes_offset, commands.bytes,
-	                     commands.data);
-	return true;
-}
-
-void renderer::use_draw_commands(const commands_handle &handle) noexcept
-{
-	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, handle.handle);
-}
-
-bool renderer::upload_matrices(const float_view &models,
-                               matrices_handle &out_handle) noexcept
-{
-	GLuint models_handle;
-	glCreateBuffers(1, &models_handle);
-	// Need nullptr when allocating more than that's being uploaded.
-	// Otherwise it keeps reading past the data end of the data.
-	glNamedBufferStorage(models_handle, UBO_MAX_SIZE, nullptr,
-	                     GL_DYNAMIC_STORAGE_BIT);
-
-	if (models.bytes > UBO_MAX_SIZE)
-	{
-		LOG("Can't fit that");
-		return false;
-	}
-
-	glNamedBufferSubData(models_handle, 0, models.bytes, models.data);
-
-	out_handle.handle = models_handle;
-	out_handle.capacity = UBO_MAX_SIZE;
-	out_handle.size = models.bytes;
-
-	return true;
-}
-
-bool renderer::update_matrices(const matrices_handle &models_handle,
-                               const size_t byte_offset,
-                               const float_view &new_data) noexcept
-{
-	const size_t end = byte_offset + new_data.bytes;
-	if (end > models_handle.capacity)
-	{
-		LOG("This would write over capactity");
-		return false;
-	}
-
-	glNamedBufferSubData(models_handle.handle, byte_offset, new_data.bytes,
-	                     new_data.data);
-
-	return true;
-}
-
-void renderer::use_matrices(const matrices_handle &models_handle) noexcept
-{
-	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_MODELS, models_handle.handle);
-}
-
-bool renderer::add_instance_offset_attr(
-	const handle &handle, slots &slots_used,
-	slots &out_instance_offsets_slot) noexcept
-{
-	slots slot;
-	if (!set_unused_slot(slots_used, slot))
-	{
-		LOG("No free slot returning");
-		return false;
-	}
-
-	glVertexArrayAttribFormat(handle.id, ATTR_INST_OFFSET, 3, GL_FLOAT, false,
-	                          0);
-	glVertexArrayBindingDivisor(handle.id, slot.used, 1);
-	glEnableVertexArrayAttrib(handle.id, ATTR_INST_OFFSET);
-	glVertexArrayAttribBinding(handle.id, ATTR_INST_OFFSET, slot.used);
-
-	out_instance_offsets_slot = slot;
-	return true;
-}
-
-bool renderer::upload_instance_offsets(
-	const float_view &offsets, instance_offsets_handle &out_handle) noexcept
-{
-	GLuint instance_offsets;
-	glCreateBuffers(1, &instance_offsets);
-	glNamedBufferStorage(instance_offsets, offsets.bytes, offsets.data, 0);
-	out_handle.handle = instance_offsets;
-	return true;
-}
-
-void renderer::use_instance_offsets(
-	const handle &handle, const slots &instance_offset_slot,
-	const instance_offsets_handle &instance_offsets_handle) noexcept
-{
-	glVertexArrayVertexBuffer(handle.id, instance_offset_slot.used,
-	                          instance_offsets_handle.handle, 0,
-	                          3 * sizeof(float));
 }

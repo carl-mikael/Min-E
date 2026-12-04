@@ -5,14 +5,16 @@
 #include "../renderer/renderer.h"
 #include "../util/ecs.h"
 #include "glm/ext/matrix_float4x4.hpp"
+#include "glm/gtc/type_ptr.hpp"
+#include <cstdint>
 
 namespace
 {
 void create_entity_state(core::entity_state_ &out_entity_state,
                          const size_t max_entities) noexcept
 {
-	GOODERT((sizeof(core::opaque_ecs_storage) == sizeof(ecs::storage) &&
-	         alignof(core::opaque_ecs_storage) == alignof(ecs::storage)),
+	GOODERT((sizeof(core::opaque_ecs_storage_) == sizeof(ecs::storage) &&
+	         alignof(core::opaque_ecs_storage_) == alignof(ecs::storage)),
 	        "It needs to match the ecs storage");
 
 	out_entity_state.capacity = max_entities;
@@ -92,11 +94,11 @@ void create_entities(core::entity_state_ &entity_state,
 void core::add_scene(MinE::engine_state_ *state,
                      const scene_input_ &scene_input) noexcept
 {
-	GOODERT((state->scene_state.scenes_array.size >=
-	         state->scene_state.scenes_array.capacity),
+	GOODERT((state->scenes_state.scenes.size >=
+	         state->scenes_state.scenes.capacity),
 	        "Scenes would go over capacity, current size: "
-	            << state->scene_state.scenes_array.size
-	            << " capacity: " << state->scene_state.scenes_array.capacity);
+	            << state->scenes_state.scenes.size
+	            << " capacity: " << state->scenes_state.scenes.capacity);
 
 	// Load scene
 	CHECK(am::load_scene(scene_input.scene_path, *state->am_state),
@@ -105,25 +107,77 @@ void core::add_scene(MinE::engine_state_ *state,
 	am::scene_data_ &scene_data = state->am_state->scenes.data.back();
 	am::model_handles_ &model_handles = state->am_state->model_handles;
 
-	uint32_t new_scene_idx = state->scene_state.scenes_array.size;
-	core::scene_ &scene = state->scene_state.scenes_array.data[new_scene_idx];
+	uint32_t new_scene_idx = state->scenes_state.scenes.size;
+	core::scene_ &scene = state->scenes_state.scenes.data[new_scene_idx];
 
 	// Create entity state
-	create_entity_state(scene.entity_state, scene_input.entity_capactity);
+	create_entity_state(scene.entities, scene_input.entity_capactity);
 
 	// Create entities
-	create_entities(scene.entity_state, scene_data, model_handles);
+	create_entities(scene.entities, scene_data, model_handles);
 
 	// Add to engine state
+	// Get asset handle
+	scene.am_handle.value =
+		static_cast<decltype(core::am_scene_handle_::value)>(
+			state->am_state->scenes.data.size() - 1);
+
 	// Increase size
-	++state->scene_state.scenes_array.size;
+	++state->scenes_state.scenes.size;
+
+	// -- Get entity storages
+	ecs::storage *transform_storage =
+		reinterpret_cast<ecs::storage *>(scene.entities.transform_storage.mem);
+
+	ecs::storage &mesh_storage =
+		*reinterpret_cast<ecs::storage *>(scene.entities.mesh_storage.mem);
+
+	ecs::storage &texture_storage =
+		*reinterpret_cast<ecs::storage *>(scene.entities.texture_storage.mem);
+
+	//  -- Upload and create the data for renderer::scene_
+	renderer::scene_ &scene_rend_data = scene.rend_data;
+	uint32_t *tex_s_cap = &state->rend_state.tex_storage.capacity;
+	GOODERT((tex_s_cap != nullptr && *tex_s_cap > 0 && *tex_s_cap < 100),
+	        "I don't think you have created the render state's texture "
+	        "storage. If you have and this is because 100 is less then you "
+	        "want, remove this check."); // Just checked less then 100 in case
+	                                     // it was using uninit mem.
+
+	renderer::create_texture_map(state->rend_state.tex_storage.capacity,
+	                             scene_rend_data.tex_map);
+
+	renderer::upload_texture_map_data(
+		scene_rend_data.tex_map, 0, texture_storage.components.base,
+		(uint32_t *)texture_storage.components.buffer);
+
+	renderer::float_view models_matrices_view{
+		.data = (float *)transform_storage->components.buffer,
+		.bytes = transform_storage->components.base};
+
+	renderer::upload_model_matrices(models_matrices_view,
+	                                scene_rend_data.model_matrices);
+
+	renderer::command_view cv{.data =
+	                              reinterpret_cast<renderer::draw_command *>(
+									  mesh_storage.components.buffer),
+	                          .bytes = mesh_storage.components.base};
+
+	renderer::upload_draw_commands(cv, scene_rend_data.commands);
+
+	std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
+	CHECK(renderer::upload_instance_offsets(
+			  {.data = glm::value_ptr(instance_offsets.front()),
+	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
+			  scene_rend_data.instance_offsets),
+	      "Failed uploading instance offsets");
 }
 
 void core::set_scene(MinE::engine_state_ *state,
                      const scene_handle_ handle) noexcept
 {
-	// state->scene_state.current = handle;
-
 	// Set current scene to new scene
-	// Rebuild draw command
+	state->scenes_state.current_scene = handle;
+
+	// Build draw command?
 }

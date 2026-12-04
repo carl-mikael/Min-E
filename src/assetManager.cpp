@@ -119,6 +119,12 @@ bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
 	LOG("Loading scene" << file);
 	scene_data_ new_scene{};
 
+	// Save the file path. Later this should be relative to some parent.
+	new_scene.file.len =
+		(uint32_t)std::string_view{file}.length(); // Stress code
+	GOODERT((new_scene.file.len), "Not supporting that long of a file");
+	std::memcpy(new_scene.file.name, file, new_scene.file.len);
+
 	std::ifstream file_stream{file, std::ios::binary};
 	if (!file_stream.is_open())
 	{

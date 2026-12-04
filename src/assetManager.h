@@ -6,6 +6,12 @@
 // Asset manager
 namespace am
 {
+// TODO use something like this later
+// inline constexpr const char models_path[] = "asset/model";
+// inline constexpr const char textures_path[] = "asset/model";
+// inline constexpr const char scenes_path[] = "asset/scene";
+// inline constexpr const char scene_ending[] = ".sid";
+
 // Right now I'm assuming vertex layout & attributes. Not a big fan of this but
 // due to deadlines I'll do it for now.
 // Don't want to decide which types the user should use, so I'm keeping it
@@ -55,8 +61,16 @@ struct objects_data
 	std::vector<float> positions;
 };
 
+struct file_
+{
+	// Can be shorter when you make it relative to parent dir (model/scene)
+	char name[50];
+	uint32_t len;
+};
+
 struct scene_data_
 {
+	file_ file;
 	objects_data objects_data;
 	float start_pos[3];
 	float goal_pos[3];
@@ -86,13 +100,13 @@ get_bytes(const models_data &md) noexcept
 }
 
 // Load model assets from disk
-bool load_models(const char *const in_model_paths[], const uint32_t file_count,
+bool load_models(const char *const in_model_files[], const uint32_t file_count,
                  models_data &out_models, am_state_ &am_state) noexcept;
 
 // Load scene data from disk
-bool load_scene(const char *const file, am_state_ &am_state) noexcept;
+bool load_scene(const char *const in_scene_file, am_state_ &am_state) noexcept;
 
-bool load_textures(const char *const in_texture_paths[],
+bool load_textures(const char *const in_texture_files[],
                    const size_t texture_count,
                    const unsigned char *out_texture_data_arr[]) noexcept;
 

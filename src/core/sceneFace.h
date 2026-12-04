@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../renderer/renderer.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -31,48 +32,46 @@ struct texture_comp
 
 struct scene_input_
 {
-	const uint32_t texture_size;
-	const char **const texture_paths;
-	const uint32_t texture_count;
-	const char **const model_paths;
-	const uint32_t model_count;
 	const char *const scene_path;
 	const uint32_t entity_capactity;
 };
 
-struct scene_handle_
-{
-	// am::scene_scenes_ idx?
-	uint32_t handle;
-};
-
 // If this is annoying you could store pointer in engine_state_ and create it in
 // go, like with am_state_. Prob better...
-struct opaque_ecs_storage
+struct opaque_ecs_storage_
 {
 	// ecs::storage
 	alignas(8) unsigned char mem[48];
-};
-
-struct opaque_am_scene_data_
-{
-	// am::scene_data_
-	alignas(8) unsigned char mem[120];
 };
 
 struct entity_state_
 {
 	size_t capacity;
 	size_t count;
-	opaque_ecs_storage transform_storage;
-	opaque_ecs_storage mesh_storage;
-	opaque_ecs_storage texture_storage;
+	opaque_ecs_storage_ transform_storage;
+	opaque_ecs_storage_ mesh_storage;
+	opaque_ecs_storage_ texture_storage;
+};
+
+struct am_scene_handle_
+{
+	uint32_t value;
+};
+
+// Index into scenes_array_
+struct scene_handle_
+{
+	uint32_t index;
 };
 
 struct scene_
 {
-	opaque_am_scene_data_ scene_data;
-	entity_state_ entity_state;
+	// You store scene_data_ in am_state_
+	// opaque_am_scene_data_ scene_data;
+	entity_state_ entities;
+	renderer::scene_ rend_data;
+	// Handle to am_state_
+	am_scene_handle_ am_handle;
 };
 
 struct scenes_array_
@@ -83,15 +82,15 @@ struct scenes_array_
 	uint32_t capacity;
 };
 
-struct scene_state_
+struct scenes_
 {
-	scene_handle_ current_scene;
-	scenes_array_ scenes_array;
+	uint32_t current;
+	scenes_array_ scenes;
 };
 
 void add_scene(MinE::engine_state_ *state,
                const scene_input_ &scene_input) noexcept;
 
-void set_scene(MinE::engine_state_ *state, const scene_handle_ handle) noexcept;
+void set_scene(MinE::engine_state_ *state, const scene_handle_ scene) noexcept;
 
 } // namespace core

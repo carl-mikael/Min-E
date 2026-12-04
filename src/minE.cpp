@@ -3,6 +3,7 @@
 #include "core/sceneFace.h"
 #include "input/new_input.h"
 #include "macros.h"
+#include "renderer/renderer.h"
 
 #ifdef EDITOR
 #include "editor/editor.h"
@@ -62,8 +63,11 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 	am::am_state_ am_state{};
 	engine_state_ state{platform::tick_timer{},
 	                    platform::window_data{},
+
 	                    &am_state,
-	                    core::scene_state_{},
+	                    renderer::state_{},
+	                    core::scenes_{},
+
 	                    callbacks,
 	                    user_state
 #ifdef EDITOR

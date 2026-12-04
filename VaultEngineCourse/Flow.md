@@ -1,0 +1,41 @@
+-- Main --
+- [x] Game creates callback struct.
+- [x] Tells engine to go.
+
+-- Engine go --
+- [ ] Initiates states.
+	- [ ] Create rend_state.
+		- [ ] You need to create 3D Texture Storage and other things, look at [[Rendering]]
+		- [ ] Add instance offsets attrib
+
+-- Before update loop --
+- [x] Game/Engine has to load models and textures.
+- [x] Asset manager stores model_handles, and outputs vertex and index data.
+- [x] Game/Engine has to upload models and textures to the GPU.
+- [x] Renderer stores handles, capacities, and sizes.
+
+-- Resources are uploaded: Editor load scene --
+- [x] Editor loads/adds a scene from a hardcoded scene file path, like "asset/scene/start_up.sid".
+A new scene is created:
+- [x] Scene data is stored in am::scenes_
+- [x] New core::scene_ in core::scenes_'s core::scenes_array_ is created
+	- [x] entities are created
+	- [x] renderer::scene_ rend_data is created
+	- [x] handle to am_scenes_ is set
+- [ ] core::scenes_ current is set to index 0 (since the scene we added is the first scene in the scenes_array)
+
+-- Render Update --
+Engine renders current scene
+
+-- At any time: Editor can load/add a new scene --
+Same process as the first time except it doesn't set the current scene to the new one.
+
+-- At any time: Editor can switch current scene --
+Setting current scene
+
+-- At any time: Editor can change the entities --
+
+-- After changing entities: Editor can update the scene file --
+It would need the file path.
+It would read the data on the entities.
+It would write the new entity data to the file.

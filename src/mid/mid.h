@@ -14,13 +14,13 @@ namespace mid
 
 struct model_collection
 {
-	renderer::slots slot; // model collection vertices, indices
-	renderer::slots instance_offsets_slot;
+	renderer::slot_ slot; // model collection vertices, indices
+	renderer::slot_ instance_offsets_slot;
 	am::models_data collection_data;
 	am::model_handles_ model_handles;
-	renderer::handle handle; // model collection vertices, indices
-	renderer::texture_map_ubo tex_map_ubo;
-	renderer::texture3D tex_storage_handle;
+	renderer::handle_ handle; // model collection vertices, indices
+	renderer::texture_map_ tex_map_ubo;
+	renderer::texture3D_ tex_storage_handle;
 };
 
 struct game_scene

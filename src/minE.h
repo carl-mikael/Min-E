@@ -2,6 +2,7 @@
 
 #include "core/sceneFace.h"
 #include "platform/platform.h"
+#include "renderer/renderer.h"
 
 namespace am
 {
@@ -33,8 +34,11 @@ struct engine_state_
 {
 	platform::tick_timer timer;
 	platform::window_data window;
+
 	am::am_state_ *am_state;
-	core::scene_state_ scene_state;
+	renderer::state_ rend_state;
+	core::scenes_ scenes_state;
+
 	game_callbacks_ *game_callbacks;
 	void *user_state;
 #ifdef EDITOR

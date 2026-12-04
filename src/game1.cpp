@@ -1,5 +1,6 @@
 #pragma once
 #include "assetManager.h"
+#include "glm/common.hpp"
 #include "minE.h"
 
 #include "glm/matrix.hpp"
@@ -33,10 +34,10 @@ namespace game1
 
 struct renderer_handles
 {
-	renderer::handle handle;
-	renderer::matrices_handle matrices;
-	renderer::commands_handle commands;
-	renderer::instance_offsets_handle offsets;
+	renderer::handle_ handle;
+	renderer::model_matrices_ matrices;
+	renderer::commands_ commands;
+	renderer::instance_offsets_ offsets;
 };
 
 struct game_state
@@ -171,6 +172,18 @@ void preloop(MinE::engine_state_ *state)
 		"asset/model/StoneGolem.obj",
 	};
 
+	am::models_data mesh_data{};
+	am::load_models(models, std::size(models), mesh_data, *state->am_state);
+
+	renderer::float_view vertices{
+		.data = (decltype(renderer::float_view::data))mesh_data.vertices.data(),
+		.bytes = mesh_data.vertices.size()};
+	renderer::indices_view indices{
+		.data =
+			(decltype(renderer::indices_view::data))mesh_data.indices.data(),
+		.bytes = mesh_data.indices.size()};
+	renderer::upload_models(state->rend_state, vertices, indices);
+
 	const char *textures[]{
 		"asset/model/plank.jpg",
 		"asset/model/bamboo.jpg",
@@ -179,17 +192,17 @@ void preloop(MinE::engine_state_ *state)
 
 	constexpr uint32_t texture_size = 1024;
 	const uint32_t texture_count = std::size(textures);
-	renderer::texture3D tex3d{};
-	renderer::create_texture3D(texture_size, texture_size,
-	                           renderer::texture_format::RGBA8, texture_count,
-	                           tex3d);
+	// renderer::texture3D_ tex3d{};
+	// renderer::create_texture3D(texture_size, texture_size,
+	//                            renderer::texture_format::RGBA8,
+	//                            texture_count, tex3d);
 
-	std::vector<const unsigned char *> texture_data_arr(texture_count);
-	am::load_textures(textures, texture_count, texture_data_arr.data());
-	renderer::upload_textures(tex3d, 0, texture_data_arr.data(), texture_count);
+	// std::vector<const unsigned char *> texture_data_arr(texture_count);
+	// am::load_textures(textures, texture_count, texture_data_arr.data());
+	// renderer::upload_textures(tex3d, 0, texture_data_arr.data(),
+	// texture_count);
 
-	renderer::texture_map_ubo tex_map_ubo =
-		renderer::create_texture_map_ubo(texture_count);
+	// renderer::texture_map_ubo = renderer::create_texture_map(texture_count);
 
 	constexpr float near{0.1f}, far{100.0f};
 	constexpr float fov{glm::radians(45.0f)};
@@ -204,21 +217,23 @@ void preloop(MinE::engine_state_ *state)
 	                             glm::vec3{0, 1, 0});
 	renderer::upload_view(gs.mubo, glm::value_ptr(view));
 
-	am::models_data models_data{};
-	am::load_models(models, std::size(models), models_data, *state->am_state);
+	// am::models_data models_data{};
+	// am::load_models(models, std::size(models), models_data,
+	// *state->am_state);
 
-	const float *vertex_data = am::get_data(models_data.vertices.front());
-	am::model_data_sizes model_data_sizes = am::get_bytes(models_data);
+	// const float *vertex_data = am::get_data(models_data.vertices.front());
+	// am::model_data_sizes model_data_sizes = am::get_bytes(models_data);
 
-	renderer::float_view v_vertices{vertex_data,
-	                                model_data_sizes.vertices_size};
-	renderer::indices_view v_indices{models_data.indices.data(),
-	                                 model_data_sizes.indices_size};
+	// renderer::float_view v_vertices{vertex_data,
+	//                                 model_data_sizes.vertices_size};
+	// renderer::indices_view v_indices{models_data.indices.data(),
+	//                                  model_data_sizes.indices_size};
 
-	renderer::slots used_slots{};
-	renderer::handle handle{};
-	CHECK(renderer::upload_objects(v_vertices, v_indices, used_slots, handle),
-	      "Failed to upload objects");
+	// renderer::slot_ used_slots{};
+	// renderer::handle_ handle{};
+	// CHECK(renderer::upload_objects(v_vertices, v_indices, used_slots,
+	// handle),
+	//       "Failed to upload objects");
 
 	// core::create_entity_state(state->entity_state, 100);
 	// core::add_entity(state, 0, 0);
@@ -250,24 +265,25 @@ void preloop(MinE::engine_state_ *state)
 	// 	tex_map_ubo, 0, texture_storage.components.base,
 	// 	(uint32_t *)texture_storage.components.buffer);
 
-	renderer::instance_offsets_handle offsets_handle{};
-	std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
-	CHECK(renderer::upload_instance_offsets(
-			  {.data = glm::value_ptr(instance_offsets.front()),
-	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
-			  offsets_handle),
-	      "Failed uploading instance offsets");
+	// renderer::instance_offsets_ offsets_handle{};
+	// std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
+	// CHECK(renderer::upload_instance_offsets(
+	// 		  {.data = glm::value_ptr(instance_offsets.front()),
+	//            .bytes = instance_offsets.size() *
+	//            sizeof(instance_offsets[0])},
+	// 		  offsets_handle),
+	//       "Failed uploading instance offsets");
 
-	renderer::slots instance_offsets_slot{};
-	renderer::add_instance_offset_attr(handle, used_slots,
-	                                   instance_offsets_slot);
+	// renderer::slot_ instance_offsets_slot{};
+	// renderer::add_instance_offset_attr(handle, used_slots,
+	//                                    instance_offsets_slot);
 
 	// renderer::use_texture_map_ubo(tex_map_ubo);
 	// renderer::use_matrices(matrices_handle);
 	// renderer::use_instance_offsets(handle, instance_offsets_slot,
 	//                                offsets_handle);
 	// renderer::use_draw_commands(commands_handle);
-	renderer::bind_texture3D(tex3d);
+	// renderer::bind_texture3D(tex3d);
 
 	// gs.render_handles = game1::renderer_handles{
 	// 	handle, matrices_handle, commands_handle, offsets_handle};
