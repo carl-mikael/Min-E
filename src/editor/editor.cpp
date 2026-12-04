@@ -1,5 +1,4 @@
 #include "editor.h"
-#include "../assetManager.h"
 #include "../input/new_input.h"
 #include "../macros.h"
 #include "../minE.h"
@@ -27,12 +26,6 @@ void editor::init(MinE::engine_state_ *state) noexcept
 	es.mouse_pos = mp;
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Normal);
-
-	// -- TEMP BEGIN: Load/add scene
-	// LOG("TEMP");
-	// core::scene_input_ scene_input{"asset/scene/scene2.sid", 100};
-	// core::add_scene(state, scene_input);
-	// -- TEMP END
 }
 
 void editor::update(MinE::engine_state_ *state) noexcept
