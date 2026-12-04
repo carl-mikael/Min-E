@@ -23,12 +23,21 @@ struct vertex
 	float uv[2];
 };
 
+struct model_data_sizes
+{
+	size_t vertices_size;
+	size_t indices_size;
+};
+
 struct models_data
 {
 	// @TODO: AGHHHHHHHH, create arena for asset manager. Don't use std::vector.
 	// Replace std::vector.
 	std::vector<vertex> vertices;
 	std::vector<uint32_t> indices;
+	// keep forgetting to get this and just using vertices.size(). So I'm adding
+	// it here.
+	model_data_sizes bytes;
 };
 
 struct model_handle
@@ -41,13 +50,6 @@ struct model_handle
 struct model_handles_
 {
 	std::vector<model_handle> handles;
-};
-
-// Not really needed, could just return/get the values instead of using a struct
-struct model_data_sizes
-{
-	size_t vertices_size;
-	size_t indices_size;
 };
 
 struct objects_data

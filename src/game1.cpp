@@ -171,15 +171,15 @@ void preloop(MinE::engine_state_ *state)
 
 	renderer::float_view vertices{
 		.data = (decltype(renderer::float_view::data))mesh_data.vertices.data(),
-		.bytes = mesh_data.vertices.size()};
+		.bytes = mesh_data.bytes.vertices_size};
 	renderer::indices_view indices{
 		.data =
 			(decltype(renderer::indices_view::data))mesh_data.indices.data(),
-		.bytes = mesh_data.indices.size()};
+		.bytes = mesh_data.bytes.indices_size};
 
-	// std::vector<float> debug_vertices(vertices.bytes / sizeof(float));
-	// std::memcpy(&debug_vertices.front(), vertices.data, vertices.bytes);
-	// LOG("test");
+	std::vector<float> debug_vertices(vertices.bytes / sizeof(float));
+	std::memcpy(&debug_vertices.front(), vertices.data, vertices.bytes);
+	LOG("test");
 
 	constexpr const uint32_t offsets = 0;
 	renderer::upload_models(state->rend_state, offsets, vertices, offsets,

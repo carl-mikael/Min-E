@@ -111,6 +111,8 @@ bool am::load_models(const char *const files[], const uint32_t file_count,
 		am_state.model_handles.handles.begin() + base, handles.begin(),
 		handles.end());
 
+	out_models.bytes = get_bytes(out_models);
+
 	return true;
 }
 
