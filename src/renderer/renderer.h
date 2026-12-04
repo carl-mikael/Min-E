@@ -222,9 +222,12 @@ bool upload_instance_offsets(const float_view &offsets,
 
 // For now this also "sets"/"creates" the rend_state. I.e. it sets the vao, vbo,
 // ebo, slots...
-void upload_models(state_ &rend_state, const float_view &vertices,
+void upload_models(state_ &state, const uint32_t vertices_offset,
+                   const float_view &vertices, const uint32_t indices_offset,
                    const indices_view &indices) noexcept;
 
 void draw_scene(const scene_ &scene) noexcept;
+
+void create_state(state_ &out_state) noexcept;
 
 } // namespace renderer

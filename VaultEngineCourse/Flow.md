@@ -41,3 +41,5 @@ Setting current scene
 It would need the file path.
 It would read the data on the entities.
 It would write the new entity data to the file.
+
+Problem render state doesn't know how much to allocate for and game can't upload resources until render state has allocated stuff. I'll just decide some values.

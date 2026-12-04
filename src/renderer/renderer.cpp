@@ -3,6 +3,7 @@
 #include "../macros.h"
 #include "../util/util.h"
 #include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <glad/glad.h>
 #include <glm/mat4x4.hpp>
@@ -521,32 +522,72 @@ void renderer::use_instance_offsets(
 		instance_offsets_handle.handle, 0, 3 * sizeof(float));
 }
 
-void renderer::upload_models(state_ &rend_state, const float_view &vertices,
+void renderer::upload_models(state_ &state, const uint32_t vertices_offset,
+                             const float_view &vertices,
+                             const uint32_t indices_offset,
                              const indices_view &indices) noexcept
 {
-	LOG("Warning! - Creating renderer::state_ here, setting capacities to "
-	    "their sizes");
-	glCreateVertexArrays(1, &rend_state.handle.id);
-	glCreateBuffers(1, &rend_state.base_attributes.handle);
-	glCreateBuffers(1, &rend_state.indices.handle);
+	// vertices
+	GOODERT((state.base_attributes.capacity > 0),
+	        "Base attributes havn't been init");
+	GOODERT((vertices_offset >= state.base_attributes.size),
+	        "Writing over old data, remove this if intentional");
+	GOODERT(
+		((vertices_offset + vertices.bytes) <= state.base_attributes.capacity),
+		"Trying to upload vertices outside of capacity");
+	glNamedBufferSubData(state.base_attributes.handle, vertices_offset,
+	                     vertices.bytes, vertices.data);
 
-	GLuint &vao = rend_state.handle.id;
+	// indices
+	GOODERT((state.indices.capacity > 0), "Indices havn't been init");
+	GOODERT((indices_offset >= state.indices.size),
+	        "Writing over old data, remove this if it's intended");
+	GOODERT(((indices_offset + indices.bytes) < state.indices.capacity),
+	        "Trying to upload indices outside capacity");
+	glNamedBufferSubData(state.base_attributes.handle, indices_offset,
+	                     indices.bytes, indices.data);
+}
 
-	GLuint &vbo = rend_state.base_attributes.handle;
-	rend_state.base_attributes.size = (uint32_t)vertices.bytes;
-	rend_state.base_attributes.capacity = rend_state.base_attributes.size;
+void renderer::draw_scene(const scene_ &scene) noexcept
+{
+	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
+	                            scene.commands.size /
+	                                sizeof(renderer::draw_command),
+	                            sizeof(renderer::draw_command));
+}
 
-	GLuint &ebo = rend_state.indices.handle;
-	rend_state.indices.size = (uint32_t)indices.bytes;
-	rend_state.indices.capacity = rend_state.indices.size;
+void renderer::create_state(state_ &out_state) noexcept
+{
+	out_state = state_{handle_{},           slot_{},    vertex_attr_data_{},
+	                   vertex_attr_data_{}, indices_{}, texture3D_{}};
 
-	slot_ &slot = rend_state.slots;
+	LOG("Warning! - Setting hardcoded capacities on render_state");
+	glCreateVertexArrays(1, &out_state.handle.id);
+	LOG("Created vao");
+	glCreateBuffers(1, &out_state.base_attributes.handle);
+	LOG("Created vbo");
+	glCreateBuffers(1, &out_state.indices.handle);
+	LOG("Created ebo");
 
-	CHECK(set_unused_slot(rend_state.slots, rend_state.base_attributes.slot),
+	GLuint &vao = out_state.handle.id;
+	GLuint &vbo = out_state.base_attributes.handle;
+
+	out_state.base_attributes.size = 0;
+	out_state.base_attributes.capacity = 100000;
+
+	GLuint &ebo = out_state.indices.handle;
+	out_state.indices.size = 0;
+	out_state.indices.capacity = 1000000;
+
+	slot_ &slot = out_state.slots;
+
+	LOG("Setting slot");
+	CHECK(set_unused_slot(out_state.slots, out_state.base_attributes.slot),
 	      "No free slot available");
 
+	LOG("Creating vbo storage");
 	// vertices
-	glNamedBufferStorage(vbo, vertices.bytes, vertices.data,
+	glNamedBufferStorage(vbo, out_state.base_attributes.capacity, nullptr,
 	                     GL_DYNAMIC_STORAGE_BIT);
 
 	constexpr GLintptr position_offset = 0;
@@ -567,15 +608,24 @@ void renderer::upload_models(state_ &rend_state, const float_view &vertices,
 	                          6 * sizeof(float));
 	glVertexArrayAttribBinding(vao, ATTR_UV, slot.used);
 
-	// indices
-	glNamedBufferStorage(ebo, indices.bytes, indices.data, 0);
+	LOG("Creating ebo storage");
+	glNamedBufferStorage(ebo, out_state.indices.capacity, nullptr,
+	                     GL_DYNAMIC_STORAGE_BIT);
 	glVertexArrayElementBuffer(vao, ebo);
-}
 
-void renderer::draw_scene(const scene_ &scene) noexcept
-{
-	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
-	                            scene.commands.size /
-	                                sizeof(renderer::draw_command),
-	                            sizeof(renderer::draw_command));
+	// -- TEMP BEGIN: creating rend_state's tex3D storage
+	LOG("WARNING! TEMP! - Creating tex3D storage");
+	constexpr const uint32_t tex_size = 1024;
+	constexpr const uint32_t tex_storage_size = 3;
+	renderer::create_texture3D(tex_size, tex_size,
+	                           renderer::e_texture_format::RGBA8,
+	                           tex_storage_size, out_state.tex_storage);
+	// -- TEMP END
+
+	//-- TEMP BEGIN: creating/adding instance offsets attrib
+	LOG("WARNING! TEMP! - Adding instance offset attrib when adding scene");
+	renderer::add_instance_offset_attr(
+		out_state.handle, out_state.slots,
+		out_state.instance_offsets_attribute.slot);
+	//-- TEMP END
 }

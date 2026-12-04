@@ -61,12 +61,11 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 #endif
 
 	am::am_state_ am_state{};
-	renderer::state_ rend_state{};
 	engine_state_ state{platform::tick_timer{},
 	                    platform::window_data{},
 
 	                    &am_state,
-	                    rend_state,
+	                    renderer::state_{},
 	                    core::scenes_{},
 
 	                    callbacks,
@@ -80,6 +79,8 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 
 	CHECK(platform::init(800, 600, state.window, new_input::key_callback),
 	      "Platform init failed");
+
+	renderer::create_state(state.rend_state);
 
 	LOG("Preloop");
 	state.game_callbacks->preloop_func(&state);

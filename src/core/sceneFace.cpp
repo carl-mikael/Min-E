@@ -138,20 +138,11 @@ void core::add_scene(MinE::engine_state_ *state,
 	//  -- Upload and create the data for renderer::scene_
 	renderer::scene_ &scene_rend_data = scene.rend_data;
 	uint32_t *tex_s_cap = &state->rend_state.tex_storage.capacity;
-	GOODERT((tex_s_cap != nullptr && *tex_s_cap > 0 && *tex_s_cap < 100),
+	GOODERT((tex_s_cap != nullptr && *tex_s_cap <= 0 && *tex_s_cap < 100),
 	        "I don't think you have created the render state's texture "
 	        "storage. If you have and this is because 100 is less then you "
 	        "want, remove this check."); // Just checked less then 100 in case
 	                                     // it was using uninit mem.
-
-	// -- TEMP BEGIN: creating rend_state's tex3D storage
-	LOG("WARNING! TEMP! - Creating tex3D storage");
-	constexpr const uint32_t tex_size = 1024;
-	constexpr const uint32_t tex_storage_size = 3;
-	renderer::create_texture3D(tex_size, tex_size,
-	                           renderer::e_texture_format::RGBA8,
-	                           tex_storage_size, state->rend_state.tex_storage);
-	// -- TEMP END
 
 	renderer::create_texture_map(state->rend_state.tex_storage.capacity,
 	                             scene_rend_data.tex_map);
@@ -173,13 +164,6 @@ void core::add_scene(MinE::engine_state_ *state,
 	                          .bytes = mesh_storage.components.base};
 
 	renderer::upload_draw_commands(cv, scene_rend_data.commands);
-
-	//-- TEMP BEGIN: creating/adding instance offsets attrib
-	LOG("WARNING! TEMP! - Adding instance offset attrib when adding scene");
-	renderer::add_instance_offset_attr(
-		state->rend_state.handle, state->rend_state.slots,
-		state->rend_state.instance_offsets_attribute.slot);
-	//-- TEMP END
 
 	std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
 	CHECK(renderer::upload_instance_offsets(

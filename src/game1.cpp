@@ -176,7 +176,9 @@ void preloop(MinE::engine_state_ *state)
 		.data =
 			(decltype(renderer::indices_view::data))mesh_data.indices.data(),
 		.bytes = mesh_data.indices.size()};
-	renderer::upload_models(state->rend_state, vertices, indices);
+	constexpr const uint32_t offsets = 0;
+	renderer::upload_models(state->rend_state, offsets, vertices, offsets,
+	                        indices);
 
 	const char *textures[]{
 		"asset/model/plank.jpg",
@@ -186,22 +188,9 @@ void preloop(MinE::engine_state_ *state)
 
 	const unsigned char *textures_data[std::size(textures)];
 	am::load_textures(textures, std::size(textures), textures_data);
+
 	renderer::upload_textures(state->rend_state.tex_storage, 0, textures_data,
 	                          std::size(textures_data));
-
-	// constexpr uint32_t texture_size = 1024;
-	// const uint32_t texture_count = std::size(textures);
-	// renderer::texture3D_ tex3d{};
-	// renderer::create_texture3D(texture_size, texture_size,
-	//                            renderer::texture_format::RGBA8,
-	//                            texture_count, tex3d);
-
-	// std::vector<const unsigned char *> texture_data_arr(texture_count);
-	// am::load_textures(textures, texture_count, texture_data_arr.data());
-	// renderer::upload_textures(tex3d, 0, texture_data_arr.data(),
-	// texture_count);
-
-	// renderer::texture_map_ubo = renderer::create_texture_map(texture_count);
 
 	constexpr float near{0.1f}, far{100.0f};
 	constexpr float fov{glm::radians(45.0f)};
@@ -216,80 +205,6 @@ void preloop(MinE::engine_state_ *state)
 	                             glm::vec3{0, 1, 0});
 	renderer::upload_view(gs.mubo, glm::value_ptr(view));
 
-	// am::models_data models_data{};
-	// am::load_models(models, std::size(models), models_data,
-	// *state->am_state);
-
-	// const float *vertex_data = am::get_data(models_data.vertices.front());
-	// am::model_data_sizes model_data_sizes = am::get_bytes(models_data);
-
-	// renderer::float_view v_vertices{vertex_data,
-	//                                 model_data_sizes.vertices_size};
-	// renderer::indices_view v_indices{models_data.indices.data(),
-	//                                  model_data_sizes.indices_size};
-
-	// renderer::slot_ used_slots{};
-	// renderer::handle_ handle{};
-	// CHECK(renderer::upload_objects(v_vertices, v_indices, used_slots,
-	// handle),
-	//       "Failed to upload objects");
-
-	// core::create_entity_state(state->entity_state, 100);
-	// core::add_entity(state, 0, 0);
-	// core::add_entity(state, 2, 2);
-	// core::add_entity(state, 1, 1);
-
-	// ecs::storage *transform_storage = reinterpret_cast<ecs::storage *>(
-	// 	state->entity_state.transform_storage.mem);
-	// renderer::float_view models_matrices_view{
-	// 	.data = (float *)transform_storage->components.buffer,
-	// 	.bytes = transform_storage->components.base};
-
-	// renderer::matrices_handle matrices_handle{};
-	// renderer::upload_matrices(models_matrices_view, matrices_handle);
-
-	// auto &mesh_storage =
-	// game1::get_storage(state->entity_state.mesh_storage);
-	// renderer::command_view cv{.data =
-	//                               reinterpret_cast<renderer::draw_command *>(
-	// 								  mesh_storage.components.buffer),
-	//                           .bytes = mesh_storage.components.base};
-
-	// renderer::commands_handle commands_handle =
-	// 	renderer::upload_draw_commands(cv);
-
-	// auto &texture_storage =
-	// 	game1::get_storage(state->entity_state.texture_storage);
-	// renderer::upload_texture_map_data(
-	// 	tex_map_ubo, 0, texture_storage.components.base,
-	// 	(uint32_t *)texture_storage.components.buffer);
-
-	// renderer::instance_offsets_ offsets_handle{};
-	// std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
-	// CHECK(renderer::upload_instance_offsets(
-	// 		  {.data = glm::value_ptr(instance_offsets.front()),
-	//            .bytes = instance_offsets.size() *
-	//            sizeof(instance_offsets[0])},
-	// 		  offsets_handle),
-	//       "Failed uploading instance offsets");
-
-	// renderer::slot_ instance_offsets_slot{};
-	// renderer::add_instance_offset_attr(handle, used_slots,
-	//                                    instance_offsets_slot);
-
-	// renderer::use_texture_map_ubo(tex_map_ubo);
-	// renderer::use_matrices(matrices_handle);
-	// renderer::use_instance_offsets(handle, instance_offsets_slot,
-	//                                offsets_handle);
-	// renderer::use_draw_commands(commands_handle);
-	// renderer::bind_texture3D(tex3d);
-
-	// gs.render_handles = game1::renderer_handles{
-	// 	handle, matrices_handle, commands_handle, offsets_handle};
-	// gs.nr_draw_commands =
-	// 	(decltype(gs.nr_draw_commands))(cv.bytes /
-	//                                     sizeof(renderer::draw_command));
-
 	GOODERT((std::is_same<decltype(gs.nr_draw_commands), int32_t>()),
 	        "OpenGL expects number of draw commands to be an int");
 
@@ -301,14 +216,8 @@ void preloop(MinE::engine_state_ *state)
 	gs.player1 = new_input::get_new_owner();
 	game1::bind_inputs(gs.player1);
 
-	// game1::create_scenes(game->game_scene1, game->game_scene2);
-	// gs.current_scene = &game->game_scene1;
-	// mid::use_game_scene(*gs.current_scene);
-
 	renderer::shader_program shader{};
 	game1::create_shader(shader);
-
-	// game1::create_mubo(state);
 
 	glfwSetCursorPos(state->window.platform_window,
 	                 (double)state->window.width / 2,
@@ -320,12 +229,6 @@ void preloop(MinE::engine_state_ *state)
 	glEnable(GL_CULL_FACE);
 
 	glUseProgram(shader.program);
-	// glBindVertexArray(gs.current_scene->model_collection.handle.id);
-
-	// CHECK(ecs::get_component_chill(*transform_storage, {0},
-	// sizeof(glm::mat4),
-	//                                (void **)&gs.player1_transform),
-	//       "Couldn't get player transform");
 }
 
 void update(MinE::engine_state_ *state)
@@ -394,8 +297,8 @@ void update(MinE::engine_state_ *state)
 
 #pragma region logic
 	// Static counter just for now
-	static constinit double counter{0};
-	++counter;
+	// static constinit double counter{0};
+	// ++counter;
 
 	// auto comp_it{ecs::comp_begin<glm::mat4>(
 	// 	game1::get_storage(state->entity_state.transform_storage))};
