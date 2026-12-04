@@ -53,6 +53,11 @@
     "args": ["build", "Min-E"],
   },
   {
+    "label": "Game Build",
+    "command": "xmake",
+    "args": ["build", "Game"],
+  },
+  {
     "label": "Run Game",
     "command": "xmake run Game",
   },

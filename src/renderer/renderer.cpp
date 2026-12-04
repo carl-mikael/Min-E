@@ -46,6 +46,7 @@ bool set_unused_slot(renderer::slot_ &slots, renderer::slot_ &out_slot) noexcept
 	}
 
 	out_slot.used = 16 - slots_left;
+	// LOG("Using slot: " << out_slot.used);
 	uint16_t mask = uint16_t{1} << out_slot.used;
 
 	slots.used |= mask;
@@ -479,20 +480,19 @@ bool renderer::add_instance_offset_attr(
 	const handle_ &handle, slot_ &slots_used,
 	slot_ &out_instance_offsets_slot) noexcept
 {
-	slot_ slot;
-	if (!set_unused_slot(slots_used, slot))
+	if (!set_unused_slot(slots_used, out_instance_offsets_slot))
 	{
-		LOG("No free slot returning");
+		LOG("No free out_instance_offsets_slot returning");
 		return false;
 	}
 
 	glVertexArrayAttribFormat(handle.id, ATTR_INST_OFFSET, 3, GL_FLOAT, false,
 	                          0);
-	glVertexArrayBindingDivisor(handle.id, slot.used, 1);
+	glVertexArrayBindingDivisor(handle.id, out_instance_offsets_slot.used, 1);
 	glEnableVertexArrayAttrib(handle.id, ATTR_INST_OFFSET);
-	glVertexArrayAttribBinding(handle.id, ATTR_INST_OFFSET, slot.used);
+	glVertexArrayAttribBinding(handle.id, ATTR_INST_OFFSET,
+	                           out_instance_offsets_slot.used);
 
-	out_instance_offsets_slot = slot;
 	return true;
 }
 
@@ -507,6 +507,8 @@ bool renderer::upload_instance_offsets(const float_view &offsets,
 	out_handle.handle = instance_offsets;
 	out_handle.size = (uint32_t)offsets.bytes;
 	out_handle.capacity = out_handle.size;
+
+	LOG("Uploaded offsets bytes: " << offsets.bytes);
 
 	return true;
 }
@@ -538,23 +540,26 @@ void renderer::upload_models(state_ &state, const uint32_t vertices_offset,
 		"Trying to upload vertices outside of capacity");
 	glNamedBufferSubData(state.base_attributes.handle, vertices_offset,
 	                     vertices.bytes, vertices.data);
+	LOG("Uploaded vertices, bytes: " << vertices.bytes);
 
 	// indices
 	GOODERT((state.indices.capacity > 0), "Indices havn't been init");
 	GOODERT((indices_offset >= state.indices.size),
 	        "Writing over old data, remove this if it's intended");
-	GOODERT(((indices_offset + indices.bytes) < state.indices.capacity),
+	GOODERT(((indices_offset + indices.bytes) <= state.indices.capacity),
 	        "Trying to upload indices outside capacity");
-	glNamedBufferSubData(state.base_attributes.handle, indices_offset,
-	                     indices.bytes, indices.data);
+	glNamedBufferSubData(state.indices.handle, indices_offset, indices.bytes,
+	                     indices.data);
+	LOG("Uploaded indices, bytes: " << indices.bytes);
 }
 
 void renderer::draw_scene(const scene_ &scene) noexcept
 {
-	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0,
-	                            scene.commands.size /
-	                                sizeof(renderer::draw_command),
-	                            sizeof(renderer::draw_command));
+	// LOG("Trying to draw scene");
+	const int32_t nr_commands =
+		scene.commands.size / sizeof(renderer::draw_command);
+	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, (void *)0,
+	                            nr_commands, sizeof(renderer::draw_command));
 }
 
 void renderer::create_state(state_ &out_state) noexcept
@@ -578,9 +583,7 @@ void renderer::create_state(state_ &out_state) noexcept
 
 	GLuint &ebo = out_state.indices.handle;
 	out_state.indices.size = 0;
-	out_state.indices.capacity = 1000000;
-
-	slot_ &slot = out_state.slots;
+	out_state.indices.capacity = 100000;
 
 	LOG("Setting slot");
 	CHECK(set_unused_slot(out_state.slots, out_state.base_attributes.slot),
@@ -593,21 +596,25 @@ void renderer::create_state(state_ &out_state) noexcept
 
 	constexpr GLintptr position_offset = 0;
 	constexpr GLsizei stride = 8 * sizeof(float);
-	glVertexArrayVertexBuffer(vao, slot.used, vbo, position_offset, stride);
+	glVertexArrayVertexBuffer(vao, out_state.base_attributes.slot.used, vbo,
+	                          position_offset, stride);
 
 	glEnableVertexArrayAttrib(vao, ATTR_POS);
 	glVertexArrayAttribFormat(vao, ATTR_POS, 3, GL_FLOAT, GL_FALSE, 0);
-	glVertexArrayAttribBinding(vao, ATTR_POS, slot.used);
+	glVertexArrayAttribBinding(vao, ATTR_POS,
+	                           out_state.base_attributes.slot.used);
 
 	glEnableVertexArrayAttrib(vao, ATTR_NORMAL);
 	glVertexArrayAttribFormat(vao, ATTR_NORMAL, 3, GL_FLOAT, GL_FALSE,
 	                          3 * sizeof(float));
-	glVertexArrayAttribBinding(vao, ATTR_NORMAL, slot.used);
+	glVertexArrayAttribBinding(vao, ATTR_NORMAL,
+	                           out_state.base_attributes.slot.used);
 
 	glEnableVertexArrayAttrib(vao, ATTR_UV);
 	glVertexArrayAttribFormat(vao, ATTR_UV, 2, GL_FLOAT, GL_FALSE,
 	                          6 * sizeof(float));
-	glVertexArrayAttribBinding(vao, ATTR_UV, slot.used);
+	glVertexArrayAttribBinding(vao, ATTR_UV,
+	                           out_state.base_attributes.slot.used);
 
 	LOG("Creating ebo storage");
 	glNamedBufferStorage(ebo, out_state.indices.capacity, nullptr,

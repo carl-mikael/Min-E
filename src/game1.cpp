@@ -176,6 +176,11 @@ void preloop(MinE::engine_state_ *state)
 		.data =
 			(decltype(renderer::indices_view::data))mesh_data.indices.data(),
 		.bytes = mesh_data.indices.size()};
+
+	// std::vector<float> debug_vertices(vertices.bytes / sizeof(float));
+	// std::memcpy(&debug_vertices.front(), vertices.data, vertices.bytes);
+	// LOG("test");
+
 	constexpr const uint32_t offsets = 0;
 	renderer::upload_models(state->rend_state, offsets, vertices, offsets,
 	                        indices);

@@ -7,6 +7,7 @@
 #include "glm/ext/matrix_float4x4.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include <cstdint>
+#include <vector>
 
 namespace
 {
@@ -54,6 +55,9 @@ void create_entity(core::entity_state_ &entity_state,
 		new_entity, core::transform_comp{});
 	new (transform->value) glm::mat4{1};
 
+	// glm::mat4 &glm_transform = *reinterpret_cast<glm::mat4 *>(transform);
+	// LOG("test");
+
 	// Create in place (line above) instead of copying like this
 	// std::memcpy(&transform->value[0], glm::value_ptr(glm::mat4{1}),
 	//             sizeof(core::transform_comp));
@@ -94,11 +98,11 @@ void create_entities(core::entity_state_ &entity_state,
 void core::add_scene(MinE::engine_state_ *state,
                      const scene_input_ &scene_input) noexcept
 {
-	GOODERT((state->scenes_state.scenes.size >=
-	         state->scenes_state.scenes.capacity),
-	        "Scenes would go over capacity, current size: "
-	            << state->scenes_state.scenes.size
-	            << " capacity: " << state->scenes_state.scenes.capacity);
+	GOODERT(
+		(state->scenes_state.scenes.size < state->scenes_state.scenes.capacity),
+		"Scenes would go over capacity, current size: "
+			<< state->scenes_state.scenes.size
+			<< " capacity: " << state->scenes_state.scenes.capacity);
 
 	// Load scene
 	CHECK(am::load_scene(scene_input.scene_path, *state->am_state),
@@ -156,6 +160,13 @@ void core::add_scene(MinE::engine_state_ *state,
 	renderer::float_view models_matrices_view{
 		.data = (float *)transform_storage->components.buffer,
 		.bytes = transform_storage->components.base};
+
+	// std::vector<glm::mat4>
+	// debug_transforms(transform_storage->components.base /
+	//                                         sizeof(glm::mat4));
+	// std::memcpy(glm::value_ptr(debug_transforms.front()),
+	//             models_matrices_view.data, models_matrices_view.bytes);
+	// LOG("test"); // The transforms are good
 
 	LOG("Uploading model_matrices");
 	renderer::upload_model_matrices(models_matrices_view,

@@ -79,7 +79,7 @@ struct scenes_array_
 	// I'll make this a vector/use arena if I need later
 	scene_ data[2];
 	uint32_t size;
-	uint32_t capacity;
+	uint32_t capacity = sizeof(data);
 };
 
 struct scenes_

@@ -4,7 +4,15 @@
 // see: https://zed.dev/docs/debugger
 [
   {
-    "label": "Start debugger config",
+    "label": "Start Game debugger config",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "program": "build\\windows\\x64\\debug\\Game.exe",
+    "cwd": "build\\windows\\x64\\debug\\",
+    "build": "Game Build",
+  },
+  {
+    "label": "Start Min-E debugger config",
     "adapter": "CodeLLDB",
     "request": "launch",
     "program": "build\\windows\\x64\\debug\\Min-E.exe",
