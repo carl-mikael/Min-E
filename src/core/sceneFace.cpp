@@ -138,15 +138,17 @@ void core::add_scene(MinE::engine_state_ *state,
 	//  -- Upload and create the data for renderer::scene_
 	renderer::scene_ &scene_rend_data = scene.rend_data;
 	uint32_t *tex_s_cap = &state->rend_state.tex_storage.capacity;
-	GOODERT((tex_s_cap != nullptr && *tex_s_cap <= 0 && *tex_s_cap < 100),
+	GOODERT((tex_s_cap != nullptr && *tex_s_cap > 0 && *tex_s_cap < 100),
 	        "I don't think you have created the render state's texture "
 	        "storage. If you have and this is because 100 is less then you "
 	        "want, remove this check."); // Just checked less then 100 in case
 	                                     // it was using uninit mem.
 
+	LOG("Creating tex_map, layers: " << state->rend_state.tex_storage.capacity);
 	renderer::create_texture_map(state->rend_state.tex_storage.capacity,
 	                             scene_rend_data.tex_map);
 
+	LOG("Uploading tex_map_data");
 	renderer::upload_texture_map_data(
 		scene_rend_data.tex_map, 0, texture_storage.components.base,
 		(uint32_t *)texture_storage.components.buffer);
@@ -155,6 +157,7 @@ void core::add_scene(MinE::engine_state_ *state,
 		.data = (float *)transform_storage->components.buffer,
 		.bytes = transform_storage->components.base};
 
+	LOG("Uploading model_matrices");
 	renderer::upload_model_matrices(models_matrices_view,
 	                                scene_rend_data.model_matrices);
 
@@ -163,9 +166,11 @@ void core::add_scene(MinE::engine_state_ *state,
 									  mesh_storage.components.buffer),
 	                          .bytes = mesh_storage.components.base};
 
+	LOG("Uploading commands");
 	renderer::upload_draw_commands(cv, scene_rend_data.commands);
 
 	std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
+	LOG("Uploading offsets");
 	CHECK(renderer::upload_instance_offsets(
 			  {.data = glm::value_ptr(instance_offsets.front()),
 	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},

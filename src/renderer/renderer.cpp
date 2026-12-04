@@ -283,7 +283,8 @@ void renderer::create_texture3D(const int width, const int height,
 	out_tex3d.width = width;
 	out_tex3d.height = height;
 	out_tex3d.format = format;
-	out_tex3d.size = layers;
+	out_tex3d.size = 0;
+	out_tex3d.capacity = layers;
 
 	set_texture_params(out_tex3d.handle);
 
