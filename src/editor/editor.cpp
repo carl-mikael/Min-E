@@ -1,4 +1,5 @@
 #include "editor.h"
+#include "../assetManager.h"
 #include "../input/new_input.h"
 #include "../macros.h"
 #include "../minE.h"
@@ -117,6 +118,16 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			LOG("Using hardcoded file path for second scene");
 			constexpr char second_scene_file[] = "asset/scene/scene2.sid";
 			core::set_scene(state, second_scene_file);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::AddEntity:
+		{
+			auto &current_scene = core::get_current_scene(state->scenes_state);
+			const am::model_handle &model_handle =
+				state->am_state->model_handles.handles[0];
+			core::create_entity(current_scene.entities, &model_handle, 0);
+			LOG("TODO: UPDATE WHAT TO DRAW");
 		}
 		break;
 

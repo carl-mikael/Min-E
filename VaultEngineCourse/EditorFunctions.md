@@ -2,7 +2,9 @@ Editor should have access to:
 - [x] A function that takes a scene file path which it can read, and load.
 - [ ] A function that takes a scene file path which it can write the current entity state to.
 
-- [ ] A function to add an entity to the current entity state
+- [ ] (Not specific to engine) Update render command after changing engine state
+
+- [ ] A function to add an entity to the current entity state (half done)
 - [ ] A function to remove an entity from the current entity state
 
 - [ ] A function to select an entity (set it as current entity)

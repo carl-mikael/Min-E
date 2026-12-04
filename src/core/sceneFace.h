@@ -4,6 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace am
+{
+struct model_handle;
+}
+
 namespace MinE
 {
 struct engine_state_;
@@ -88,10 +93,20 @@ struct scenes_
 	scenes_array_ scenes;
 };
 
+// Create and add entity to current entity state
+void create_entity(core::entity_state_ &entity_state,
+                   const am::model_handle *model_handle,
+                   const uint32_t texture_idx) noexcept;
+
 void add_scene(MinE::engine_state_ *state, const scene_input_ &scene_input,
                scene_handle_ &out_handle) noexcept;
 
 void set_scene(MinE::engine_state_ *state, const char *scene_file) noexcept;
 void set_scene(MinE::engine_state_ *state, const scene_handle_ scene) noexcept;
+
+inline scene_ &get_current_scene(scenes_ &scenes) noexcept
+{
+	return scenes.scenes.data[scenes.current.index];
+}
 
 } // namespace core

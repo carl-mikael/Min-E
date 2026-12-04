@@ -43,6 +43,10 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	meta_key set_second_scene{editor, (key_state_t)key_state::Pressed,
 	                          (state_idx)input_state::SecondScene,
 	                          action_effect::Toggle, key_state::Up};
+
+	meta_key add_entity{editor, (key_state_t)key_state::Pressed,
+	                    (state_idx)input_state::AddEntity,
+	                    action_effect::Toggle, key_state::Up};
 	// --- Admin end
 
 	// --- Admin
@@ -55,5 +59,6 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	bind(key::Tab, toggle_scene);
 	bind(key::One, set_first_scene);
 	bind(key::Two, set_second_scene);
+	bind(key::Enter, add_entity);
 	// --- Admin end
 }

@@ -37,9 +37,30 @@ void create_entity_state(core::entity_state_ &out_entity_state,
 	      "Failed to create texture_storage");
 }
 
-void create_entity(core::entity_state_ &entity_state,
-                   const am::model_handle &model_handle,
-                   const uint32_t texture_idx) noexcept
+void create_entities(core::entity_state_ &entity_state,
+                     const am::scene_data_ &scene_data,
+                     const am::model_handles_ &model_handles) noexcept
+{
+	const int entity_count{
+		static_cast<int>(scene_data.objects_data.ids.size())};
+
+	// Construct entities, count instances, and fix instance_offsets
+	for (int i{0}; i < entity_count; ++i)
+	{
+		const uint32_t model_handle_idx = scene_data.objects_data.ids[i];
+		// scene_data.objects_data.
+		LOG("@TODO: Replace temp texture idx 0 with something stored in scene "
+		    "file");
+		core::create_entity(entity_state,
+		                    &model_handles.handles[model_handle_idx], 0);
+	}
+}
+
+} // namespace
+
+void core::create_entity(core::entity_state_ &entity_state,
+                         const am::model_handle *model_handle,
+                         const uint32_t texture_idx) noexcept
 {
 	LOG("Add entity");
 	GOODERT((entity_state.count < entity_state.capacity),
@@ -55,45 +76,20 @@ void create_entity(core::entity_state_ &entity_state,
 		new_entity, core::transform_comp{});
 	new (transform->value) glm::mat4{1};
 
-	// glm::mat4 &glm_transform = *reinterpret_cast<glm::mat4 *>(transform);
-	// LOG("test");
-
-	// Create in place (line above) instead of copying like this
-	// std::memcpy(&transform->value[0], glm::value_ptr(glm::mat4{1}),
-	//             sizeof(core::transform_comp));
-
 	auto mesh = ecs::add_raw(
 		*reinterpret_cast<ecs::storage *>(entity_state.mesh_storage.mem),
 		new_entity, core::mesh_comp{});
-	new (mesh->value) renderer::draw_command{model_handle.index_count, 1,
-	                                         model_handle.first_index,
-	                                         model_handle.base_vertex, 0};
+	GOODERT((mesh != nullptr), "Mesh is nullptr");
+	GOODERT((&mesh->value[0] != nullptr), "Mesh value is nullptr");
+	new (mesh->value) renderer::draw_command{model_handle->index_count, 1,
+	                                         model_handle->first_index,
+	                                         model_handle->base_vertex, 0};
 
 	auto texture = ecs::add_raw(
 		*reinterpret_cast<ecs::storage *>(entity_state.texture_storage.mem),
 		new_entity, core::texture_comp{});
 	texture->value = texture_idx;
 }
-
-void create_entities(core::entity_state_ &entity_state,
-                     const am::scene_data_ &scene_data,
-                     const am::model_handles_ &model_handles) noexcept
-{
-	const int entity_count{
-		static_cast<int>(scene_data.objects_data.ids.size())};
-
-	// Construct entities, count instances, and fix instance_offsets
-	for (int i{0}; i < entity_count; ++i)
-	{
-		const uint32_t model_handle_idx = scene_data.objects_data.ids[i];
-		// scene_data.objects_data.
-		LOG("@TODO: Replace temp texture idx 0 with something stored in scene "
-		    "file");
-		create_entity(entity_state, model_handles.handles[model_handle_idx], 0);
-	}
-}
-
-} // namespace
 
 void core::add_scene(MinE::engine_state_ *state,
                      const scene_input_ &scene_input,
@@ -149,11 +145,9 @@ void core::add_scene(MinE::engine_state_ *state,
 	        "want, remove this check."); // Just checked less then 100 in case
 	                                     // it was using uninit mem.
 
-	LOG("Creating tex_map, layers: " << state->rend_state.tex_storage.capacity);
 	renderer::create_texture_map(state->rend_state.tex_storage.capacity,
 	                             scene_rend_data.tex_map);
 
-	LOG("Uploading tex_map_data");
 	renderer::upload_texture_map_data(
 		scene_rend_data.tex_map, 0, texture_storage.components.base,
 		(uint32_t *)texture_storage.components.buffer);
@@ -162,14 +156,6 @@ void core::add_scene(MinE::engine_state_ *state,
 		.data = (float *)transform_storage->components.buffer,
 		.bytes = transform_storage->components.base};
 
-	// std::vector<glm::mat4>
-	// debug_transforms(transform_storage->components.base /
-	//                                         sizeof(glm::mat4));
-	// std::memcpy(glm::value_ptr(debug_transforms.front()),
-	//             models_matrices_view.data, models_matrices_view.bytes);
-	// LOG("test"); // The transforms are good
-
-	LOG("Uploading model_matrices");
 	renderer::upload_model_matrices(models_matrices_view,
 	                                scene_rend_data.model_matrices);
 
@@ -178,11 +164,9 @@ void core::add_scene(MinE::engine_state_ *state,
 									  mesh_storage.components.buffer),
 	                          .bytes = mesh_storage.components.base};
 
-	LOG("Uploading commands");
 	renderer::upload_draw_commands(cv, scene_rend_data.commands);
 
 	std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
-	LOG("Uploading offsets");
 	CHECK(renderer::upload_instance_offsets(
 			  {.data = glm::value_ptr(instance_offsets.front()),
 	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},

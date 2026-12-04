@@ -133,6 +133,12 @@ constexpr void translate_glfw_codes(const int32_t glfw_key,
 	}
 	break;
 
+	case GLFW_KEY_ENTER:
+	{
+		out_key = key::Enter;
+	}
+	break;
+
 	default:
 	{
 		// GOODERT((false), "Missing translation for glfw key: " << glfw_key);
