@@ -569,11 +569,8 @@ void renderer::create_state(state_ &out_state) noexcept
 
 	LOG("Warning! - Setting hardcoded capacities on render_state");
 	glCreateVertexArrays(1, &out_state.handle.id);
-	LOG("Created vao");
 	glCreateBuffers(1, &out_state.base_attributes.handle);
-	LOG("Created vbo");
 	glCreateBuffers(1, &out_state.indices.handle);
-	LOG("Created ebo");
 
 	GLuint &vao = out_state.handle.id;
 	GLuint &vbo = out_state.base_attributes.handle;
@@ -585,11 +582,9 @@ void renderer::create_state(state_ &out_state) noexcept
 	out_state.indices.size = 0;
 	out_state.indices.capacity = 100000;
 
-	LOG("Setting slot");
 	CHECK(set_unused_slot(out_state.slots, out_state.base_attributes.slot),
 	      "No free slot available");
 
-	LOG("Creating vbo storage");
 	// vertices
 	glNamedBufferStorage(vbo, out_state.base_attributes.capacity, nullptr,
 	                     GL_DYNAMIC_STORAGE_BIT);
@@ -616,7 +611,6 @@ void renderer::create_state(state_ &out_state) noexcept
 	glVertexArrayAttribBinding(vao, ATTR_UV,
 	                           out_state.base_attributes.slot.used);
 
-	LOG("Creating ebo storage");
 	glNamedBufferStorage(ebo, out_state.indices.capacity, nullptr,
 	                     GL_DYNAMIC_STORAGE_BIT);
 	glVertexArrayElementBuffer(vao, ebo);

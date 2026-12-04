@@ -15,6 +15,7 @@ enum class input_state : uint8_t
 	ToggleLineMode,
 	MightyAction,
 	Change,
+	ToggleScene,
 	ToggleCursor = 31 // 31 Is the last slot
 };
 

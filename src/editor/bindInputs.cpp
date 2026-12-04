@@ -31,6 +31,10 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	meta_key toggle_cursor{editor, (key_state_t)key_state::Pressed,
 	                       (state_idx)input_state::ToggleCursor,
 	                       action_effect::Toggle, key_state::Up};
+
+	meta_key toggle_scene{editor, (key_state_t)key_state::Pressed,
+	                      (state_idx)input_state::ToggleScene,
+	                      action_effect::Toggle, key_state::Up};
 	// --- Admin end
 
 	// --- Admin
@@ -40,5 +44,6 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	bind(key::M, mighty_action);
 	bind(key::L, change);
 	bind(key::T, toggle_cursor);
+	bind(key::Tab, toggle_scene);
 	// --- Admin end
 }

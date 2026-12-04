@@ -27,11 +27,11 @@ void editor::init(MinE::engine_state_ *state) noexcept
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Normal);
 
-	// Load/add scene
-	core::scene_input_ scene_input{"asset/scene/start_up.sid", 100};
+	// -- TEMP BEGIN: Load/add scene
+	LOG("TEMP");
+	core::scene_input_ scene_input{"asset/scene/scene2.sid", 100};
 	core::add_scene(state, scene_input);
-	// Set scene to first scene
-	core::set_scene(state, core::scene_handle_{0});
+	// -- TEMP END
 }
 
 void editor::update(MinE::engine_state_ *state) noexcept
@@ -91,6 +91,15 @@ void editor::update(MinE::engine_state_ *state) noexcept
 				platform::set_cursor_pos(state->window, es.game_mouse_pos.x,
 				                         es.game_mouse_pos.y);
 			}
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::ToggleScene:
+		{
+			LOG("Toggle scene!");
+			core::set_scene(
+				state, core::scene_handle_{
+						   state->scenes_state.current.index == 0u ? 1u : 0u});
 		}
 		break;
 

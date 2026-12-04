@@ -27,7 +27,7 @@ A new scene is created:
 	- [x] Bind renderer to use current scene
 
 -- Render Update --
-- [ ] Engine renders current scene
+- [x] Engine renders current scene
 
 -- At any time: Editor can load/add a new scene --
 Same process as the first time except it doesn't set the current scene to the new one.
@@ -43,3 +43,8 @@ It would read the data on the entities.
 It would write the new entity data to the file.
 
 Problem render state doesn't know how much to allocate for and game can't upload resources until render state has allocated stuff. I'll just decide some values.
+
+Problem when building without editor the game doesn't load a map...
+New plan:
+- [x] Game adds/loads scene preloop
+- [ ] Editor has function to switch to any scene (loaded or not already)
