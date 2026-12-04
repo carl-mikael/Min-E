@@ -1,6 +1,7 @@
 #include "assetManager.h"
 #include "macros.h"
 #include "util/util.h"
+#include <algorithm>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <assimp/Importer.hpp>
@@ -122,10 +123,11 @@ bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
 	scene_data_ new_scene{};
 
 	// Save the file path. Later this should be relative to some parent.
-	new_scene.file.len =
-		(uint32_t)std::string_view{file}.length(); // Stress code
-	GOODERT((new_scene.file.len), "Not supporting that long of a file");
-	std::memcpy(new_scene.file.name, file, new_scene.file.len);
+	file_ new_file{};
+	new_file.len = (uint32_t)std::string_view{file}.length(); // Stress code
+	GOODERT((new_file.len), "Not supporting that long of a file");
+	std::memcpy(new_file.name, file, new_file.len);
+	am_state.scenes.files.push_back(new_file);
 
 	std::ifstream file_stream{file, std::ios::binary};
 	if (!file_stream.is_open())
@@ -239,4 +241,18 @@ bool am::load_textures(const char *const in_texture_paths[],
 	}
 
 	return true;
+}
+
+int32_t am::get_scene_idx(const am_state_ &state,
+                          const char *scene_file) noexcept
+{
+	const auto &begin = state.scenes.files.begin();
+	const auto &end = state.scenes.files.end();
+	auto it = std::find_if(
+		begin, end, [&scene_file](const file_ &file)
+		{ return std::string_view{file.name, file.len} == scene_file; });
+
+	const bool scene_is_loaded = (it != end);
+	int32_t scene_idx = static_cast<int32_t>(it - begin);
+	return scene_is_loaded ? scene_idx : -1;
 }

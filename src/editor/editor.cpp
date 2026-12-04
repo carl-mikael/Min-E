@@ -1,4 +1,5 @@
 #include "editor.h"
+#include "../assetManager.h"
 #include "../input/new_input.h"
 #include "../macros.h"
 #include "../minE.h"
@@ -28,9 +29,9 @@ void editor::init(MinE::engine_state_ *state) noexcept
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Normal);
 
 	// -- TEMP BEGIN: Load/add scene
-	LOG("TEMP");
-	core::scene_input_ scene_input{"asset/scene/scene2.sid", 100};
-	core::add_scene(state, scene_input);
+	// LOG("TEMP");
+	// core::scene_input_ scene_input{"asset/scene/scene2.sid", 100};
+	// core::add_scene(state, scene_input);
 	// -- TEMP END
 }
 
@@ -97,9 +98,32 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		case (new_input::state_idx)editor::input_state::ToggleScene:
 		{
 			LOG("Toggle scene!");
-			core::set_scene(
-				state, core::scene_handle_{
-						   state->scenes_state.current.index == 0u ? 1u : 0u});
+			uint32_t new_scene_idx =
+				state->scenes_state.current.index == 0u ? 1u : 0u;
+			if (state->scenes_state.scenes.size <= new_scene_idx)
+			{
+				LOG("This scene isn't loaded, ignoring command. You could load "
+				    "it on '2'");
+				break;
+			}
+
+			core::set_scene(state, core::scene_handle_{new_scene_idx});
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::FirstScene:
+		{
+			LOG("Using hardcoded file path for first scene");
+			constexpr char second_scene_file[] = "asset/scene/start_up.sid";
+			core::set_scene(state, second_scene_file);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::SecondScene:
+		{
+			LOG("Using hardcoded file path for second scene");
+			constexpr char second_scene_file[] = "asset/scene/scene2.sid";
+			core::set_scene(state, second_scene_file);
 		}
 		break;
 

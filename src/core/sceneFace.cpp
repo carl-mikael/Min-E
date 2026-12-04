@@ -96,7 +96,8 @@ void create_entities(core::entity_state_ &entity_state,
 } // namespace
 
 void core::add_scene(MinE::engine_state_ *state,
-                     const scene_input_ &scene_input) noexcept
+                     const scene_input_ &scene_input,
+                     scene_handle_ &out_handle) noexcept
 {
 	GOODERT(
 		(state->scenes_state.scenes.size < state->scenes_state.scenes.capacity),
@@ -187,6 +188,29 @@ void core::add_scene(MinE::engine_state_ *state,
 	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
 			  scene_rend_data.instance_offsets),
 	      "Failed uploading instance offsets");
+
+	// Create and set out handle
+	out_handle = core::scene_handle_{new_scene_idx};
+}
+
+void core::set_scene(MinE::engine_state_ *state,
+                     const char *scene_file) noexcept
+{
+	const auto scene_idx = am::get_scene_idx(*state->am_state, scene_file);
+	const bool scene_not_loaded = (scene_idx == -1);
+
+	core::scene_handle_ scene{};
+	if (scene_not_loaded)
+	{
+		core::scene_input_ scene_input{scene_file, 100};
+		core::add_scene(state, scene_input, scene);
+	}
+	else
+	{
+		scene.index = static_cast<uint32_t>(scene_idx);
+	}
+
+	core::set_scene(state, scene);
 }
 
 void core::set_scene(MinE::engine_state_ *state,

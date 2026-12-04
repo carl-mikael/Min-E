@@ -88,9 +88,10 @@ struct scenes_
 	scenes_array_ scenes;
 };
 
-void add_scene(MinE::engine_state_ *state,
-               const scene_input_ &scene_input) noexcept;
+void add_scene(MinE::engine_state_ *state, const scene_input_ &scene_input,
+               scene_handle_ &out_handle) noexcept;
 
+void set_scene(MinE::engine_state_ *state, const char *scene_file) noexcept;
 void set_scene(MinE::engine_state_ *state, const scene_handle_ scene) noexcept;
 
 } // namespace core

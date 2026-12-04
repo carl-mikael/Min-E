@@ -16,6 +16,8 @@ enum class input_state : uint8_t
 	MightyAction,
 	Change,
 	ToggleScene,
+	FirstScene,
+	SecondScene,
 	ToggleCursor = 31 // 31 Is the last slot
 };
 

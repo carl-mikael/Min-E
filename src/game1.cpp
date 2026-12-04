@@ -1,5 +1,6 @@
 #pragma once
 #include "assetManager.h"
+#include "core/sceneFace.h"
 #include "minE.h"
 
 #include "input/new_input.h"
@@ -194,9 +195,10 @@ void preloop(MinE::engine_state_ *state)
 	                          std::size(textures_data));
 
 	core::scene_input_ scene_input{"asset/scene/start_up.sid", 100};
-	core::add_scene(state, scene_input);
+	core::scene_handle_ scene{};
+	core::add_scene(state, scene_input, scene);
 	// Set scene to first scene
-	core::set_scene(state, core::scene_handle_{0});
+	core::set_scene(state, scene);
 
 	constexpr float near{0.1f}, far{100.0f};
 	constexpr float fov{glm::radians(45.0f)};

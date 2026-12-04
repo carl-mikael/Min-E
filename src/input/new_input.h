@@ -22,6 +22,8 @@ enum class key : key_t
 	L,
 	T,
 	Tab,
+	One,
+	Two,
 };
 
 using key_state_t = uint8_t;

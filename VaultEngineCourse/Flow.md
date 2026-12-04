@@ -47,4 +47,4 @@ Problem render state doesn't know how much to allocate for and game can't upload
 Problem when building without editor the game doesn't load a map...
 New plan:
 - [x] Game adds/loads scene preloop
-- [ ] Editor has function to switch to any scene (loaded or not already)
+- [x] Editor has function to switch to any scene (loaded or not already)

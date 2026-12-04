@@ -72,7 +72,6 @@ struct file_
 
 struct scene_data_
 {
-	file_ file;
 	objects_data objects_data;
 	float start_pos[3];
 	float goal_pos[3];
@@ -81,6 +80,12 @@ struct scene_data_
 struct scenes_data_
 {
 	std::vector<scene_data_> data;
+	std::vector<file_> files;
+};
+
+struct scene_handle_
+{
+	uint32_t value;
 };
 
 struct am_state_
@@ -111,5 +116,7 @@ bool load_scene(const char *const in_scene_file, am_state_ &am_state) noexcept;
 bool load_textures(const char *const in_texture_files[],
                    const size_t texture_count,
                    const unsigned char *out_texture_data_arr[]) noexcept;
+
+int32_t get_scene_idx(const am_state_ &state, const char *scene_file) noexcept;
 
 } // namespace am
