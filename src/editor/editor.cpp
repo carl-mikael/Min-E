@@ -3,6 +3,7 @@
 #include "../input/new_input.h"
 #include "../macros.h"
 #include "../minE.h"
+#include "../util/ecs.h"
 #include <glad/glad.h>
 
 #include "bindInputs.h"
@@ -129,6 +130,23 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			core::create_entity(current_scene.entities, &model_handle, 0);
 			core::upload_scene_data(
 				core::get_current_scene(state->scenes_state));
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::RemoveEntity:
+		{
+			auto &scene = core::get_current_scene(state->scenes_state);
+			if (scene.entities.count == 0)
+			{
+				LOG("No entities left to remove");
+				break;
+			}
+
+			size_t last_entity_idx = scene.entities.count - 1;
+			ecs::entity last_entity{(decltype(ecs::entity::id))last_entity_idx};
+			core::hide_entity(scene.entities, &last_entity);
+			--scene.entities.count;
+			core::upload_scene_data(scene);
 		}
 		break;
 

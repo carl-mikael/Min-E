@@ -19,6 +19,7 @@ enum class input_state : uint8_t
 	FirstScene,
 	SecondScene,
 	AddEntity,
+	RemoveEntity,
 	ToggleCursor = 31 // 31 Is the last slot
 };
 
