@@ -105,7 +105,7 @@ void add_scene(MinE::engine_state_ *state, const scene_input_ &scene_input,
 void set_scene(MinE::engine_state_ *state, const char *scene_file) noexcept;
 void set_scene(MinE::engine_state_ *state, const scene_handle_ scene) noexcept;
 
-void reupload_scene_data(scene_ &scene) noexcept;
+void upload_scene_data(scene_ &scene) noexcept;
 
 inline scene_ &get_current_scene(scenes_ &scenes) noexcept
 {

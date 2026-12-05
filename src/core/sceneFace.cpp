@@ -59,26 +59,6 @@ void create_entities(core::entity_state_ &entity_state,
 	}
 }
 
-// struct storages_
-// {
-// 	ecs::storage *transform_storage;
-// 	ecs::storage *mesh_storage;
-// 	ecs::storage *texture_storage;
-// };
-
-// void get_storages(core::entity_state_ &state, storages_ &out_storages)
-// noexcept
-// {
-// 	out_storages.transform_storage =
-// 		reinterpret_cast<ecs::storage *>(state.transform_storage.mem);
-
-// 	out_storages.mesh_storage =
-// 		reinterpret_cast<ecs::storage *>(state.mesh_storage.mem);
-
-// 	out_storages.transform_storage =
-// 		reinterpret_cast<ecs::storage *>(state.texture_storage.mem);
-// }
-
 } // namespace
 
 void core::create_entity(core::entity_state_ &entity_state,
@@ -166,7 +146,8 @@ void core::add_scene(MinE::engine_state_ *state,
 	const uint32_t instance_cap = nr_instance_offsets * sizeof(glm::vec3);
 
 	// Create offsets, only zeros
-	std::vector<glm::vec3> instance_offsets(nr_instance_offsets, glm::vec3{0});
+	// std::vector<glm::vec3> instance_offsets(nr_instance_offsets,
+	// glm::vec3{0});
 
 	// Create and allocate GPU scene, matching the capacities of the entity
 	// storages.
@@ -178,28 +159,7 @@ void core::add_scene(MinE::engine_state_ *state,
 	renderer::scene_ &new_rend_scene = scene.rend_data;
 	renderer::create_scene(rend_scene_inp, new_rend_scene);
 
-	// -- Create rend scene info for upload: Begin
-	renderer::uint_view_ tex_view{
-		reinterpret_cast<tex_t *>(texture_storage.components.buffer),
-		texture_storage.components.capacity};
-
-	renderer::float_view models_matrices_view{
-		.data = (float *)transform_storage->components.buffer,
-		.bytes = transform_storage->components.base};
-
-	renderer::command_view_ commands_view{
-		reinterpret_cast<renderer::draw_command *>(
-			mesh_storage.components.buffer),
-		mesh_storage.components.base};
-
-	renderer::float_view instance_offsets_view{
-		glm::value_ptr(instance_offsets.front()),
-		instance_offsets.size() * sizeof(instance_offsets[0])};
-
-	renderer::scene_data_ rend_scene_data{tex_view, models_matrices_view,
-	                                      commands_view, instance_offsets_view};
-	// -- Upload the data
-	renderer::upload_scene(rend_scene_data, new_rend_scene);
+	core::upload_scene_data(scene);
 
 	// Create and set out handle
 	out_handle = core::scene_handle_{new_scene_idx};
@@ -243,10 +203,8 @@ void core::set_scene(MinE::engine_state_ *state,
 	                               rend_scene.instance_offsets);
 }
 
-void core::reupload_scene_data(scene_ &scene) noexcept
+void core::upload_scene_data(scene_ &scene) noexcept
 {
-	// storages_ storages{};
-	// get_storages(state, storages);
 	// -- Get entity storages
 	ecs::storage *transform_storage =
 		reinterpret_cast<ecs::storage *>(scene.entities.transform_storage.mem);
@@ -273,7 +231,7 @@ void core::reupload_scene_data(scene_ &scene) noexcept
 
 	// TEMP BEGIN: Reupload inst offsets. This should be saved somewhere
 	// instead.
-	LOG("TEMP code to test");
+	LOG("ERROR! TEMP: uploading instance offsets");
 	const size_t nr_instance_offsets =
 		(mesh_storage.bookkeeping.capacity / sizeof(decltype(ecs::entity::id)));
 	const size_t instance_cap = nr_instance_offsets * sizeof(glm::vec3);
