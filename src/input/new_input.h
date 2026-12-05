@@ -29,6 +29,9 @@ enum class key : key_t
 	Two,
 	Enter,
 	Back,
+	H,
+	J,
+	K,
 };
 
 using key_state_t = uint8_t;

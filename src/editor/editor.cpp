@@ -226,7 +226,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::ScrollComp:
+		case (new_input::state_idx)editor::input_state::ScrollMesh:
 		{
 			const int32_t dir = action_data.value;
 			if (dir == 0)
@@ -263,6 +263,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 			// Update curent mesh idx for next walk
 			es.current_mesh_idx = new_idx;
+			// Update the data
+			scene_data.objects_data.ids[entity.id] = new_idx;
 
 			auto &new_mesh = model_handles[new_idx];
 			void *mesh_p;
@@ -271,6 +273,60 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			// Doesn't make copy if you're luucky, because hopefully compiler
 			// optimizes it into prvalue
 			new (mesh_p) core::mesh_comp{core::create_mesh_comp(&new_mesh)};
+
+			core::upload_scene_data(scene);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::ScrollTexture:
+		{
+			const int32_t dir = action_data.value;
+			if (dir == 0)
+			{
+				break;
+			}
+
+			LOG("Comp dir: " << dir);
+			// Yea this shits about to explode any minute, just like everything
+			// else hahah, gl xd
+			auto &entity = m_selected_entity(state->E_editor_state);
+			auto &scene = core::get_current_scene(state->scenes_state);
+			// state->am_state->scenes
+			am::scene_data_ &scene_data = am::get_scene(
+				*state->am_state, am::scene_handle_{scene.am_handle.value});
+
+			GOODERT((entity.id < scene_data.objects_data.texture_map.size()),
+			        "You need to add new objects_data if you want to get it on "
+			        "a new entity bud, texture");
+
+			auto texture_idx = scene_data.objects_data.texture_map[entity.id];
+			// Resetting this to -1 when switching to a new entity
+			const uint32_t old_idx = (es.current_texture_idx == -1)
+			                             ? texture_idx
+			                             : (int32_t)es.current_texture_idx;
+
+			const auto new_tex_idx = (old_idx + dir);
+			if (new_tex_idx < 0 ||
+			    new_tex_idx >= state->am_state->textures_loaded)
+			{
+				LOG("Tried scrolling texture uob");
+				break;
+			}
+
+			LOG("Old idx: " << texture_idx << " New idx: " << new_tex_idx);
+
+			// Update curent mesh idx for next walk
+			es.current_texture_idx = new_tex_idx;
+
+			// Write the new data
+			scene_data.objects_data.texture_map[entity.id] = new_tex_idx;
+
+			void *texture_p;
+			ecs::get_component_chill(m_texture_storage(scene.entities), entity,
+			                         sizeof(core::texture_comp), &texture_p);
+			*((uint32_t *)texture_p) = new_tex_idx;
+			LOG("Entity: " << entity.id
+			               << " New texture idx: " << *((uint32_t *)texture_p));
 
 			core::upload_scene_data(scene);
 		}

@@ -21,7 +21,8 @@ enum class input_state : uint8_t
 	AddEntity,
 	RemoveEntity,
 	ScrollEntity,
-	ScrollComp,
+	ScrollMesh,
+	ScrollTexture,
 	ToggleCursor = 31 // 31 Is the last slot
 };
 

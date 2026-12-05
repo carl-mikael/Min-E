@@ -224,7 +224,8 @@ bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
 	return true;
 }
 
-bool am::load_textures(const char *const in_texture_paths[],
+bool am::load_textures(am::am_state_ &state,
+                       const char *const in_texture_paths[],
                        const size_t texture_count,
                        const unsigned char *out_texture_data_arr[]) noexcept
 {
@@ -242,6 +243,8 @@ bool am::load_textures(const char *const in_texture_paths[],
 
 		out_texture_data_arr[i] = data;
 	}
+
+	state.textures_loaded += texture_count;
 
 	return true;
 }

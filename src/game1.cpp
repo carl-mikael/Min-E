@@ -187,7 +187,8 @@ void preloop(MinE::engine_state_ *state)
 	};
 
 	const unsigned char *textures_data[std::size(textures)];
-	am::load_textures(textures, std::size(textures), textures_data);
+	am::load_textures(*state->am_state, textures, std::size(textures),
+	                  textures_data);
 
 	renderer::upload_textures(state->rend_state.tex_storage, 0, textures_data,
 	                          std::size(textures_data));

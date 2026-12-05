@@ -97,6 +97,7 @@ struct am_state_
 {
 	model_handles_ model_handles;
 	scenes_data_ scenes;
+	uint32_t textures_loaded;
 };
 
 inline constexpr const float *get_data(const vertex &vert) noexcept
@@ -118,7 +119,7 @@ bool load_models(const char *const in_model_files[], const uint32_t file_count,
 // Load scene data from disk
 bool load_scene(const char *const in_scene_file, am_state_ &am_state) noexcept;
 
-bool load_textures(const char *const in_texture_files[],
+bool load_textures(am::am_state_ &state, const char *const in_texture_files[],
                    const size_t texture_count,
                    const unsigned char *out_texture_data_arr[]) noexcept;
 

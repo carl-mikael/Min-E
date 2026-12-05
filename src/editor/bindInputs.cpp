@@ -24,10 +24,6 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	                       (state_idx)input_state::MightyAction,
 	                       action_effect::Toggle, key_state::Up};
 
-	meta_key change{editor, (key_state_t)key_state::Pressed,
-	                (state_idx)input_state::Change, action_effect::Toggle,
-	                key_state::Up};
-
 	meta_key toggle_cursor{editor, (key_state_t)key_state::Pressed,
 	                       (state_idx)input_state::ToggleCursor,
 	                       action_effect::Toggle, key_state::Up};
@@ -61,14 +57,22 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	                     action_effect::Negative, key_state::Up};
 	// Scroll entity end
 
-	// Scroll comp begin
-	meta_key next_comp{editor, (key_state_t)key_state::PressedAndReleased,
-	                   (state_idx)input_state::ScrollComp,
+	// Scroll mesh begin
+	meta_key next_mesh{editor, (key_state_t)key_state::PressedAndReleased,
+	                   (state_idx)input_state::ScrollMesh,
 	                   action_effect::Positive, key_state::Up};
-	meta_key prev_comp{editor, (key_state_t)key_state::PressedAndReleased,
-	                   (state_idx)input_state::ScrollComp,
+	meta_key prev_mesh{editor, (key_state_t)key_state::PressedAndReleased,
+	                   (state_idx)input_state::ScrollMesh,
 	                   action_effect::Negative, key_state::Up};
-	// Scroll comp end
+	// Scroll mesh end
+	// Scroll texture begin
+	meta_key next_texture{editor, (key_state_t)key_state::PressedAndReleased,
+	                      (state_idx)input_state::ScrollTexture,
+	                      action_effect::Positive, key_state::Up};
+	meta_key prev_texture{editor, (key_state_t)key_state::PressedAndReleased,
+	                      (state_idx)input_state::ScrollTexture,
+	                      action_effect::Negative, key_state::Up};
+	// Scroll texture end
 	// --- Admin end
 
 	// --- Admin
@@ -76,16 +80,17 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	bind(key::Space, toggle_split_screen);
 	bind(key::F, toggle_line_mode);
 	bind(key::M, mighty_action);
-	bind(key::L, change);
 	bind(key::T, toggle_cursor);
 	bind(key::Tab, toggle_scene);
 	bind(key::One, set_first_scene);
 	bind(key::Two, set_second_scene);
 	bind(key::Enter, add_entity);
 	bind(key::Back, remove_entity);
-	bind(key::Up, prev_entity);
-	bind(key::Down, next_entity);
-	bind(key::Left, prev_comp);
-	bind(key::Right, next_comp);
+	bind(key::K, prev_entity);
+	bind(key::J, next_entity);
+	bind(key::H, prev_mesh);
+	bind(key::L, next_mesh);
+	bind(key::Left, prev_texture);
+	bind(key::Right, next_texture);
 	// --- Admin end
 }
