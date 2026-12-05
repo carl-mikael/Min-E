@@ -30,6 +30,9 @@ bool allocate_component_chill(storage &in_storage, const entity &in_entity,
                               const size_t component_size,
                               void **out_mem) noexcept;
 
+// Allocates at least 64kb per areana. But, the arena's capacity is set to
+// whatever you supply. So it can be used as a source of truth for allocating
+// space on the GPU.
 bool create_storage(const size_t entity_capacity, const size_t component_size,
                     storage &out_storage) noexcept;
 

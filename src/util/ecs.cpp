@@ -70,8 +70,14 @@ bool ecs::create_storage(const size_t entity_capacity,
 		(mem::MIN_ARENA_CAPACITY > bookkeeping_bytes) ? mem::MIN_ARENA_CAPACITY
 													  : bookkeeping_bytes;
 
-	return mem::create_arena(component_arena_bytes, out_storage.components) &&
-	       mem::create_arena(bookkeeping_arena_bytes, out_storage.bookkeeping);
+	CHECK(mem::create_arena(component_arena_bytes, out_storage.components),
+	      "Failed to create components arena");
+	out_storage.components.capacity = component_bytes;
+	CHECK(mem::create_arena(bookkeeping_arena_bytes, out_storage.bookkeeping),
+	      "Failed to create bookkeeping arena");
+	out_storage.bookkeeping.capacity = bookkeeping_bytes;
+
+	return true;
 }
 
 bool ecs::destroy_storage(storage &in_storage) noexcept
