@@ -1,5 +1,11 @@
 #pragma once
 
+struct opaque_entity
+{
+	// ecs::entity
+	alignas(4) unsigned char mem[4];
+};
+
 namespace new_input
 {
 struct action_owner;
@@ -17,6 +23,7 @@ struct editor_state_
 {
 	bool is_playing;
 	bool is_line_mode;
+	opaque_entity selected;
 	// Record game mouse pos so the game doesn't get a delta when switching back
 	// into it from editor mode
 	struct mouse_pos_

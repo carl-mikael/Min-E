@@ -65,7 +65,7 @@ enum class input_state : uint8_t
 	MightyAction,
 	Change,
 	ToggleCursor,
-	UOB = 20, // Editor uses 20+. This isn't very good ik.
+	UOB = 15, // Editor uses 15+. This isn't very good ik.
 };
 
 void bind_inputs(new_input::action_owner player1) noexcept
@@ -91,7 +91,6 @@ void bind_inputs(new_input::action_owner player1) noexcept
 		// --- Player1 end
 
 		// --- Player1
-		bind(key::Up, forward);
 		bind(key::W, forward);
 		bind(key::S, backward);
 		bind(key::D, right);

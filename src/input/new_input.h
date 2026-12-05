@@ -16,6 +16,7 @@ enum class key : key_t
 	D,
 	ESC,
 	Up,
+	Down,
 	Space,
 	F,
 	M,

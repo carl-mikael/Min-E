@@ -12,6 +12,10 @@
 #define es /*Get a ref to E_editor_state */                                    \
 	(*static_cast<editor::editor_state_ *>(state->E_editor_state))
 
+#define m_selected_entity(editor_state)                                        \
+	(*reinterpret_cast<ecs::entity *>(                                         \
+		(*static_cast<editor::editor_state_ *>(editor_state)).selected.mem))
+
 void editor::init(MinE::engine_state_ *state) noexcept
 {
 	LOG("Begin init");
@@ -142,11 +146,49 @@ void editor::update(MinE::engine_state_ *state) noexcept
 				break;
 			}
 
-			size_t last_entity_idx = scene.entities.count - 1;
-			ecs::entity last_entity{(decltype(ecs::entity::id))last_entity_idx};
-			core::hide_entity(scene.entities, &last_entity);
-			--scene.entities.count;
+			core::hide_entity(scene.entities,
+			                  &m_selected_entity(state->E_editor_state));
+
+			// -- Begin: This doesn't work because they just
+			// become hidden and don't move in mem
+			// --scene.entities.count;
+			// If we removed the last element and we still have at least one
+			// entity left, select the new last entity
+			// if (m_selected_entity(state->E_editor_state).id ==
+			//         scene.entities.count &&
+			//     scene.entities.count != 0)
+			// {
+			// 	LOG("Selected entity was last, make new selected the new last "
+			// 	    "entity, so selected entity isn't uob");
+			// 	--m_selected_entity(state->E_editor_state).id;
+			// }
+			// -- End
+
 			core::upload_scene_data(scene);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::ScrollEntity:
+		{
+			const int32_t dir = action_data.value;
+			if (dir == 0)
+			{
+				break;
+			}
+
+			LOG("Dir: " << dir);
+			auto &entity = m_selected_entity(state->E_editor_state);
+			const int32_t new_id = (entity.id + dir);
+			if (new_id < 0 ||
+			    new_id >= (int32_t)core::get_current_scene(state->scenes_state)
+			                  .entities.count)
+			{
+				LOG("Tried scrolling uob");
+				break;
+			}
+
+			entity.id = new_id;
+			LOG("New selected entity: " << entity.id);
 		}
 		break;
 
