@@ -128,7 +128,7 @@ void bind_inputs(new_input::action_owner player1) noexcept
 void create_shader(renderer::shader_program &out_shader) noexcept
 {
 	std::string glsl_semantics{};
-	util::read_file(GLSL_SEMANTICS_STR, glsl_semantics);
+	util::read_file("src/" GLSL_SEMANTICS_STR, glsl_semantics);
 
 	const char *vertex_shader_path{"shader/basic.vert"};
 	const char *fragment_shader_path{"shader/basic.frag"};

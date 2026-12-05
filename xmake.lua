@@ -106,13 +106,14 @@ target("Game")
         remove_files("src/editor/**.cpp")
     end
 
-
     if is_mode("debug") then
         add_defines("DEBUG")
 	end
 
+	set_rundir("$(projectdir)")
+
     after_build( function (target)
-        os.cp("$(projectdir)/src/shader", target:targetdir())
+        os.cp("$(projectdir)/shader", target:targetdir())
         os.cp("$(projectdir)/asset/", target:targetdir())
         os.cp("$(projectdir)/src/" .. GLSL_SEMANTICS, target:targetdir())
     end)

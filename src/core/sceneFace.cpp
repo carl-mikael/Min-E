@@ -320,6 +320,7 @@ bool core::write_scene(const char *const in_scene_file,
 	auto &am_scene = am::get_scene(*state->am_state,
 	                               am::scene_handle_{scene.am_handle.value});
 
+	file << "sid 0\n";
 	file << "sp ";
 	write_help(file, am_scene.start_pos);
 	file << "\n";
