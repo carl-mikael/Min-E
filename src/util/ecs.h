@@ -66,4 +66,11 @@ template <typename T> inline mem::it<T> comp_end(storage &in_storage) noexcept
 	return mem::end<T>(in_storage.components);
 }
 
+inline bool entity_in_range(storage &in_storage, const entity e) noexcept
+{
+	return e.id >= 0 &&
+	       e.id < mem::get_index_of_end(in_storage.bookkeeping,
+	                                    sizeof(decltype(entity::id)));
+}
+
 } // namespace ecs
