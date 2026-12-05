@@ -51,11 +51,9 @@ void create_entities(core::entity_state_ &entity_state,
 	for (int i{0}; i < entity_count; ++i)
 	{
 		const uint32_t model_handle_idx = scene_data.objects_data.ids[i];
-		// scene_data.objects_data.
-		LOG("@TODO: Replace temp texture idx 0 with something stored in scene "
-		    "file");
 		core::create_entity(entity_state,
-		                    &model_handles.handles[model_handle_idx], tex_t{0});
+		                    &model_handles.handles[model_handle_idx],
+		                    tex_t{scene_data.objects_data.texture_map[i]});
 	}
 }
 
@@ -75,11 +73,6 @@ core::create_mesh_comp(const am::model_handle *model_handle) noexcept
 	                                        model_handle->first_index,
 	                                        model_handle->base_vertex, 0};
 	return mesh;
-
-	// return *reinterpret_cast<core::mesh_comp *>(
-	// 	new (core::mesh_comp{}.value) renderer::draw_command{
-	// 		model_handle->index_count, 1, model_handle->first_index,
-	// 		model_handle->base_vertex, 0});
 }
 
 void core::create_entity(core::entity_state_ &entity_state,

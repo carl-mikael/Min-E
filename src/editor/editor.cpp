@@ -128,6 +128,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			}
 
 			core::set_scene(state, core::scene_handle_{new_scene_idx});
+			select_entity(state, 0);
 		}
 		break;
 
@@ -136,6 +137,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			LOG("Using hardcoded file path for first scene");
 			constexpr char second_scene_file[] = "asset/scene/start_up.sid";
 			core::set_scene(state, second_scene_file);
+			select_entity(state, 0);
 		}
 		break;
 
@@ -144,6 +146,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			LOG("Using hardcoded file path for second scene");
 			constexpr char second_scene_file[] = "asset/scene/scene2.sid";
 			core::set_scene(state, second_scene_file);
+			select_entity(state, 0);
 		}
 		break;
 

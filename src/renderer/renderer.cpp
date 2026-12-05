@@ -300,11 +300,11 @@ void renderer::create_texture3D(const int width, const int height,
 	                   out_tex3d.height, layers);
 }
 
-bool renderer::upload_texture(const texture3D_ tex3d, const uint32_t index,
+bool renderer::upload_texture(texture3D_ &tex3d, const uint32_t index,
                               const unsigned char *tex_data) noexcept
 {
 	// Layer is like index to a 2D texture in the 3D texture storage.
-	const bool index_in_range = index >= 0 && index < MAX_TEXTURE_LAYERS;
+	const bool index_in_range = index >= 0 && index < tex3d.capacity;
 	GOODERT((index_in_range),
 	        "The layer is out of range of the storage, layer: " << index);
 	if (!index_in_range)
@@ -318,10 +318,12 @@ bool renderer::upload_texture(const texture3D_ tex3d, const uint32_t index,
 	glTextureSubImage3D(tex3d.handle, 0, 0, 0, index, tex3d.width, tex3d.height,
 	                    depth, GL_RGB, GL_UNSIGNED_BYTE, tex_data);
 
+	tex3d.size = MinEMath::max(index, tex3d.size);
+
 	return true;
 }
 
-bool renderer::upload_textures(const texture3D_ tex3d, const uint32_t offset,
+bool renderer::upload_textures(texture3D_ &tex3d, const uint32_t offset,
                                const unsigned char **tex_data_arr,
                                const uint32_t count) noexcept
 {
@@ -329,6 +331,7 @@ bool renderer::upload_textures(const texture3D_ tex3d, const uint32_t offset,
 	{
 		const uint32_t idx = i + offset;
 		const bool success = upload_texture(tex3d, idx, tex_data_arr[i]);
+		GOODERT((success), "Failed uploading texture");
 		if (!success)
 		{
 			return false;
@@ -560,6 +563,8 @@ void renderer::create_state(state_ &out_state) noexcept
 	renderer::create_texture3D(tex_size, tex_size,
 	                           renderer::e_texture_format::RGBA8,
 	                           tex_storage_size, out_state.tex_storage);
+
+	renderer::bind_texture3D(out_state.tex_storage);
 	// -- TEMP END
 
 	//-- TEMP BEGIN: creating/adding instance offsets attrib

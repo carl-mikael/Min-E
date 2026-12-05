@@ -44,6 +44,7 @@ struct texture3D_
 	int width;
 	int height;
 	e_texture_format format;
+	// Nr of layers
 	uint32_t capacity;
 	uint32_t size;
 };
@@ -188,10 +189,10 @@ void create_texture3D(const int width, const int height,
                       const e_texture_format format, const uint32_t layers,
                       texture3D_ &out_tex3d) noexcept;
 
-bool upload_texture(const texture3D_ tex3d, const uint32_t index,
+bool upload_texture(texture3D_ &tex3d, const uint32_t index,
                     const unsigned char *tex_data) noexcept;
 
-bool upload_textures(const texture3D_ tex3d, const uint32_t offset,
+bool upload_textures(texture3D_ &tex3d, const uint32_t offset,
                      const unsigned char **tex_data_arr,
                      const uint32_t count) noexcept;
 

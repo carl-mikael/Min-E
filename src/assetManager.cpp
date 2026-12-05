@@ -172,9 +172,12 @@ bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
 		{
 			// Multiples objects with the same id is allowd: same mesh data but
 			// seperate instance groups
-			uint32_t id{};
-			util::set_values(delim_idx, line, &id, " ", 1);
-			new_scene.objects_data.ids.push_back(id);
+			uint32_t mesh_idx{};
+			util::set_values(delim_idx, line, &mesh_idx, " ", 1);
+			new_scene.objects_data.ids.push_back(mesh_idx);
+			uint32_t texture_idx{};
+			util::set_values(delim_idx, line, &texture_idx, " ", 1);
+			new_scene.objects_data.texture_map.push_back(texture_idx);
 			std::vector<float> &vertices = new_scene.objects_data.positions;
 			uint32_t instance_count{0};
 

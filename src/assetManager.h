@@ -64,6 +64,8 @@ struct objects_data
 	// First position for each obj is transform translation, the other are
 	// instance offsets
 	std::vector<float> positions;
+	// Only one texture per model right now
+	std::vector<uint32_t> texture_map;
 };
 
 struct file_
