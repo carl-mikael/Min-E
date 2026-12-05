@@ -5,9 +5,12 @@
 #include "../renderer/renderer.h"
 #include "../util/ecs.h"
 #include "glm/ext/matrix_float4x4.hpp"
+#include "glm/ext/vector_float3.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include <cstdint>
 #include <vector>
+
+using tex_t = uint32_t;
 
 namespace
 {
@@ -52,7 +55,7 @@ void create_entities(core::entity_state_ &entity_state,
 		LOG("@TODO: Replace temp texture idx 0 with something stored in scene "
 		    "file");
 		core::create_entity(entity_state,
-		                    &model_handles.handles[model_handle_idx], 0);
+		                    &model_handles.handles[model_handle_idx], tex_t{0});
 	}
 }
 
@@ -60,7 +63,7 @@ void create_entities(core::entity_state_ &entity_state,
 
 void core::create_entity(core::entity_state_ &entity_state,
                          const am::model_handle *model_handle,
-                         const uint32_t texture_idx) noexcept
+                         const tex_t texture_idx) noexcept
 {
 	LOG("Add entity");
 	GOODERT((entity_state.count < entity_state.capacity),
@@ -112,7 +115,7 @@ void core::add_scene(MinE::engine_state_ *state,
 	core::scene_ &scene = state->scenes_state.scenes.data[new_scene_idx];
 
 	// Create entity state
-	create_entity_state(scene.entities, scene_input.entity_capactity);
+	create_entity_state(scene.entities, scene_input.max_entities);
 
 	// Create entities
 	create_entities(scene.entities, scene_data, model_handles);
@@ -136,42 +139,47 @@ void core::add_scene(MinE::engine_state_ *state,
 	ecs::storage &texture_storage =
 		*reinterpret_cast<ecs::storage *>(scene.entities.texture_storage.mem);
 
-	//  -- Upload and create the data for renderer::scene_
-	renderer::scene_ &scene_rend_data = scene.rend_data;
-	uint32_t *tex_s_cap = &state->rend_state.tex_storage.capacity;
-	GOODERT((tex_s_cap != nullptr && *tex_s_cap > 0 && *tex_s_cap < 100),
-	        "I don't think you have created the render state's texture "
-	        "storage. If you have and this is because 100 is less then you "
-	        "want, remove this check."); // Just checked less then 100 in case
-	                                     // it was using uninit mem.
+	// All meshes that are rendered need an offset, even if it does't have
+	// instances, or is base instance. Because, vert shader pulls it.
+	const uint32_t nr_instance_offsets =
+		(scene_input.max_entities + scene_input.max_instances);
+	const uint32_t instance_cap = nr_instance_offsets * sizeof(glm::vec3);
 
-	renderer::create_texture_map(state->rend_state.tex_storage.capacity,
-	                             scene_rend_data.tex_map);
+	// Create offsets, only zeros
+	std::vector<glm::vec3> instance_offsets(nr_instance_offsets, glm::vec3{0});
 
-	renderer::upload_texture_map_data(
-		scene_rend_data.tex_map, 0, texture_storage.components.base,
-		(uint32_t *)texture_storage.components.buffer);
+	renderer::scene_input_ rend_scene_inp{
+		static_cast<uint32_t>(transform_storage->components.capacity),
+		static_cast<uint32_t>(mesh_storage.components.capacity),
+		static_cast<uint32_t>(texture_storage.components.capacity),
+		instance_cap};
+
+	renderer::scene_ &new_rend_scene = scene.rend_data;
+	renderer::create_scene(rend_scene_inp, new_rend_scene);
+
+	// -- Create rend scene info for upload: Begin
+	renderer::uint_view_ tex_view{
+		reinterpret_cast<tex_t *>(texture_storage.components.buffer),
+		texture_storage.components.capacity};
 
 	renderer::float_view models_matrices_view{
 		.data = (float *)transform_storage->components.buffer,
 		.bytes = transform_storage->components.base};
 
-	renderer::upload_model_matrices(models_matrices_view,
-	                                scene_rend_data.model_matrices);
+	renderer::command_view_ commands_view{
+		reinterpret_cast<renderer::draw_command *>(
+			mesh_storage.components.buffer),
+		mesh_storage.components.base};
 
-	renderer::command_view cv{.data =
-	                              reinterpret_cast<renderer::draw_command *>(
-									  mesh_storage.components.buffer),
-	                          .bytes = mesh_storage.components.base};
+	renderer::float_view instance_offsets_view{
+		glm::value_ptr(instance_offsets.front()),
+		instance_offsets.size() * sizeof(instance_offsets[0])};
 
-	renderer::upload_draw_commands(cv, scene_rend_data.commands);
+	renderer::scene_data_ rend_scene_data{tex_view, models_matrices_view,
+	                                      commands_view, instance_offsets_view};
 
-	std::vector<glm::vec3> instance_offsets{glm::vec3{0}, glm::vec3{0}};
-	CHECK(renderer::upload_instance_offsets(
-			  {.data = glm::value_ptr(instance_offsets.front()),
-	           .bytes = instance_offsets.size() * sizeof(instance_offsets[0])},
-			  scene_rend_data.instance_offsets),
-	      "Failed uploading instance offsets");
+	// -- Upload the data
+	renderer::upload_scene(rend_scene_data, new_rend_scene);
 
 	// Create and set out handle
 	out_handle = core::scene_handle_{new_scene_idx};
@@ -186,7 +194,7 @@ void core::set_scene(MinE::engine_state_ *state,
 	core::scene_handle_ scene{};
 	if (scene_not_loaded)
 	{
-		core::scene_input_ scene_input{scene_file, 100};
+		core::scene_input_ scene_input{scene_file, 100, 100};
 		core::add_scene(state, scene_input, scene);
 	}
 	else

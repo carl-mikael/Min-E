@@ -173,9 +173,8 @@ void preloop(MinE::engine_state_ *state)
 	renderer::float_view vertices{
 		.data = (decltype(renderer::float_view::data))mesh_data.vertices.data(),
 		.bytes = mesh_data.bytes.vertices_size};
-	renderer::indices_view indices{
-		.data =
-			(decltype(renderer::indices_view::data))mesh_data.indices.data(),
+	renderer::uint_view_ indices{
+		.data = (decltype(renderer::uint_view_::data))mesh_data.indices.data(),
 		.bytes = mesh_data.bytes.indices_size};
 
 	constexpr const uint32_t offsets = 0;
@@ -194,7 +193,7 @@ void preloop(MinE::engine_state_ *state)
 	renderer::upload_textures(state->rend_state.tex_storage, 0, textures_data,
 	                          std::size(textures_data));
 
-	core::scene_input_ scene_input{"asset/scene/start_up.sid", 100};
+	core::scene_input_ scene_input{"asset/scene/start_up.sid", 100, 100};
 	core::scene_handle_ scene{};
 	core::add_scene(state, scene_input, scene);
 	// Set scene to first scene

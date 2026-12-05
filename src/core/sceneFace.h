@@ -38,7 +38,8 @@ struct texture_comp
 struct scene_input_
 {
 	const char *const scene_path;
-	const uint32_t entity_capactity;
+	const uint32_t max_entities;
+	const uint32_t max_instances;
 };
 
 // If this is annoying you could store pointer in engine_state_ and create it in
