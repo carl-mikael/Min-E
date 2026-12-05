@@ -1,6 +1,7 @@
 #include "ecs.h"
 #include "../macros.h"
 #include "arena.h"
+#include "math.h"
 #include <basetsd.h>
 #include <cstring>
 
@@ -52,6 +53,13 @@ bool ecs::allocate_component_chill(storage &in_storage, const entity &in_entity,
 		in_storage.bookkeeping.buffer + (sizeof(in_entity.id) * in_entity.id);
 
 	std::memcpy(redirect_slot, &component_idx, sizeof(component_idx));
+
+	// Set bookkeeping base to whatever the largest entity idx is. Right now the
+	// entity id is a counter, so I'll use it to know how many entities the
+	// storage contains. Nvm. Don't actually use this.
+	in_storage.bookkeeping.base =
+		MinEMath::max((uint32_t)in_storage.bookkeeping.base,
+	                  *reinterpret_cast<entity_id_t *>(redirect_slot));
 
 	return true;
 }
