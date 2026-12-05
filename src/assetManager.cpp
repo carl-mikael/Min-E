@@ -1,4 +1,5 @@
 #include "assetManager.h"
+#include "core/sceneFace.h"
 #include "macros.h"
 #include "util/util.h"
 #include <algorithm>
@@ -220,6 +221,7 @@ bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
 		}
 	}
 
+	file_stream.close();
 	am_state.scenes.data.push_back(new_scene);
 	return true;
 }

@@ -1,3 +1,6 @@
+- prvalue is value that doesn't have memory yet, so you can't access members of it or get its address. It's like an instruction on how to create an object. If a function return T{values} it returns a prvalue. It stands for pure rvalue. I think RVO stands for return value optimization.
+- There's also NRVO named return value optimization and I'm not sure about the details but if you're lucky (lol) the named value is part of the callers scope. I want to learn more about this.
+
 - Doing static_cast to remove warning might be a mistake. I lose information where stuff might break;
 
 - I struggle hard thinking about editor and how everything should come together.

@@ -73,6 +73,14 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	                      (state_idx)input_state::ScrollTexture,
 	                      action_effect::Negative, key_state::Up};
 	// Scroll texture end
+	//
+	meta_key write_scene{editor, (key_state_t)key_state::Pressed,
+	                     (state_idx)input_state::WriteScene,
+	                     action_effect::Toggle, key_state::Up};
+
+	meta_key load_written_scene{editor, (key_state_t)key_state::Pressed,
+	                            (state_idx)input_state::LoadWrittenScene,
+	                            action_effect::Toggle, key_state::Up};
 	// --- Admin end
 
 	// --- Admin
@@ -92,5 +100,7 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	bind(key::L, next_mesh);
 	bind(key::Left, prev_texture);
 	bind(key::Right, next_texture);
+	bind(key::V, write_scene);
+	bind(key::Tilde, load_written_scene);
 	// --- Admin end
 }

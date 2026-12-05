@@ -126,6 +126,9 @@ void set_scene(MinE::engine_state_ *state, const scene_handle_ scene) noexcept;
 
 void upload_scene_data(scene_ &scene) noexcept;
 
+bool write_scene(const char *const in_scene_file,
+                 MinE::engine_state_ *state) noexcept;
+
 [[nodiscard]]
 inline scene_ &get_current_scene(scenes_ &scenes) noexcept
 {

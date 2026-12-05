@@ -4,10 +4,12 @@
 #include "../minE.h"
 #include "../renderer/renderer.h"
 #include "../util/ecs.h"
+
 #include "glm/ext/matrix_float4x4.hpp"
 #include "glm/ext/vector_float3.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include <cstdint>
+#include <fstream>
 #include <vector>
 
 using tex_t = uint32_t;
@@ -288,4 +290,54 @@ void core::upload_scene_data(scene_ &scene) noexcept
 
 	// -- Upload the data
 	renderer::upload_scene(rend_scene_data, scene.rend_data);
+}
+
+void write_help(std::ofstream &file, float numbers[3]) noexcept
+{
+	file << numbers[0] << "/";
+	file << numbers[1] << "/";
+	file << numbers[2];
+}
+
+bool core::write_scene(const char *const in_scene_file,
+                       MinE::engine_state_ *state) noexcept
+{
+	std::ofstream file(in_scene_file, std::ios::out);
+	const bool could_open = file.is_open();
+	GOODERT((could_open), "Failed to open file");
+	if (!could_open)
+	{
+		return false;
+	}
+
+	// What to write?
+	// sid 0
+	// sp x/y/z
+	// gp x/y/z
+	// 0 (mesh_idx) (texture_idx) x/y/z
+
+	auto &scene = core::get_current_scene(state->scenes_state);
+	auto &am_scene = am::get_scene(*state->am_state,
+	                               am::scene_handle_{scene.am_handle.value});
+
+	file << "sp ";
+	write_help(file, am_scene.start_pos);
+	file << "\n";
+	file << "gp ";
+	write_help(file, am_scene.goal_pos);
+	file << "\n";
+
+	for (size_t i{0}; i < am_scene.objects_data.ids.size(); ++i)
+	{
+		file << "o " << am_scene.objects_data.ids[i] << " "
+			 << am_scene.objects_data.texture_map[i] << " ";
+		write_help(file, reinterpret_cast<float *>(
+							 &am_scene.objects_data.positions[i * 3]));
+		file << "\n";
+	}
+
+	file.close();
+	LOG("YYYYAAAAAAAAAAH");
+
+	return true;
 }

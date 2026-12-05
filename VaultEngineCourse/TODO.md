@@ -34,6 +34,7 @@ kanban-plugin: board
 	- [ ] Save the scene to disk
 	- [ ] Reloading the scene from disk
 - [ ] The editor should be at least slightly more efficient than editing the scene file itself
+- [ ] Should prob handle removing comps/marking them dirty, in ECS... And if you mark them as dirty you should prob be able to reuse them... aaand you should handle walking entities, so the editor doesn't select dirty ones
 - [ ] Project structure
 	- [x] Engine
 	- [ ] Folders

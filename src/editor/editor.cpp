@@ -19,6 +19,8 @@
 namespace
 {
 
+constexpr const char written_scene_path[] = "asset/scene/written.sid";
+
 bool select_entity(MinE::engine_state_ *state, const int32_t new_id) noexcept
 {
 	if (new_id < 0 ||
@@ -167,6 +169,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			am_scene.objects_data.positions.push_back(0);
 			am_scene.objects_data.positions.push_back(0);
 			am_scene.objects_data.positions.push_back(0);
+
+			am_scene.objects_data.texture_map.push_back(0);
 
 			// Get handle
 			const am::model_handle &model_handle =
@@ -329,6 +333,19 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			               << " New texture idx: " << *((uint32_t *)texture_p));
 
 			core::upload_scene_data(scene);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::WriteScene:
+		{
+			core::write_scene(written_scene_path, state);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::LoadWrittenScene:
+		{
+			core::set_scene(state, written_scene_path);
+			select_entity(state, 0);
 		}
 		break;
 
