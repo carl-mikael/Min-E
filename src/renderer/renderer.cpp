@@ -237,8 +237,6 @@ void renderer::upload_texture_map_data(texture_map_ &tex_map,
 {
 	GOODERT((offset + bytes <= tex_map.capacity),
 	        "Trying to write over capacity");
-	// GOODERT((offset >= tex_map.size),
-	//         "Overwriting old data, remove this if intentional");
 	GOODERT((bytes > 0), "Uploading 0 bytes, don't do this");
 
 	glNamedBufferSubData(tex_map.handle, offset, bytes, data);
@@ -345,57 +343,6 @@ void renderer::bind_texture3D(const texture3D_ tex3d) noexcept
 	glBindTextureUnit(TEX3D, tex3d.handle);
 }
 
-// bool renderer::upload_objects(const float_view &vertices,
-//                               const indices_view &indices, slot_ &used_slots,
-//                               handle_ &out_handle) noexcept
-// {
-// 	GLuint vao;
-// 	glCreateVertexArrays(1, &vao);
-
-// 	constexpr int nr_handles = 2;
-// 	GLuint buffer_handles[nr_handles];
-// 	GLuint &vbo = buffer_handles[0];
-// 	GLuint &ebo = buffer_handles[1];
-// 	glCreateBuffers(nr_handles, buffer_handles);
-
-// 	slot_ slot;
-// 	if (!set_unused_slot(used_slots, slot))
-// 	{
-// 		LOG("No free slot, returning false");
-// 		return false;
-// 	}
-
-// 	// vertices
-// 	glNamedBufferStorage(vbo, vertices.bytes, vertices.data,
-// 	                     GL_DYNAMIC_STORAGE_BIT);
-
-// 	constexpr GLintptr position_offset = 0;
-// 	constexpr GLsizei stride = 8 * sizeof(float);
-// 	glVertexArrayVertexBuffer(vao, slot.used, vbo, position_offset, stride);
-
-// 	glEnableVertexArrayAttrib(vao, ATTR_POS);
-// 	glVertexArrayAttribFormat(vao, ATTR_POS, 3, GL_FLOAT, GL_FALSE, 0);
-// 	glVertexArrayAttribBinding(vao, ATTR_POS, slot.used);
-
-// 	glEnableVertexArrayAttrib(vao, ATTR_NORMAL);
-// 	glVertexArrayAttribFormat(vao, ATTR_NORMAL, 3, GL_FLOAT, GL_FALSE,
-// 	                          3 * sizeof(float));
-// 	glVertexArrayAttribBinding(vao, ATTR_NORMAL, slot.used);
-
-// 	glEnableVertexArrayAttrib(vao, ATTR_UV);
-// 	glVertexArrayAttribFormat(vao, ATTR_UV, 2, GL_FLOAT, GL_FALSE,
-// 	                          6 * sizeof(float));
-// 	glVertexArrayAttribBinding(vao, ATTR_UV, slot.used);
-
-// 	// indices
-// 	glNamedBufferStorage(ebo, indices.bytes, indices.data, 0);
-// 	glVertexArrayElementBuffer(vao, ebo);
-
-// 	out_handle.id = vao;
-// 	out_handle.used = slot;
-// 	return true;
-// }
-
 void renderer::create_draw_commands(const uint32_t capacity,
                                     commands_ &out_commands) noexcept
 {
@@ -413,29 +360,12 @@ void renderer::upload_draw_commands(const uint32_t offset,
 {
 	GOODERT((offset + commands.bytes <= out_commands.capacity),
 	        "Trying to upload past cap");
-	// GOODERT((offset >= out_commands.size),
-	//         "Overwriting old data. If this is intentionel remove this");
 
 	glNamedBufferSubData(out_commands.handle, offset, commands.bytes,
 	                     commands.data);
 
 	out_commands.size =
 		MinEMath::max((offset + commands.bytes), out_commands.size);
-}
-
-bool renderer::update_draw_commands(
-	const command_view_ &commands, const size_t bytes_offset,
-	const renderer::commands_ &commands_handle) noexcept
-{
-	if (commands.bytes > commands_handle.capacity)
-	{
-		LOG("Can't fit that");
-		return false;
-	}
-
-	glNamedBufferSubData(commands_handle.handle, bytes_offset, commands.bytes,
-	                     commands.data);
-	return true;
 }
 
 void renderer::use_draw_commands(const commands_ &handle) noexcept
@@ -464,34 +394,29 @@ void renderer::upload_model_matrices(const uint32_t offset,
 {
 	GOODERT((models.bytes > 0), "Tried to upload 0 bytes, this is meaningless");
 	GOODERT(((offset + models.bytes) <= handle.capacity), "Over capacity");
-	// GOODERT((offset >= handle.size),
-	//         "Overwriting old data, remove this if it was intended");
 
 	glNamedBufferSubData(handle.handle, offset, models.bytes, models.data);
 
 	handle.size = MinEMath::max((offset + models.bytes), handle.size);
 }
 
-bool renderer::update_matrices(const model_matrices_ &models_handle,
-                               const size_t byte_offset,
-                               const float_view &new_data) noexcept
-{
-	const size_t end = byte_offset + new_data.bytes;
-	if (end > models_handle.capacity)
-	{
-		LOG("This would write over capactity");
-		return false;
-	}
-
-	glNamedBufferSubData(models_handle.handle, byte_offset, new_data.bytes,
-	                     new_data.data);
-
-	return true;
-}
-
 void renderer::use_matrices(const model_matrices_ &models_handle) noexcept
 {
 	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_MODELS, models_handle.handle);
+}
+
+void renderer::upload_instance_offsets(const uint32_t offset,
+                                       const float_view &offsets,
+                                       instance_offsets_ &out_handle) noexcept
+{
+	GOODERT((offset + offsets.bytes <= out_handle.capacity),
+	        "Trying to upload past cap");
+	GOODERT((offsets.bytes > 0), "Tried uploading 0 bytes");
+
+	glNamedBufferSubData(out_handle.handle, offset, offsets.bytes,
+	                     offsets.data);
+
+	out_handle.size = MinEMath::max((offset + offsets.bytes), out_handle.size);
 }
 
 bool renderer::add_instance_offset_attr(
@@ -523,24 +448,6 @@ bool renderer::create_instance_offsets(const uint32_t capacity,
 
 	out_handle.size = 0;
 	out_handle.capacity = capacity;
-
-	return true;
-}
-
-bool renderer::upload_instance_offsets(const uint32_t offset,
-                                       const float_view &offsets,
-                                       instance_offsets_ &out_handle) noexcept
-{
-	GOODERT((offset + offsets.bytes <= out_handle.capacity),
-	        "Trying to upload past cap");
-	GOODERT((offsets.bytes > 0), "Tried uploading 0 bytes");
-	// GOODERT((offset >= out_handle.size),
-	//         "Overwriting old data, remove this if it's intentionell");
-
-	glNamedBufferSubData(out_handle.handle, offset, offsets.bytes,
-	                     offsets.data);
-
-	out_handle.size += offsets.bytes;
 
 	return true;
 }

@@ -176,10 +176,6 @@ void create_texture_map(const uint32_t layers,
 
 void use_texture_map(const texture_map_ &in_tex_map) noexcept;
 
-// void upload_texture_map_data(const texture_map_ tex_map_ubo,
-//                              const size_t offset, const size_t bytes,
-//                              const uint32_t *data) noexcept;
-
 void upload_texture_map_data(texture_map_ &tex_map, const size_t offset,
                              const size_t bytes, const uint32_t *data) noexcept;
 
@@ -201,18 +197,8 @@ bool upload_textures(const texture3D_ tex3d, const uint32_t offset,
 
 void bind_texture3D(const texture3D_ tex3d) noexcept;
 
-// bool upload_objects(const float_view &vertices, const uint_view &indices,
-//                     slot_ &slots, handle_ &out_handle) noexcept;
-
-// void upload_draw_commands(const command_view_ &commands,
-//                           commands_ &out_commands) noexcept;
-
 void upload_draw_commands(const uint32_t offset, const command_view_ &commands,
                           commands_ &out_commands) noexcept;
-
-bool update_draw_commands(const command_view_ &commands,
-                          const size_t bytes_offset,
-                          const renderer::commands_ &commands_handle) noexcept;
 
 void use_draw_commands(const commands_ &handle_) noexcept;
 
@@ -222,14 +208,11 @@ void create_model_matrices(const uint32_t capacity,
 void create_draw_commands(const uint32_t capacity,
                           commands_ &out_commands) noexcept;
 
-bool upload_instance_offsets(const uint32_t offset, const float_view &offsets,
+void upload_instance_offsets(const uint32_t offset, const float_view &offsets,
                              instance_offsets_ &out_handle) noexcept;
 
 bool create_instance_offsets(const uint32_t capacity,
                              instance_offsets_ &out_handle) noexcept;
-
-// bool upload_model_matrices(const float_view &models,
-//                            model_matrices_ &out_models_handle) noexcept;
 
 void upload_model_matrices(const uint32_t offset, const float_view &models,
                            model_matrices_ &handle) noexcept;
@@ -239,24 +222,9 @@ void use_matrices(const model_matrices_ &models_handle) noexcept;
 bool add_instance_offset_attr(const handle_ &handle_, slot_ &slots_used,
                               slot_ &out_instance_offsets_slot) noexcept;
 
-bool upload_instance_offsets(const float_view &offsets,
-                             instance_offsets_ &out_handle) noexcept;
-
-// void use_instance_offsets(const handle_ &handle_,
-//                           const slot_ &instance_offset_slot,
-//                           const instance_offsets_ &instance_offsets_)
-//                           noexcept;
-
 void use_instance_offsets(
 	const state_ &state,
 	const instance_offsets_ &instance_offsets_handle) noexcept;
-
-bool update_matrices(const model_matrices_ &models_handle,
-                     const size_t byte_offset,
-                     const float_view &new_data) noexcept;
-
-bool upload_instance_offsets(const float_view &offsets,
-                             instance_offsets_ &out_handle) noexcept;
 
 // For now this also "sets"/"creates" the rend_state. I.e. it sets the vao, vbo,
 // ebo, slots...
