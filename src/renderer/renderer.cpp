@@ -390,23 +390,34 @@ void renderer::bind_texture3D(const texture3D_ tex3d) noexcept
 // 	return true;
 // }
 
-void renderer::upload_draw_commands(const command_view &commands,
+void renderer::create_draw_commands(const uint32_t capacity,
                                     commands_ &out_commands) noexcept
 {
-	// upload draw commands
-	GLuint indirect_commands;
-	glCreateBuffers(1, &indirect_commands);
-	glNamedBufferStorage(indirect_commands, commands.bytes, commands.data,
+	glCreateBuffers(1, &out_commands.handle);
+	glNamedBufferStorage(out_commands.handle, capacity, nullptr,
 	                     GL_DYNAMIC_STORAGE_BIT);
 
-	out_commands.size = (uint32_t)commands.bytes;
-	LOG("Warning! - Setting commands capacity to its size");
-	out_commands.capacity = out_commands.capacity;
-	out_commands.handle = indirect_commands;
+	out_commands.size = 0;
+	out_commands.capacity = capacity;
+}
+
+void renderer::upload_draw_commands(const uint32_t offset,
+                                    const command_view_ &commands,
+                                    commands_ &out_commands) noexcept
+{
+	GOODERT((offset + commands.bytes <= out_commands.capacity),
+	        "Trying to upload past cap");
+	GOODERT((offset >= out_commands.size),
+	        "Overwriting old data. If this is intentionel remove this");
+
+	glNamedBufferSubData(out_commands.handle, offset, commands.bytes,
+	                     commands.data);
+
+	out_commands.size += commands.bytes;
 }
 
 bool renderer::update_draw_commands(
-	const command_view &commands, const size_t bytes_offset,
+	const command_view_ &commands, const size_t bytes_offset,
 	const renderer::commands_ &commands_handle) noexcept
 {
 	if (commands.bytes > commands_handle.capacity)
@@ -425,33 +436,33 @@ void renderer::use_draw_commands(const commands_ &handle) noexcept
 	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, handle.handle);
 }
 
-bool renderer::upload_model_matrices(const float_view &models,
+void renderer::create_model_matrices(const uint32_t capacity,
                                      model_matrices_ &out_handle) noexcept
 {
-	GLuint models_handle;
-	glCreateBuffers(1, &models_handle);
+	glCreateBuffers(1, &out_handle.handle);
 	// Need nullptr when allocating more than that's being uploaded.
 	// Otherwise it keeps reading past the data end of the data.
-	glNamedBufferStorage(models_handle, UBO_MAX_SIZE, nullptr,
+	glNamedBufferStorage(out_handle.handle, capacity, nullptr,
 	                     GL_DYNAMIC_STORAGE_BIT);
 
-	if (models.bytes > UBO_MAX_SIZE)
-	{
-		LOG("Can't fit that");
-		return false;
-	}
+	GOODERT((capacity < UBO_MAX_SIZE), "Can't fit that");
 
-	glNamedBufferSubData(models_handle, 0, models.bytes, models.data);
+	out_handle.capacity = capacity;
+	out_handle.size = 0;
+}
 
-	LOG("Warning! - Setting model matrices capacity to UBO_MAX_SIZE!"); // User
-	                                                                    // should
-	                                                                    // chose
-	                                                                    // cap
-	out_handle.handle = models_handle;
-	out_handle.capacity = UBO_MAX_SIZE;
-	out_handle.size = models.bytes;
+void renderer::upload_model_matrices(const uint32_t offset,
+                                     const float_view &models,
+                                     model_matrices_ &handle) noexcept
+{
+	GOODERT((models.bytes > 0), "Tried to upload 0 bytes, this is meaningless");
+	GOODERT(((offset + models.bytes) <= handle.capacity), "Over capacity");
+	GOODERT((offset >= handle.size),
+	        "Overwriting old data, remove this if it was intended");
 
-	return true;
+	glNamedBufferSubData(handle.handle, offset, models.bytes, models.data);
+
+	handle.size += models.bytes;
 }
 
 bool renderer::update_matrices(const model_matrices_ &models_handle,
@@ -496,19 +507,33 @@ bool renderer::add_instance_offset_attr(
 	return true;
 }
 
-bool renderer::upload_instance_offsets(const float_view &offsets,
+bool renderer::create_instance_offsets(const uint32_t capacity,
                                        instance_offsets_ &out_handle) noexcept
 {
-	GLuint instance_offsets;
-	glCreateBuffers(1, &instance_offsets);
-	glNamedBufferStorage(instance_offsets, offsets.bytes, offsets.data, 0);
+	glCreateBuffers(1, &out_handle.handle);
+	glNamedBufferStorage(out_handle.handle, capacity, nullptr,
+	                     GL_DYNAMIC_STORAGE_BIT);
 
-	LOG("Warning! - Setting capacity when uploading instance offsets, to size");
-	out_handle.handle = instance_offsets;
-	out_handle.size = (uint32_t)offsets.bytes;
-	out_handle.capacity = out_handle.size;
+	out_handle.size = 0;
+	out_handle.capacity = capacity;
 
-	LOG("Uploaded offsets bytes: " << offsets.bytes);
+	return true;
+}
+
+bool renderer::upload_instance_offsets(const uint32_t offset,
+                                       const float_view &offsets,
+                                       instance_offsets_ &out_handle) noexcept
+{
+	GOODERT((offset + offsets.bytes <= out_handle.capacity),
+	        "Trying to upload past cap");
+	GOODERT((offsets.bytes > 0), "Tried uploading 0 bytes");
+	GOODERT((offset >= out_handle.size),
+	        "Overwriting old data, remove this if it's intentionell");
+
+	glNamedBufferSubData(out_handle.handle, offset, offsets.bytes,
+	                     offsets.data);
+
+	out_handle.size += offsets.bytes;
 
 	return true;
 }
@@ -528,7 +553,7 @@ void renderer::use_instance_offsets(
 void renderer::upload_models(state_ &state, const uint32_t vertices_offset,
                              const float_view &vertices,
                              const uint32_t indices_offset,
-                             const indices_view &indices) noexcept
+                             const uint_view_ &indices) noexcept
 {
 	// vertices
 	GOODERT((state.base_attributes.capacity > 0),
@@ -555,7 +580,6 @@ void renderer::upload_models(state_ &state, const uint32_t vertices_offset,
 
 void renderer::draw_scene(const scene_ &scene) noexcept
 {
-	// LOG("Trying to draw scene");
 	const int32_t nr_commands =
 		scene.commands.size / sizeof(renderer::draw_command);
 	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, (void *)0,
@@ -630,4 +654,26 @@ void renderer::create_state(state_ &out_state) noexcept
 		out_state.handle, out_state.slots,
 		out_state.instance_offsets_attribute.slot);
 	//-- TEMP END
+}
+
+void renderer::create_scene(const scene_input_ &scene_input,
+                            scene_ &out_scene) noexcept
+{
+	create_texture_map(scene_input.texture_cap, out_scene.tex_map);
+	create_model_matrices(scene_input.model_matrices_cap,
+	                      out_scene.model_matrices);
+	create_draw_commands(scene_input.commands_cap, out_scene.commands);
+	create_instance_offsets(scene_input.instance_offsets_cap,
+	                        out_scene.instance_offsets);
+}
+
+void renderer::upload_scene(const scene_data_ &scene_data,
+                            scene_ &scene) noexcept
+{
+	upload_texture_map_data(scene.tex_map, 0, scene_data.tex.bytes,
+	                        scene_data.tex.data);
+	upload_model_matrices(0, scene_data.model_matrices, scene.model_matrices);
+	upload_draw_commands(0, scene_data.commands, scene.commands);
+	upload_instance_offsets(0, scene_data.instance_offsets,
+	                        scene.instance_offsets);
 }
