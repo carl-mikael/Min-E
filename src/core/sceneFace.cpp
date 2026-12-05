@@ -142,11 +142,11 @@ void core::add_scene(MinE::engine_state_ *state,
                      const scene_input_ &scene_input,
                      scene_handle_ &out_handle) noexcept
 {
-	GOODERT(
-		(state->scenes_state.scenes.size < state->scenes_state.scenes.capacity),
-		"Scenes would go over capacity, current size: "
-			<< state->scenes_state.scenes.size
-			<< " capacity: " << state->scenes_state.scenes.capacity);
+	GOODERT((state->scenes_state.scenes.size <
+	         state->scenes_state.scenes.max_scenes),
+	        "Scenes would go over capacity, current size: "
+	            << state->scenes_state.scenes.size
+	            << " capacity: " << state->scenes_state.scenes.max_scenes);
 
 	// Load scene
 	CHECK(am::load_scene(scene_input.scene_path, *state->am_state),

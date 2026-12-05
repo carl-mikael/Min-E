@@ -95,9 +95,9 @@ struct scene_
 struct scenes_array_
 {
 	// I'll make this a vector/use arena if I need later
-	scene_ data[2];
+	scene_ data[3];
 	uint32_t size;
-	uint32_t capacity = sizeof(data);
+	uint32_t max_scenes = (sizeof(data) / sizeof(data[0]));
 };
 
 struct scenes_
