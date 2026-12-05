@@ -125,9 +125,11 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		{
 			auto &current_scene = core::get_current_scene(state->scenes_state);
 			const am::model_handle &model_handle =
-				state->am_state->model_handles.handles[0];
+				state->am_state->model_handles.handles[1];
 			core::create_entity(current_scene.entities, &model_handle, 0);
 			LOG("TODO: UPDATE WHAT TO DRAW");
+			core::reupload_scene_data(
+				core::get_current_scene(state->scenes_state));
 		}
 		break;
 

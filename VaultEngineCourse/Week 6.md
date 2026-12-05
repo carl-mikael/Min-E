@@ -1,3 +1,5 @@
+- Doing static_cast to remove warning might be a mistake. I lose information where stuff might break;
+
 - I struggle hard thinking about editor and how everything should come together.
 
 - The creator of RenderDoc is my savior.

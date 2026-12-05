@@ -176,9 +176,12 @@ void create_texture_map(const uint32_t layers,
 
 void use_texture_map(const texture_map_ &in_tex_map) noexcept;
 
-void upload_texture_map_data(const texture_map_ tex_map_ubo,
-                             const size_t offset, const size_t bytes,
-                             const uint32_t *data) noexcept;
+// void upload_texture_map_data(const texture_map_ tex_map_ubo,
+//                              const size_t offset, const size_t bytes,
+//                              const uint32_t *data) noexcept;
+
+void upload_texture_map_data(texture_map_ &tex_map, const size_t offset,
+                             const size_t bytes, const uint32_t *data) noexcept;
 
 bool create_texture2D(const char *texture_path,
                       texture2D &out_texture_info) noexcept;

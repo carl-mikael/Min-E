@@ -1,6 +1,7 @@
 #include "renderer.h"
 #include "../glslSemantics.h"
 #include "../macros.h"
+#include "../util/math.h"
 #include "../util/util.h"
 #include <bit>
 #include <cstddef>
@@ -216,16 +217,13 @@ renderer::camera_ubo renderer::create_matrix_ubo() noexcept
 void renderer::create_texture_map(const uint32_t layers,
                                   texture_map_ &out_tex_map) noexcept
 {
-	GLuint tex_map_handle;
-	glCreateBuffers(1, &tex_map_handle);
+	glCreateBuffers(1, &out_tex_map.handle);
 	// Each element in an array in ubo that uses std140 is 16 bytes
-	glNamedBufferStorage(tex_map_handle, 16 * layers, nullptr,
+	glNamedBufferStorage(out_tex_map.handle, 16 * layers, nullptr,
 	                     GL_DYNAMIC_STORAGE_BIT);
 
-	LOG("Warning! - Setting capacity to tex map size");
-	out_tex_map.handle = tex_map_handle;
-	out_tex_map.size = layers;
-	out_tex_map.capacity = out_tex_map.size;
+	out_tex_map.size = 0;
+	out_tex_map.capacity = layers;
 }
 
 void renderer::use_texture_map(const texture_map_ &in_tex_map) noexcept
@@ -233,11 +231,19 @@ void renderer::use_texture_map(const texture_map_ &in_tex_map) noexcept
 	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TEXTURE_MAP, in_tex_map.handle);
 }
 
-void renderer::upload_texture_map_data(const texture_map_ in_tex_map,
+void renderer::upload_texture_map_data(texture_map_ &tex_map,
                                        const size_t offset, const size_t bytes,
                                        const uint32_t *data) noexcept
 {
-	glNamedBufferSubData(in_tex_map.handle, offset, bytes, data);
+	GOODERT((offset + bytes <= tex_map.capacity),
+	        "Trying to write over capacity");
+	// GOODERT((offset >= tex_map.size),
+	//         "Overwriting old data, remove this if intentional");
+	GOODERT((bytes > 0), "Uploading 0 bytes, don't do this");
+
+	glNamedBufferSubData(tex_map.handle, offset, bytes, data);
+
+	tex_map.size = MinEMath::max((offset + bytes), tex_map.size);
 }
 
 bool renderer::create_texture2D(const char *texture_path,
@@ -407,13 +413,14 @@ void renderer::upload_draw_commands(const uint32_t offset,
 {
 	GOODERT((offset + commands.bytes <= out_commands.capacity),
 	        "Trying to upload past cap");
-	GOODERT((offset >= out_commands.size),
-	        "Overwriting old data. If this is intentionel remove this");
+	// GOODERT((offset >= out_commands.size),
+	//         "Overwriting old data. If this is intentionel remove this");
 
 	glNamedBufferSubData(out_commands.handle, offset, commands.bytes,
 	                     commands.data);
 
-	out_commands.size += commands.bytes;
+	out_commands.size =
+		MinEMath::max((offset + commands.bytes), out_commands.size);
 }
 
 bool renderer::update_draw_commands(
@@ -457,12 +464,12 @@ void renderer::upload_model_matrices(const uint32_t offset,
 {
 	GOODERT((models.bytes > 0), "Tried to upload 0 bytes, this is meaningless");
 	GOODERT(((offset + models.bytes) <= handle.capacity), "Over capacity");
-	GOODERT((offset >= handle.size),
-	        "Overwriting old data, remove this if it was intended");
+	// GOODERT((offset >= handle.size),
+	//         "Overwriting old data, remove this if it was intended");
 
 	glNamedBufferSubData(handle.handle, offset, models.bytes, models.data);
 
-	handle.size += models.bytes;
+	handle.size = MinEMath::max((offset + models.bytes), handle.size);
 }
 
 bool renderer::update_matrices(const model_matrices_ &models_handle,
@@ -527,8 +534,8 @@ bool renderer::upload_instance_offsets(const uint32_t offset,
 	GOODERT((offset + offsets.bytes <= out_handle.capacity),
 	        "Trying to upload past cap");
 	GOODERT((offsets.bytes > 0), "Tried uploading 0 bytes");
-	GOODERT((offset >= out_handle.size),
-	        "Overwriting old data, remove this if it's intentionell");
+	// GOODERT((offset >= out_handle.size),
+	//         "Overwriting old data, remove this if it's intentionell");
 
 	glNamedBufferSubData(out_handle.handle, offset, offsets.bytes,
 	                     offsets.data);
