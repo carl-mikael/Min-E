@@ -4,6 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace ecs
+{
+struct entity;
+}
+
 namespace am
 {
 struct model_handle;
@@ -99,6 +104,9 @@ void create_entity(core::entity_state_ &entity_state,
                    const am::model_handle *model_handle,
                    const uint32_t texture_idx) noexcept;
 
+void hide_entity(core::entity_state_ &entity_state,
+                 ecs::entity *entity) noexcept;
+
 void add_scene(MinE::engine_state_ *state, const scene_input_ &scene_input,
                scene_handle_ &out_handle) noexcept;
 
@@ -107,6 +115,7 @@ void set_scene(MinE::engine_state_ *state, const scene_handle_ scene) noexcept;
 
 void upload_scene_data(scene_ &scene) noexcept;
 
+[[nodiscard]]
 inline scene_ &get_current_scene(scenes_ &scenes) noexcept
 {
 	return scenes.scenes.data[scenes.current.index];

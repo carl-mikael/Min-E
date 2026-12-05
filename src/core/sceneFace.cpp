@@ -12,6 +12,13 @@
 
 using tex_t = uint32_t;
 
+#define m_transform_storage(entity_storage)                                    \
+	(*reinterpret_cast<ecs::storage *>(entity_storage.transform_storage.mem))
+#define m_mesh_storage(entity_storage)                                         \
+	(*reinterpret_cast<ecs::storage *>(entity_storage.mesh_storage.mem))
+#define m_texture_storage(entity_storage)                                      \
+	(*reinterpret_cast<ecs::storage *>(entity_storage.texture_storage.mem))
+
 namespace
 {
 void create_entity_state(core::entity_state_ &out_entity_state,
@@ -92,6 +99,36 @@ void core::create_entity(core::entity_state_ &entity_state,
 		*reinterpret_cast<ecs::storage *>(entity_state.texture_storage.mem),
 		new_entity, core::texture_comp{});
 	texture->value = texture_idx;
+}
+
+void core::hide_entity(core::entity_state_ &entity_state,
+                       ecs::entity *entity) noexcept
+{
+	LOG("Dirty dirty remove (hide)");
+
+	GOODERT((entity->id >= 0 && entity->id < entity_state.count),
+	        "Entity out of bounds, count: " << entity_state.count
+	                                        << " e: " << entity->id);
+
+	glm::mat4 *transform{};
+	CHECK((ecs::get_component_chill(m_transform_storage(entity_state), *entity,
+	                                sizeof(core::transform_comp),
+	                                (void **)&transform)),
+	      "Couldn't get transform comp");
+	*transform = glm::mat4{0};
+
+	renderer::draw_command *mesh{};
+	CHECK(ecs::get_component_chill(m_mesh_storage(entity_state), *entity,
+	                               sizeof(core::mesh_comp), (void **)&mesh),
+	      "Failed getting mesh comp");
+	mesh->instance_count = 0;
+
+	tex_t *texture{};
+	CHECK(ecs::get_component_chill(m_texture_storage(entity_state), *entity,
+	                               sizeof(core::texture_comp),
+	                               (void **)&texture),
+	      "Failed getting tex comp");
+	texture = 0;
 }
 
 void core::add_scene(MinE::engine_state_ *state,
