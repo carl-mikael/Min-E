@@ -16,6 +16,27 @@
 	(*reinterpret_cast<ecs::entity *>(                                         \
 		(*static_cast<editor::editor_state_ *>(editor_state)).selected.mem))
 
+namespace
+{
+
+bool select_entity(MinE::engine_state_ *state, const int32_t new_id) noexcept
+{
+	if (new_id < 0 ||
+	    new_id >= (int32_t)core::get_current_scene(state->scenes_state)
+	                  .entities.count)
+	{
+		LOG("Tried scrolling uob");
+		return false;
+	}
+
+	m_selected_entity(state->E_editor_state).id = new_id;
+	es.current_mesh_idx = -1;
+	LOG("New selected entity: " << m_selected_entity(state->E_editor_state).id);
+	return true;
+}
+
+} // namespace
+
 void editor::init(MinE::engine_state_ *state) noexcept
 {
 	LOG("Begin init");
@@ -129,11 +150,30 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		case (new_input::state_idx)editor::input_state::AddEntity:
 		{
 			auto &current_scene = core::get_current_scene(state->scenes_state);
+
+			// Create asset data
+			auto &am_scene =
+				am::get_scene(*state->am_state,
+			                  am::scene_handle_{current_scene.am_handle.value});
+
+			am::mesh_id_t model_idx{0};
+			am_scene.objects_data.ids.push_back(model_idx);
+			am_scene.objects_data.instance_counts.push_back(1);
+			// Yea maybe this wasn't so smart huh. Storing the positions as
+			// seperate floats. This represents add(glm::vec3{0})
+			am_scene.objects_data.positions.push_back(0);
+			am_scene.objects_data.positions.push_back(0);
+			am_scene.objects_data.positions.push_back(0);
+
+			// Get handle
 			const am::model_handle &model_handle =
-				state->am_state->model_handles.handles[1];
+				state->am_state->model_handles.handles[model_idx];
 			core::create_entity(current_scene.entities, &model_handle, 0);
 			core::upload_scene_data(
 				core::get_current_scene(state->scenes_state));
+
+			// Select newly created entity
+			select_entity(state, (int32_t)(current_scene.entities.count - 1));
 		}
 		break;
 
@@ -179,16 +219,57 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			LOG("Dir: " << dir);
 			auto &entity = m_selected_entity(state->E_editor_state);
 			const int32_t new_id = (entity.id + dir);
-			if (new_id < 0 ||
-			    new_id >= (int32_t)core::get_current_scene(state->scenes_state)
-			                  .entities.count)
+			select_entity(state, new_id);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::ScrollComp:
+		{
+			const int32_t dir = action_data.value;
+			if (dir == 0)
 			{
-				LOG("Tried scrolling uob");
 				break;
 			}
 
-			entity.id = new_id;
-			LOG("New selected entity: " << entity.id);
+			LOG("Comp dir: " << dir);
+			// Yea this shits about to explode any minute, just like everything
+			// else hahah, gl xd
+			auto &entity = m_selected_entity(state->E_editor_state);
+			auto &scene = core::get_current_scene(state->scenes_state);
+			// state->am_state->scenes
+			am::scene_data_ &scene_data = am::get_scene(
+				*state->am_state, am::scene_handle_{scene.am_handle.value});
+
+			GOODERT((entity.id < scene_data.objects_data.ids.size()),
+			        "You need to add new objects_data if you want to get it on "
+			        "a new entity bud");
+			auto mesh_idx = scene_data.objects_data.ids[entity.id];
+			// Resetting this to -1 when switching to a new entity
+			const uint32_t old_idx = (es.current_mesh_idx == -1)
+			                             ? mesh_idx
+			                             : (int32_t)es.current_mesh_idx;
+			const auto new_idx = (old_idx + dir);
+			auto &model_handles = am::get_model_handles(*state->am_state);
+			if (new_idx < 0 || new_idx >= model_handles.size())
+			{
+				LOG("Tried scrolling mesh uob");
+				break;
+			}
+
+			LOG("Old idx: " << mesh_idx << " New idx: " << new_idx);
+
+			// Update curent mesh idx for next walk
+			es.current_mesh_idx = new_idx;
+
+			auto &new_mesh = model_handles[new_idx];
+			void *mesh_p;
+			ecs::get_component_chill(m_mesh_storage(scene.entities), entity,
+			                         sizeof(core::mesh_comp), &mesh_p);
+			// Doesn't make copy if you're luucky, because hopefully compiler
+			// optimizes it into prvalue
+			new (mesh_p) core::mesh_comp{core::create_mesh_comp(&new_mesh)};
+
+			core::upload_scene_data(scene);
 		}
 		break;
 

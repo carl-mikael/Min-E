@@ -17,6 +17,8 @@ enum class key : key_t
 	ESC,
 	Up,
 	Down,
+	Left,
+	Right,
 	Space,
 	F,
 	M,

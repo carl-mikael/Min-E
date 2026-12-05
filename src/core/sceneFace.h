@@ -4,6 +4,13 @@
 #include <cstddef>
 #include <cstdint>
 
+#define m_transform_storage(entity_storage)                                    \
+	(*reinterpret_cast<ecs::storage *>(entity_storage.transform_storage.mem))
+#define m_mesh_storage(entity_storage)                                         \
+	(*reinterpret_cast<ecs::storage *>(entity_storage.mesh_storage.mem))
+#define m_texture_storage(entity_storage)                                      \
+	(*reinterpret_cast<ecs::storage *>(entity_storage.texture_storage.mem))
+
 namespace ecs
 {
 struct entity;
@@ -98,6 +105,10 @@ struct scenes_
 	scene_handle_ current;
 	scenes_array_ scenes;
 };
+
+// Hopefully returns prvalue
+[[nodiscard]]
+mesh_comp create_mesh_comp(const am::model_handle *model_handle) noexcept;
 
 // Create and add entity to current entity state
 void create_entity(core::entity_state_ &entity_state,

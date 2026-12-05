@@ -12,13 +12,6 @@
 
 using tex_t = uint32_t;
 
-#define m_transform_storage(entity_storage)                                    \
-	(*reinterpret_cast<ecs::storage *>(entity_storage.transform_storage.mem))
-#define m_mesh_storage(entity_storage)                                         \
-	(*reinterpret_cast<ecs::storage *>(entity_storage.mesh_storage.mem))
-#define m_texture_storage(entity_storage)                                      \
-	(*reinterpret_cast<ecs::storage *>(entity_storage.texture_storage.mem))
-
 namespace
 {
 void create_entity_state(core::entity_state_ &out_entity_state,
@@ -68,6 +61,27 @@ void create_entities(core::entity_state_ &entity_state,
 
 } // namespace
 
+// Hopefully returns prvalue
+[[nodiscard]]
+core::mesh_comp
+core::create_mesh_comp(const am::model_handle *model_handle) noexcept
+{
+	core::mesh_comp mesh{};
+	GOODERT((sizeof(core::mesh_comp) == sizeof(renderer::draw_command)),
+	        "Needs to match size");
+	GOODERT((alignof(core::mesh_comp) == alignof(renderer::draw_command)),
+	        "Needs to match size");
+	new (mesh.value) renderer::draw_command{model_handle->index_count, 1,
+	                                        model_handle->first_index,
+	                                        model_handle->base_vertex, 0};
+	return mesh;
+
+	// return *reinterpret_cast<core::mesh_comp *>(
+	// 	new (core::mesh_comp{}.value) renderer::draw_command{
+	// 		model_handle->index_count, 1, model_handle->first_index,
+	// 		model_handle->base_vertex, 0});
+}
+
 void core::create_entity(core::entity_state_ &entity_state,
                          const am::model_handle *model_handle,
                          const tex_t texture_idx) noexcept
@@ -91,9 +105,7 @@ void core::create_entity(core::entity_state_ &entity_state,
 		new_entity, core::mesh_comp{});
 	GOODERT((mesh != nullptr), "Mesh is nullptr");
 	GOODERT((&mesh->value[0] != nullptr), "Mesh value is nullptr");
-	new (mesh->value) renderer::draw_command{model_handle->index_count, 1,
-	                                         model_handle->first_index,
-	                                         model_handle->base_vertex, 0};
+	new (mesh->value) core::mesh_comp{create_mesh_comp(model_handle)};
 
 	auto texture = ecs::add_raw(
 		*reinterpret_cast<ecs::storage *>(entity_state.texture_storage.mem),

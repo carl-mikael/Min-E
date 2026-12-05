@@ -104,14 +104,14 @@ bool am::load_models(const char *const files[], const uint32_t file_count,
 		handles[i] = mh;
 	}
 
-	// am_state.model_handles.handles = std::move(handles);
+	// Guess insert resizes?
 	const size_t base = am_state.model_handles.handles.size();
-	am_state.model_handles.handles.resize(
-		am_state.model_handles.handles.capacity() + handles.size());
 	am_state.model_handles.handles.insert(
 		am_state.model_handles.handles.begin() + base, handles.begin(),
 		handles.end());
 
+	// Kept forgetting this when uploading data to GPU so added it to struct so
+	// I would see it and remember.
 	out_models.bytes = get_bytes(out_models);
 
 	return true;

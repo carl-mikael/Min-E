@@ -1,5 +1,6 @@
 #pragma once
 
+#include "minE.h"
 #include <cstdint>
 #include <vector>
 
@@ -52,10 +53,12 @@ struct model_handles_
 	std::vector<model_handle> handles;
 };
 
+using mesh_id_t = uint32_t;
+
 struct objects_data
 {
 	// Mesh Ids
-	std::vector<uint32_t> ids;
+	std::vector<mesh_id_t> ids;
 	// How many instances per id. First index, is nr inctences for the first id
 	std::vector<uint32_t> instance_counts;
 	// First position for each obj is transform translation, the other are
@@ -118,5 +121,26 @@ bool load_textures(const char *const in_texture_files[],
                    const unsigned char *out_texture_data_arr[]) noexcept;
 
 int32_t get_scene_idx(const am_state_ &state, const char *scene_file) noexcept;
+
+[[nodiscard]]
+inline constexpr scene_data_ &get_scene(am_state_ &state,
+                                        const scene_handle_ handle) noexcept
+{
+	return state.scenes.data[handle.value];
+}
+
+[[nodiscard]]
+inline constexpr decltype(model_handles_::handles) &
+get_model_handles(am_state_ &state) noexcept
+{
+	return state.model_handles.handles;
+}
+
+// [[nodiscard]]
+// inline constexpr decltype() &
+// get_model_data(am_state_ &state, const model_handle model_handle) noexcept
+// {
+//     return state.
+// }
 
 } // namespace am

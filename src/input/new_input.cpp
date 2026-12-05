@@ -85,6 +85,18 @@ constexpr void translate_glfw_codes(const int32_t glfw_key,
 	}
 	break;
 
+	case GLFW_KEY_LEFT:
+	{
+		out_key = key::Left;
+	}
+	break;
+
+	case GLFW_KEY_RIGHT:
+	{
+		out_key = key::Right;
+	}
+	break;
+
 	case GLFW_KEY_SPACE:
 	{
 		out_key = key::Space;

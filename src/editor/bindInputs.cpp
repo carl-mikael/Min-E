@@ -59,7 +59,16 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	meta_key prev_entity{editor, (key_state_t)key_state::PressedAndReleased,
 	                     (state_idx)input_state::ScrollEntity,
 	                     action_effect::Negative, key_state::Up};
-	// Scroll end
+	// Scroll entity end
+
+	// Scroll comp begin
+	meta_key next_comp{editor, (key_state_t)key_state::PressedAndReleased,
+	                   (state_idx)input_state::ScrollComp,
+	                   action_effect::Positive, key_state::Up};
+	meta_key prev_comp{editor, (key_state_t)key_state::PressedAndReleased,
+	                   (state_idx)input_state::ScrollComp,
+	                   action_effect::Negative, key_state::Up};
+	// Scroll comp end
 	// --- Admin end
 
 	// --- Admin
@@ -76,5 +85,7 @@ void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
 	bind(key::Back, remove_entity);
 	bind(key::Up, prev_entity);
 	bind(key::Down, next_entity);
+	bind(key::Left, prev_comp);
+	bind(key::Right, next_comp);
 	// --- Admin end
 }
