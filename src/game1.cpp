@@ -1,9 +1,11 @@
 #pragma once
+#include "bindInput.h"
+
 #include "assetManager.h"
 #include "core/sceneFace.h"
+#include "macros.h"
 #include "minE.h"
-
-#include "input/new_input.h"
+#include "platform/platform.h"
 #include "renderer/renderer.h"
 #include <cassert>
 #include <iterator>
@@ -27,19 +29,9 @@
 
 namespace game1
 {
-
-struct renderer_handles
-{
-	renderer::handle_ handle;
-	renderer::model_matrices_ matrices;
-	renderer::commands_ commands;
-	renderer::instance_offsets_ offsets;
-};
-
 struct game_state
 {
 	new_input::action_owner player1;
-	bool is_two_players = false;
 	glm::vec<2, double> last_cursor_pos{0};
 	glm::vec<2, double> current_cursor_pos{0};
 	glm::vec<2, double> mouse_delta{0};
@@ -47,83 +39,11 @@ struct game_state
 	float yaw_speed{1};
 	glm::mat4 perspective;
 	renderer::camera_ubo mubo;
-	glm::mat4 *player1_transform{};
-	renderer_handles render_handles;
 	int32_t nr_draw_commands;
 };
 
 #define gs /*Get a ref to game_state */                                        \
 	(*static_cast<game1::game_state *>(state->user_state))
-
-enum class input_state : uint8_t
-{
-	YAxis,
-	XAxis,
-	Quit,
-	ToggleSplitScreen,
-	ToggleLineMode,
-	MightyAction,
-	Change,
-	ToggleCursor,
-	UOB = 15, // Editor uses 15+. This isn't very good ik.
-};
-
-void bind_inputs(new_input::action_owner player1) noexcept
-{
-	{ // Scope where I'm using new_input namespace for temp stuff
-		using namespace new_input;
-
-		// Key, When it should be marked as changed, State, Effect, initial
-		// state
-		// --- Player 1
-		meta_key forward{player1, (key_state_t)key_state::PressedAndReleased,
-		                 (state_idx)input_state::YAxis, action_effect::Negative,
-		                 key_state::Up};
-		meta_key backward{player1, (key_state_t)key_state::PressedAndReleased,
-		                  (state_idx)input_state::YAxis,
-		                  action_effect::Positive, key_state::Up};
-		meta_key right{player1, (key_state_t)key_state::PressedAndReleased,
-		               (state_idx)input_state::XAxis, action_effect::Positive,
-		               key_state::Up};
-		meta_key left{player1, (key_state_t)key_state::PressedAndReleased,
-		              (state_idx)input_state::XAxis, action_effect::Negative,
-		              key_state::Up};
-		// --- Player1 end
-
-		// --- Player1
-		bind(key::W, forward);
-		bind(key::S, backward);
-		bind(key::D, right);
-		bind(key::A, left);
-		// --- Player1 end
-	}
-}
-
-// void create_scenes(mid::game_scene &out_game_scene1,
-//                    mid::game_scene &out_game_scene2) noexcept
-// {
-// 	const char *textures[]{
-// 		"asset/model/plank.jpg",
-// 		"asset/model/bamboo.jpg",
-// 		"asset/model/panel.jpg",
-// 	};
-// 	const char *models[]{
-// 		"asset/model/cube.obj",
-// 		"asset/model/tree.obj",
-// 		"asset/model/StoneGolem.obj",
-// 	};
-
-// 	mid::scene_input game_scene_input{
-// 		1024,   textures,          std::size(textures),
-// 		models, std::size(models), "asset/scene/scene1.sid"};
-
-// 	mid::scene_input game_scene_input2{
-// 		1024,   textures,          std::size(textures),
-// 		models, std::size(models), "asset/scene/scene2.sid"};
-
-// 	mid::create_game_scene(game_scene_input, out_game_scene1);
-// 	mid::create_game_scene(game_scene_input2, out_game_scene2);
-// }
 
 void create_shader(renderer::shader_program &out_shader) noexcept
 {
@@ -136,24 +56,6 @@ void create_shader(renderer::shader_program &out_shader) noexcept
 	                               fragment_shader_path, out_shader),
 	      "Failed to create shader program");
 }
-
-void create_mubo(MinE::engine_state_ *state) noexcept
-{
-	constexpr float near{0.1f}, far{100.0f};
-	constexpr float fov{glm::radians(45.0f)};
-
-	glm::mat4 perspective = glm::perspective(
-		fov, platform::get_aspect(state->window, gs.is_two_players), near, far);
-
-	gs.mubo = renderer::create_matrix_ubo();
-	renderer::upload_projection(gs.mubo, glm::value_ptr(perspective));
-}
-
-// inline ecs::storage &
-// get_storage(MinE::opaque_ecs_storage &opaque_storage) noexcept
-// {
-// 	return *reinterpret_cast<ecs::storage *>(opaque_storage.mem);
-// }
 
 } // namespace game1
 
@@ -199,11 +101,12 @@ void preloop(MinE::engine_state_ *state)
 	// Set scene to first scene
 	core::set_scene(state, scene);
 
-	constexpr float near{0.1f}, far{100.0f};
-	constexpr float fov{glm::radians(45.0f)};
+	constexpr const float near{0.1f}, far{100.0f};
+	constexpr const float fov{glm::radians(45.0f)};
 
+	constexpr const bool is_two_players = false;
 	glm::mat4 perspective = glm::perspective(
-		fov, platform::get_aspect(state->window, gs.is_two_players), near, far);
+		fov, platform::get_aspect(state->window, is_two_players), near, far);
 	gs.mubo = renderer::create_matrix_ubo();
 
 	renderer::upload_projection(gs.mubo, glm::value_ptr(perspective));
@@ -214,8 +117,6 @@ void preloop(MinE::engine_state_ *state)
 
 	GOODERT((std::is_same<decltype(gs.nr_draw_commands), int32_t>()),
 	        "OpenGL expects number of draw commands to be an int");
-
-	glBindVertexArray(state->rend_state.handle.id);
 #pragma endregion
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Hidden);
@@ -232,10 +133,7 @@ void preloop(MinE::engine_state_ *state)
 	glfwGetCursorPos(state->window.platform_window, &gs.current_cursor_pos.x,
 	                 &gs.current_cursor_pos.y);
 
-	glEnable(GL_DEPTH_TEST);
-	glEnable(GL_CULL_FACE);
-
-	glUseProgram(shader.program);
+	renderer::use_shader(shader);
 }
 
 void update(MinE::engine_state_ *state)

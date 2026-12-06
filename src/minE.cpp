@@ -80,6 +80,8 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 	CHECK(platform::init(800, 600, state.window, new_input::key_callback),
 	      "Platform init failed");
 
+	// Creating and allocating rendering stuff here
+	// And binding vao, and setting cull face & depth test
 	renderer::create_state(state.rend_state);
 
 	LOG("Preloop");
