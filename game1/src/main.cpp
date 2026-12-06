@@ -251,8 +251,7 @@ void update(MinE::engine_state_ *state)
 		.bytes = m_transform_storage(scene.entities).components.base,
 	};
 
-	renderer::upload_model_matrices(0, model_view,
-	                                scene.rend_data.model_matrices);
+	renderer::set_model_matrices(model_view, scene.rend_data.model_matrices);
 #pragma region logic
 }
 

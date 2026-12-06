@@ -231,17 +231,26 @@ void renderer::use_texture_map(const texture_map_ &in_tex_map) noexcept
 	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TEXTURE_MAP, in_tex_map.handle);
 }
 
-void renderer::upload_texture_map_data(texture_map_ &tex_map,
-                                       const size_t offset, const size_t bytes,
-                                       const uint32_t *data) noexcept
+void renderer::set_texture_map_data(texture_map_ &tex_map, const size_t bytes,
+                                    const uint32_t *data) noexcept
 {
-	GOODERT((offset + bytes <= tex_map.capacity),
-	        "Trying to write over capacity");
 	GOODERT((bytes > 0), "Uploading 0 bytes, don't do this");
 
-	glNamedBufferSubData(tex_map.handle, offset, bytes, data);
+	glNamedBufferSubData(tex_map.handle, 0, bytes, data);
 
-	tex_map.size = MinEMath::max((offset + bytes), tex_map.size);
+	tex_map.size = bytes;
+}
+
+void renderer::add_texture_map_data(texture_map_ &tex_map, const size_t bytes,
+                                    const uint32_t *data) noexcept
+{
+	LOG("NOT TESTING THIS");
+
+	GOODERT(((tex_map.size + bytes) <= tex_map.capacity), "out of range");
+
+	glNamedBufferSubData(tex_map.handle, tex_map.size, bytes, data);
+
+	tex_map.size += bytes;
 }
 
 bool renderer::create_texture2D(const char *texture_path,
@@ -357,18 +366,26 @@ void renderer::create_draw_commands(const uint32_t capacity,
 	out_commands.capacity = capacity;
 }
 
-void renderer::upload_draw_commands(const uint32_t offset,
-                                    const command_view_ &commands,
-                                    commands_ &out_commands) noexcept
+void renderer::set_draw_commands(const command_view_ &commands,
+                                 commands_ &out_commands) noexcept
 {
-	GOODERT((offset + commands.bytes <= out_commands.capacity),
-	        "Trying to upload past cap");
+	glNamedBufferSubData(out_commands.handle, 0, commands.bytes, commands.data);
 
-	glNamedBufferSubData(out_commands.handle, offset, commands.bytes,
+	out_commands.size = commands.bytes;
+}
+
+void renderer::add_draw_commands(const command_view_ &commands,
+                                 commands_ &out_commands) noexcept
+{
+	LOG("NOT TESTED THIS");
+
+	GOODERT(((out_commands.size + commands.bytes) <= out_commands.capacity),
+	        "out of range");
+
+	glNamedBufferSubData(out_commands.handle, out_commands.size, commands.bytes,
 	                     commands.data);
 
-	out_commands.size =
-		MinEMath::max((offset + commands.bytes), out_commands.size);
+	out_commands.size += commands.bytes;
 }
 
 void renderer::use_draw_commands(const commands_ &handle) noexcept
@@ -391,16 +408,26 @@ void renderer::create_model_matrices(const uint32_t capacity,
 	out_handle.size = 0;
 }
 
-void renderer::upload_model_matrices(const uint32_t offset,
-                                     const float_view &models,
-                                     model_matrices_ &handle) noexcept
+void renderer::set_model_matrices(const float_view &models,
+                                  model_matrices_ &handle) noexcept
 {
 	GOODERT((models.bytes > 0), "Tried to upload 0 bytes, this is meaningless");
-	GOODERT(((offset + models.bytes) <= handle.capacity), "Over capacity");
 
-	glNamedBufferSubData(handle.handle, offset, models.bytes, models.data);
+	glNamedBufferSubData(handle.handle, 0, models.bytes, models.data);
 
-	handle.size = MinEMath::max((offset + models.bytes), handle.size);
+	handle.size = models.bytes;
+}
+
+void renderer::add_model_matrices(const float_view &models,
+                                  model_matrices_ &handle) noexcept
+{
+	LOG("NOT TESTED THIS");
+	GOODERT((models.bytes > 0), "Tried to upload 0 bytes, this is meaningless");
+	GOODERT(((handle.size + models.bytes) <= handle.capacity), "Out of range");
+
+	glNamedBufferSubData(handle.handle, handle.size, models.bytes, models.data);
+
+	handle.size += models.bytes;
 }
 
 void renderer::use_matrices(const model_matrices_ &models_handle) noexcept
@@ -408,18 +435,29 @@ void renderer::use_matrices(const model_matrices_ &models_handle) noexcept
 	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_MODELS, models_handle.handle);
 }
 
-void renderer::upload_instance_offsets(const uint32_t offset,
-                                       const float_view &offsets,
-                                       instance_offsets_ &out_handle) noexcept
+void renderer::set_instance_offsets(const float_view &offsets,
+                                    instance_offsets_ &out_handle) noexcept
 {
-	GOODERT((offset + offsets.bytes <= out_handle.capacity),
-	        "Trying to upload past cap");
 	GOODERT((offsets.bytes > 0), "Tried uploading 0 bytes");
 
-	glNamedBufferSubData(out_handle.handle, offset, offsets.bytes,
+	glNamedBufferSubData(out_handle.handle, 0, offsets.bytes, offsets.data);
+
+	out_handle.size = offsets.bytes;
+}
+
+void renderer::add_instance_offsets(const float_view &offsets,
+                                    instance_offsets_ &out_handle) noexcept
+{
+	LOG("NOT TESTEED THIS");
+
+	GOODERT((offsets.bytes > 0), "Tried uploading 0 bytes");
+	GOODERT(((out_handle.size + offsets.bytes) <= out_handle.capacity),
+	        "Out of range");
+
+	glNamedBufferSubData(out_handle.handle, out_handle.size, offsets.bytes,
 	                     offsets.data);
 
-	out_handle.size = MinEMath::max((offset + offsets.bytes), out_handle.size);
+	out_handle.size += offsets.bytes;
 }
 
 bool renderer::add_instance_offset_attr(
@@ -599,12 +637,11 @@ void renderer::create_scene(const scene_input_ &scene_input,
 void renderer::upload_scene(const scene_data_ &scene_data,
                             scene_ &scene) noexcept
 {
-	upload_texture_map_data(scene.tex_map, 0, scene_data.tex.bytes,
-	                        scene_data.tex.data);
-	upload_model_matrices(0, scene_data.model_matrices, scene.model_matrices);
-	upload_draw_commands(0, scene_data.commands, scene.commands);
-	upload_instance_offsets(0, scene_data.instance_offsets,
-	                        scene.instance_offsets);
+	set_texture_map_data(scene.tex_map, scene_data.tex.bytes,
+	                     scene_data.tex.data);
+	set_model_matrices(scene_data.model_matrices, scene.model_matrices);
+	set_draw_commands(scene_data.commands, scene.commands);
+	set_instance_offsets(scene_data.instance_offsets, scene.instance_offsets);
 }
 
 void renderer::use_shader(const shader_program shader_prog) noexcept
