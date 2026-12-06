@@ -6,7 +6,7 @@
 #include "renderer/renderer.h"
 
 #ifdef EDITOR
-#include "editor/editor.h"
+#include "../../editor/src/editor.h"
 #endif
 
 #include <GLFW/glfw3.h>

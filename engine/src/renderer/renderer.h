@@ -241,4 +241,6 @@ void create_scene(const scene_input_ &scene_input, scene_ &out_scene) noexcept;
 
 void upload_scene(const scene_data_ &scene_data, scene_ &scene) noexcept;
 
+void use_shader(const shader_program shader_prog) noexcept;
+
 } // namespace renderer

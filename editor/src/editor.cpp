@@ -1,9 +1,9 @@
 #include "editor.h"
-#include "../assetManager.h"
-#include "../input/new_input.h"
-#include "../macros.h"
-#include "../minE.h"
-#include "../util/ecs.h"
+#include "../../engine/src/assetManager.h"
+#include "../../engine/src/input/new_input.h"
+#include "../../engine/src/macros.h"
+#include "../../engine/src/minE.h"
+#include "../../engine/src/util/ecs.h"
 #include <glad/glad.h>
 
 #include "bindInputs.h"

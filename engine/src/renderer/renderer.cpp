@@ -497,6 +497,9 @@ void renderer::upload_models(state_ &state, const uint32_t vertices_offset,
 
 void renderer::draw_scene(const scene_ &scene) noexcept
 {
+	glClearColor(0.8f, 0.12f, 0.12f, 1.0f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
 	const int32_t nr_commands =
 		scene.commands.size / sizeof(renderer::draw_command);
 	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, (void *)0,
@@ -573,6 +576,13 @@ void renderer::create_state(state_ &out_state) noexcept
 		out_state.handle, out_state.slots,
 		out_state.instance_offsets_attribute.slot);
 	//-- TEMP END
+
+	LOG("Binding vertex array here btw");
+	glBindVertexArray(out_state.handle.id);
+
+	LOG("Setting gl depth test and cull face");
+	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_CULL_FACE);
 }
 
 void renderer::create_scene(const scene_input_ &scene_input,
@@ -595,4 +605,9 @@ void renderer::upload_scene(const scene_data_ &scene_data,
 	upload_draw_commands(0, scene_data.commands, scene.commands);
 	upload_instance_offsets(0, scene_data.instance_offsets,
 	                        scene.instance_offsets);
+}
+
+void renderer::use_shader(const shader_program shader_prog) noexcept
+{
+	glUseProgram(shader_prog.program);
 }

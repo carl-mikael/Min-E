@@ -1,18 +1,12 @@
 #pragma once
-#include "bindInput.h"
-
 #include "assetManager.h"
 #include "core/sceneFace.h"
+#include "input/new_input.h"
 #include "macros.h"
 #include "minE.h"
 #include "platform/platform.h"
 #include "renderer/renderer.h"
-#include <cassert>
-#include <iterator>
-#include <string>
-#include <type_traits>
-#include <unordered_map>
-#include <vector>
+#include "util/util.h"
 
 #include "glm/ext/matrix_clip_space.hpp"
 #include "glm/ext/matrix_float4x4.hpp"
@@ -21,17 +15,28 @@
 #include "glm/fwd.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include "glm/trigonometric.hpp"
-#include "macros.h"
-#include "util/util.h"
-#include <GLFW/glfw3.h>
-#include <glad/glad.h>
+#include <cassert>
 #include <glm/glm.hpp>
+#include <iterator>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace game1
 {
+
+struct renderer_handles
+{
+	renderer::handle_ handle;
+	renderer::model_matrices_ matrices;
+	renderer::commands_ commands;
+	renderer::instance_offsets_ offsets;
+};
+
 struct game_state
 {
 	new_input::action_owner player1;
+	bool is_two_players = false;
 	glm::vec<2, double> last_cursor_pos{0};
 	glm::vec<2, double> current_cursor_pos{0};
 	glm::vec<2, double> mouse_delta{0};
@@ -39,22 +44,80 @@ struct game_state
 	float yaw_speed{1};
 	glm::mat4 perspective;
 	renderer::camera_ubo mubo;
+	glm::mat4 *player1_transform{};
+	renderer_handles render_handles;
 	int32_t nr_draw_commands;
 };
 
 #define gs /*Get a ref to game_state */                                        \
 	(*static_cast<game1::game_state *>(state->user_state))
 
+enum class input_state : uint8_t
+{
+	YAxis,
+	XAxis,
+	Quit,
+	ToggleSplitScreen,
+	ToggleLineMode,
+	MightyAction,
+	Change,
+	ToggleCursor,
+	UOB = 15, // Editor uses 15+. This isn't very good ik.
+};
+
+void bind_inputs(new_input::action_owner player1) noexcept
+{
+	{ // Scope where I'm using new_input namespace for temp stuff
+		using namespace new_input;
+
+		// Key, When it should be marked as changed, State, Effect, initial
+		// state
+		// --- Player 1
+		meta_key forward{player1, (key_state_t)key_state::PressedAndReleased,
+		                 (state_idx)input_state::YAxis, action_effect::Negative,
+		                 key_state::Up};
+		meta_key backward{player1, (key_state_t)key_state::PressedAndReleased,
+		                  (state_idx)input_state::YAxis,
+		                  action_effect::Positive, key_state::Up};
+		meta_key right{player1, (key_state_t)key_state::PressedAndReleased,
+		               (state_idx)input_state::XAxis, action_effect::Positive,
+		               key_state::Up};
+		meta_key left{player1, (key_state_t)key_state::PressedAndReleased,
+		              (state_idx)input_state::XAxis, action_effect::Negative,
+		              key_state::Up};
+		// --- Player1 end
+
+		// --- Player1
+		bind(key::W, forward);
+		bind(key::S, backward);
+		bind(key::D, right);
+		bind(key::A, left);
+		// --- Player1 end
+	}
+}
+
 void create_shader(renderer::shader_program &out_shader) noexcept
 {
 	std::string glsl_semantics{};
-	util::read_file("src/" GLSL_SEMANTICS_STR, glsl_semantics);
+	util::read_file("../engine/src/" GLSL_SEMANTICS_STR, glsl_semantics);
 
-	const char *vertex_shader_path{"shader/basic.vert"};
-	const char *fragment_shader_path{"shader/basic.frag"};
+	const char *vertex_shader_path{"../engine/shader/basic.vert"};
+	const char *fragment_shader_path{"../engine/shader/basic.frag"};
 	CHECK(renderer::create_program(glsl_semantics, vertex_shader_path,
 	                               fragment_shader_path, out_shader),
 	      "Failed to create shader program");
+}
+
+void create_mubo(MinE::engine_state_ *state) noexcept
+{
+	constexpr float near{0.1f}, far{100.0f};
+	constexpr float fov{glm::radians(45.0f)};
+
+	glm::mat4 perspective = glm::perspective(
+		fov, platform::get_aspect(state->window, gs.is_two_players), near, far);
+
+	gs.mubo = renderer::create_matrix_ubo();
+	renderer::upload_projection(gs.mubo, glm::value_ptr(perspective));
 }
 
 } // namespace game1
@@ -101,12 +164,11 @@ void preloop(MinE::engine_state_ *state)
 	// Set scene to first scene
 	core::set_scene(state, scene);
 
-	constexpr const float near{0.1f}, far{100.0f};
-	constexpr const float fov{glm::radians(45.0f)};
+	constexpr float near{0.1f}, far{100.0f};
+	constexpr float fov{glm::radians(45.0f)};
 
-	constexpr const bool is_two_players = false;
 	glm::mat4 perspective = glm::perspective(
-		fov, platform::get_aspect(state->window, is_two_players), near, far);
+		fov, platform::get_aspect(state->window, gs.is_two_players), near, far);
 	gs.mubo = renderer::create_matrix_ubo();
 
 	renderer::upload_projection(gs.mubo, glm::value_ptr(perspective));
@@ -117,6 +179,8 @@ void preloop(MinE::engine_state_ *state)
 
 	GOODERT((std::is_same<decltype(gs.nr_draw_commands), int32_t>()),
 	        "OpenGL expects number of draw commands to be an int");
+
+	// glBindVertexArray(state->rend_state.handle.id);
 #pragma endregion
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Hidden);
@@ -127,12 +191,19 @@ void preloop(MinE::engine_state_ *state)
 	renderer::shader_program shader{};
 	game1::create_shader(shader);
 
-	glfwSetCursorPos(state->window.platform_window,
-	                 (double)state->window.width / 2,
-	                 (double)state->window.height / 2);
-	glfwGetCursorPos(state->window.platform_window, &gs.current_cursor_pos.x,
-	                 &gs.current_cursor_pos.y);
+	platform::set_cursor_pos(state->window, (double)state->window.width / 2,
+	                         (double)state->window.height / 2);
 
+	platform::get_cursor_pos(state->window, gs.current_cursor_pos.x,
+	                         gs.current_cursor_pos.y);
+
+	// glfwSetCursorPos(state->window.platform_window,
+	//                  (double)state->window.width / 2,
+	//                  (double)state->window.height / 2);
+	// glfwGetCursorPos(state->window.platform_window, &gs.current_cursor_pos.x,
+	//                  &gs.current_cursor_pos.y);
+
+	// glUseProgram(shader.program);
 	renderer::use_shader(shader);
 }
 
@@ -167,8 +238,8 @@ void update(MinE::engine_state_ *state)
 
 #pragma region handle-input
 	gs.last_cursor_pos = gs.current_cursor_pos;
-	glfwGetCursorPos(state->window.platform_window, &gs.current_cursor_pos.x,
-	                 &gs.current_cursor_pos.y);
+	// glfwGetCursorPos(state->window.platform_window, &gs.current_cursor_pos.x,
+	//                  &gs.current_cursor_pos.y);
 
 	gs.mouse_delta = gs.current_cursor_pos - gs.last_cursor_pos;
 
@@ -233,16 +304,13 @@ void update(MinE::engine_state_ *state)
 
 void render(MinE::engine_state_ *state)
 {
-	glScissor(0, 0, state->window.width / (gs.is_two_players ? 2 : 1),
-	          state->window.height);
+	// glScissor(0, 0, state->window.width / (gs.is_two_players ? 2 : 1),
+	//           state->window.height);
 	// renderer::upload_view(gs.mubo,
 	//                       glm::value_ptr(glm::inverse(*gs.player1_transform)));
 
-	glClearColor(0.8f, 0.12f, 0.12f, 1.0f);
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-	glViewport(0, 0, state->window.width / (gs.is_two_players ? 2 : 1),
-	           state->window.height);
+	// glViewport(0, 0, state->window.width / (gs.is_two_players ? 2 : 1),
+	//            state->window.height);
 
 	renderer::draw_scene(
 		state->scenes_state.scenes.data[state->scenes_state.current.index]
