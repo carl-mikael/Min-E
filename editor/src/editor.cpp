@@ -9,7 +9,7 @@
 #include "bindInputs.h"
 #include "eImGui.h"
 
-#define es /*Get a ref to E_editor_state */                                    \
+#define m_es(state) /*Get a ref to E_editor_state */                           \
 	(*static_cast<editor::editor_state_ *>(state->E_editor_state))
 
 #define m_selected_entity(editor_state)                                        \
@@ -31,10 +31,11 @@ bool select_entity(MinE::engine_state_ *state, const int32_t new_id) noexcept
 		return false;
 	}
 
-	m_selected_entity(state->E_editor_state).id = new_id;
-	es.current_mesh_idx = -1;
-	es.current_texture_idx = -1;
-	LOG("New selected entity: " << m_selected_entity(state->E_editor_state).id);
+	auto &editor_state = m_es(state);
+	editor_state.selected_entity = new_id;
+	editor_state.current_mesh_idx = -1;
+	editor_state.current_texture_idx = -1;
+	LOG("New selected entity: " << editor_state.selected_entity);
 	return true;
 }
 
@@ -52,18 +53,20 @@ void editor::init(MinE::engine_state_ *state) noexcept
 	// game doesn't get a delta from the mouse movement in the editor
 	editor_state_::mouse_pos_ mp{};
 	platform::get_cursor_pos(state->window, mp.x, mp.y);
-	es.game_mouse_pos = mp;
-	es.mouse_pos = mp;
+	m_es(state).game_mouse_pos = mp;
+	m_es(state).mouse_pos = mp;
 
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Normal);
 }
 
 void editor::update(MinE::engine_state_ *state) noexcept
 {
-	platform::get_cursor_pos(state->window, es.mouse_pos.x, es.mouse_pos.y);
+	auto &editor_s = m_es(state);
+	platform::get_cursor_pos(state->window, editor_s.mouse_pos.x,
+	                         editor_s.mouse_pos.y);
 
 	// Only update imgui if we aren't playing
-	if (!es.is_playing)
+	if (!editor_s.is_playing)
 	{
 		editor::imgui_update_begin();
 	}
@@ -88,9 +91,9 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		case (input::state_idx)editor::input_state::ToggleLineMode:
 		{
 			LOG("ToggleLineMode");
-			es.is_line_mode = !es.is_line_mode;
+			editor_s.is_line_mode = !editor_s.is_line_mode;
 			glPolygonMode(GL_FRONT_AND_BACK,
-			              es.is_line_mode ? GL_LINE : GL_FILL);
+			              editor_s.is_line_mode ? GL_LINE : GL_FILL);
 		}
 		break;
 
@@ -98,15 +101,16 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		{
 			LOG("Toggle editor/game");
 			// If you were playing, record the mouse pos
-			if (es.is_playing)
+			if (editor_s.is_playing)
 			{
-				es.game_mouse_pos = es.mouse_pos;
+				editor_s.game_mouse_pos = editor_s.mouse_pos;
 			}
 
-			es.is_playing = !es.is_playing;
-			platform::set_cursor_mode(
-				state->window, es.is_playing ? platform::cursor_mode::Hidden
-											 : platform::cursor_mode::Normal);
+			editor_s.is_playing = !editor_s.is_playing;
+			platform::set_cursor_mode(state->window,
+			                          editor_s.is_playing
+			                              ? platform::cursor_mode::Hidden
+			                              : platform::cursor_mode::Normal);
 		}
 		break;
 
@@ -187,8 +191,14 @@ void editor::update(MinE::engine_state_ *state) noexcept
 				break;
 			}
 
-			core::hide_entity(scene.entities,
-			                  &m_selected_entity(state->E_editor_state));
+			if (editor_s.selected_entity == -1)
+			{
+				LOG("Can't remove when no entity is selected");
+				continue;
+			}
+
+			ecs::entity ecs_entity{(uint32_t)editor_s.selected_entity};
+			core::hide_entity(scene.entities, &ecs_entity);
 
 			// -- Begin: This doesn't work because they just
 			// become hidden and don't move in mem
@@ -218,8 +228,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			}
 
 			LOG("Dir: " << dir);
-			auto &entity = m_selected_entity(state->E_editor_state);
-			const int32_t new_id = (entity.id + dir);
+			const int32_t new_id = (editor_s.selected_entity + dir);
 			select_entity(state, new_id);
 		}
 		break;
@@ -232,23 +241,32 @@ void editor::update(MinE::engine_state_ *state) noexcept
 				break;
 			}
 
+			if (editor_s.selected_entity == -1)
+			{
+				LOG("Can't scroll mesh when no entity is selected");
+				continue;
+			}
+
 			LOG("Comp dir: " << dir);
 			// Yea this shits about to explode any minute, just like everything
 			// else hahah, gl xd
-			auto &entity = m_selected_entity(state->E_editor_state);
+			// auto &entity = m_selected_entity(state->E_editor_state);
 			auto &scene = core::get_current_scene(state->scenes_state);
 			// state->am_state->scenes
 			am::scene_data_ &scene_data = am::get_scene(
 				*state->am_state, am::scene_handle_{scene.am_handle.value});
 
-			GOODERT((entity.id < scene_data.objects_data.ids.size()),
+			GOODERT(((size_t)editor_s.selected_entity <
+			         scene_data.objects_data.ids.size()),
 			        "You need to add new objects_data if you want to get it on "
 			        "a new entity bud");
-			auto mesh_idx = scene_data.objects_data.ids[entity.id];
+
+			auto mesh_idx =
+				scene_data.objects_data.ids[editor_s.selected_entity];
 			// Resetting this to -1 when switching to a new entity
-			const uint32_t old_idx = (es.current_mesh_idx == -1)
+			const uint32_t old_idx = (editor_s.current_mesh_idx == -1)
 			                             ? mesh_idx
-			                             : (int32_t)es.current_mesh_idx;
+			                             : (int32_t)editor_s.current_mesh_idx;
 			const auto new_idx = (old_idx + dir);
 			auto &model_handles = am::get_model_handles(*state->am_state);
 			if (new_idx < 0 || new_idx >= model_handles.size())
@@ -260,14 +278,16 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			LOG("Old idx: " << mesh_idx << " New idx: " << new_idx);
 
 			// Update curent mesh idx for next walk
-			es.current_mesh_idx = new_idx;
+			editor_s.current_mesh_idx = new_idx;
 			// Update the data
-			scene_data.objects_data.ids[entity.id] = new_idx;
+			scene_data.objects_data.ids[editor_s.selected_entity] = new_idx;
 
 			auto &new_mesh = model_handles[new_idx];
 			void *mesh_p;
-			ecs::get_component_chill(m_mesh_storage(scene.entities), entity,
-			                         sizeof(core::mesh_comp), &mesh_p);
+			ecs::get_component_chill(
+				m_mesh_storage(scene.entities),
+				ecs::entity{(uint32_t)editor_s.selected_entity},
+				sizeof(core::mesh_comp), &mesh_p);
 			// Doesn't make copy if you're luucky, because hopefully compiler
 			// optimizes it into prvalue
 			new (mesh_p) core::mesh_comp{core::create_mesh_comp(&new_mesh)};
@@ -284,24 +304,33 @@ void editor::update(MinE::engine_state_ *state) noexcept
 				break;
 			}
 
+			if (editor_s.selected_entity == -1)
+			{
+				LOG("Can't scroll texture when no entity is selected");
+				continue;
+			}
+
 			LOG("Comp dir: " << dir);
 			// Yea this shits about to explode any minute, just like everything
 			// else hahah, gl xd
-			auto &entity = m_selected_entity(state->E_editor_state);
+			// auto &entity = m_selected_entity(state->E_editor_state);
 			auto &scene = core::get_current_scene(state->scenes_state);
 			// state->am_state->scenes
 			am::scene_data_ &scene_data = am::get_scene(
 				*state->am_state, am::scene_handle_{scene.am_handle.value});
 
-			GOODERT((entity.id < scene_data.objects_data.texture_map.size()),
+			GOODERT((editor_s.selected_entity <
+			         scene_data.objects_data.texture_map.size()),
 			        "You need to add new objects_data if you want to get it on "
 			        "a new entity bud, texture");
 
-			auto texture_idx = scene_data.objects_data.texture_map[entity.id];
+			auto texture_idx =
+				scene_data.objects_data.texture_map[editor_s.selected_entity];
 			// Resetting this to -1 when switching to a new entity
-			const uint32_t old_idx = (es.current_texture_idx == -1)
-			                             ? texture_idx
-			                             : (int32_t)es.current_texture_idx;
+			const uint32_t old_idx =
+				(editor_s.current_texture_idx == -1)
+					? texture_idx
+					: (int32_t)editor_s.current_texture_idx;
 
 			const auto new_tex_idx = (old_idx + dir);
 			if (new_tex_idx < 0 ||
@@ -314,16 +343,19 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			LOG("Old idx: " << texture_idx << " New idx: " << new_tex_idx);
 
 			// Update curent mesh idx for next walk
-			es.current_texture_idx = new_tex_idx;
+			editor_s.current_texture_idx = new_tex_idx;
 
 			// Write the new data
-			scene_data.objects_data.texture_map[entity.id] = new_tex_idx;
+			scene_data.objects_data.texture_map[editor_s.selected_entity] =
+				new_tex_idx;
 
 			void *texture_p;
-			ecs::get_component_chill(m_texture_storage(scene.entities), entity,
-			                         sizeof(core::texture_comp), &texture_p);
+			ecs::get_component_chill(
+				m_texture_storage(scene.entities),
+				ecs::entity{(uint32_t)editor_s.selected_entity},
+				sizeof(core::texture_comp), &texture_p);
 			*((uint32_t *)texture_p) = new_tex_idx;
-			LOG("Entity: " << entity.id
+			LOG("Entity: " << editor_s.selected_entity
 			               << " New texture idx: " << *((uint32_t *)texture_p));
 
 			core::upload_scene_data(scene);
@@ -362,7 +394,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 void editor::update_end(MinE::engine_state_ *state) noexcept
 {
-	if (!es.is_playing)
+	if (!m_es(state).is_playing)
 	{
 		editor::imgui_update_end();
 	}

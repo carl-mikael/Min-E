@@ -1,11 +1,6 @@
 #pragma once
 
 #include <cstdint>
-struct opaque_entity
-{
-	// ecs::entity
-	alignas(4) unsigned char mem[4];
-};
 
 namespace input
 {
@@ -24,7 +19,7 @@ struct editor_state_
 {
 	bool is_playing;
 	bool is_line_mode;
-	opaque_entity selected;
+	int32_t selected_entity;
 	int32_t current_mesh_idx;
 	int32_t current_texture_idx;
 	// Record game mouse pos so the game doesn't get a delta when switching back
