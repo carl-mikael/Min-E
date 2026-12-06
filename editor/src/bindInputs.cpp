@@ -25,7 +25,7 @@ void editor::bind_inputs(input::action_owner *editor_p) noexcept
 	                       action_effect::Toggle, key_state::Up};
 
 	meta_key toggle_cursor{editor, (key_state_t)key_state::Pressed,
-	                       (state_idx)input_state::ToggleCursor,
+	                       (state_idx)input_state::ToggleEditorMode,
 	                       action_effect::Toggle, key_state::Up};
 
 	meta_key toggle_scene{editor, (key_state_t)key_state::Pressed,

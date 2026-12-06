@@ -24,10 +24,11 @@ struct tick_timer
 	double last_time;
 };
 
-using input_callback = void (*)(int32_t key, int32_t new_state);
+using f_input_callback = void (*)(int32_t key, int32_t new_state);
+// using f_cursor_callback = void (*)(double x_pos, double y_pos);
 
 bool init(int width, int height, window_data &out_window,
-          input_callback) noexcept;
+          f_input_callback input_callback) noexcept;
 
 inline constexpr float get_aspect(const window_data &window,
                                   const bool is_two_players) noexcept
@@ -55,6 +56,8 @@ void get_cursor_pos(platform::window_data window, double &x_pos,
 
 void set_cursor_pos(platform::window_data window, const double x_pos,
                     const double y_pos) noexcept;
+
+void get_mouse_delta(double &out_dx, double &out_dy) noexcept;
 
 inline double delta_time(const tick_timer &timer) noexcept
 {

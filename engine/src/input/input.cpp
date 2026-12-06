@@ -32,15 +32,15 @@ struct action
 };
 
 // Not really used right now. Saves key state
-std::unordered_map<key, key_data> keys{};
+std::unordered_map<key, key_data> h_keys{};
 // meta_key id to meta_key. Because different 'key's can be bound to the same
 // meta_key. Like 'W', and 'Up'.
-std::unordered_map<meta_key_hash, meta_key> bindings{};
+std::unordered_map<meta_key_hash, meta_key> h_bindings{};
 // The values of each action/state slot
 constinit action actions[sizeof(state_idx) * 8] = {{0}};
 // Map of owner -> dirty actions/states
-std::unordered_map<state_idx, state_idx> owner_to_dirt_actions{};
-constinit uint32_t owner_counter{0};
+std::unordered_map<state_idx, state_idx> h_owner_to_dirt_actions{};
+constinit uint32_t h_owner_counter{0};
 
 constexpr void translate_glfw_codes(const int32_t glfw_key,
                                     const int32_t glfw_state, key &out_key,
@@ -270,9 +270,9 @@ bool legal_state_change(key_state current, key_state new_state) noexcept
 
 void process_data(key_data kd) noexcept
 {
-	GOODERT((bindings.contains(kd.meta_key_id)), "Binding doesn't exist");
+	GOODERT((h_bindings.contains(kd.meta_key_id)), "Binding doesn't exist");
 
-	meta_key &b = bindings[kd.meta_key_id];
+	meta_key &b = h_bindings[kd.meta_key_id];
 	if (!legal_state_change(b.state, kd.state))
 	{
 		// This should happend, and is a branch we want.
@@ -325,7 +325,7 @@ void process_data(key_data kd) noexcept
 
 	// Mark action/binding as dirty
 	// owner_to_dirt_actions[b.owner.id] |= (get_bit(b.action));
-	set_bit(owner_to_dirt_actions[b.owner.id], b.action);
+	set_bit(h_owner_to_dirt_actions[b.owner.id], b.action);
 }
 
 } // namespace
@@ -338,16 +338,16 @@ void input::bind(key k, meta_key b) noexcept
 	key_data kd{};
 	kd.meta_key_id = get_hash(b);
 
-	keys[k] = kd;
+	h_keys[k] = kd;
 
-	if (!bindings.contains(kd.meta_key_id))
+	if (!h_bindings.contains(kd.meta_key_id))
 	{
-		bindings[kd.meta_key_id] = b;
+		h_bindings[kd.meta_key_id] = b;
 	}
 
-	if (!owner_to_dirt_actions.contains(b.owner.id))
+	if (!h_owner_to_dirt_actions.contains(b.owner.id))
 	{
-		owner_to_dirt_actions[b.owner.id] = 0;
+		h_owner_to_dirt_actions[b.owner.id] = 0;
 	}
 }
 
@@ -361,20 +361,20 @@ void input::key_callback(int32_t glfw_key, int32_t glfw_new_state) noexcept
 
 void input::process_callback(key k, key_state new_state) noexcept
 {
-	if (!keys.contains(k))
+	if (!h_keys.contains(k))
 	{
 		LOG("Key isn't bound: " << (key_t)k);
 		return;
 	}
 
-	key_data &kd = keys[k];
+	key_data &kd = h_keys[k];
 	kd.state = new_state;
 	process_data(kd);
 }
 
 dirty_actions_t input::get_dirty_actions(action_owner owner) noexcept
 {
-	state_idx dirty_mask = owner_to_dirt_actions[owner.id];
+	state_idx dirty_mask = h_owner_to_dirt_actions[owner.id];
 	dirty_actions_t dirty_actions{};
 
 	for (size_t i{0}; i < sizeof(state_idx) * 8; ++i)
@@ -391,7 +391,7 @@ dirty_actions_t input::get_dirty_actions(action_owner owner) noexcept
 	}
 
 	// Clear dirty flags
-	owner_to_dirt_actions[owner.id] = 0;
+	h_owner_to_dirt_actions[owner.id] = 0;
 
 	return dirty_actions;
 }
@@ -399,12 +399,12 @@ dirty_actions_t input::get_dirty_actions(action_owner owner) noexcept
 action_owner input::get_new_owner() noexcept
 {
 	// Leaving 0 free.
-	return {++owner_counter};
+	return {++h_owner_counter};
 }
 
 bool input::is_dirty(state_idx action) noexcept
 {
-	for (const auto &pair : owner_to_dirt_actions)
+	for (const auto &pair : h_owner_to_dirt_actions)
 	{
 		if ((pair.second & (1 << action)) != 0)
 		{

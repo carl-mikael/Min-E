@@ -44,12 +44,7 @@ struct player_
 struct game_state
 {
 	player_ player1;
-
 	renderer::camera_ camera;
-
-	vec2d last_cursor_pos{0};
-	vec2d current_cursor_pos{0};
-	vec2d mouse_delta{0};
 };
 
 void create_shader(renderer::shader_program &out_shader) noexcept
@@ -149,9 +144,6 @@ void preloop(MinE::engine_state_ *state)
 	platform::set_cursor_pos(state->window, (double)state->window.width / 2,
 	                         (double)state->window.height / 2);
 
-	platform::get_cursor_pos(state->window, game_state.current_cursor_pos.x,
-	                         game_state.current_cursor_pos.y);
-
 	renderer::use_shader(shader);
 }
 
@@ -188,16 +180,11 @@ void update(MinE::engine_state_ *state)
 #pragma endregion
 
 #pragma region handle-input
-	game_state.last_cursor_pos = game_state.current_cursor_pos;
-	platform::get_cursor_pos(state->window, game_state.current_cursor_pos.x,
-	                         game_state.current_cursor_pos.y);
-
-	game_state.mouse_delta =
-		game_state.current_cursor_pos - game_state.last_cursor_pos;
-
-	if (game_state.mouse_delta != game1::vec2d(0))
+	game1::vec2d mouse_delta{};
+	platform::get_mouse_delta(mouse_delta.x, mouse_delta.y);
+	if (mouse_delta != game1::vec2d(0))
 	{
-		const game1::vec2d rotation = game_state.mouse_delta *
+		const game1::vec2d rotation = mouse_delta *
 		                              (double)game_state.player1.yaw_speed *
 		                              platform::delta_time(state->timer) * -1.;
 

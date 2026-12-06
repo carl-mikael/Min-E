@@ -9,14 +9,25 @@
 
 namespace
 {
-platform::input_callback inp_callback;
+struct vec2d
+{
+	double x_pos;
+	double y_pos;
+};
+
+constinit vec2d h_mouse_pos{0, 0};
+constinit vec2d h_mouse_delta{0, 0};
+
+platform::f_input_callback h_input_callback;
+// platform::f_cursor_callback h_cursor_callback;
 } // namespace
 
 bool platform::init(int window_width, int window_height,
                     window_data &out_window,
-                    input_callback key_callback) noexcept
+                    f_input_callback input_callback) noexcept
 {
-	inp_callback = key_callback;
+	h_input_callback = input_callback;
+	// h_cursor_callback = cursor_callback;
 
 	if (!glfwInit())
 	{
@@ -85,7 +96,7 @@ bool platform::init(int window_width, int window_height,
 
 	glfwSetKeyCallback(out_window.platform_window,
 	                   [](GLFWwindow *, int key, int, int new_state, int)
-	                   { inp_callback(key, new_state); });
+	                   { h_input_callback(key, new_state); });
 
 	return true;
 }
@@ -95,6 +106,13 @@ bool platform::update(const platform::window_data &window,
 {
 	glfwSwapBuffers(window.platform_window);
 	glfwPollEvents();
+	double cursor_xpos{}, cursor_ypos{};
+	glfwGetCursorPos(window.platform_window, &cursor_xpos, &cursor_ypos);
+	h_mouse_delta = {cursor_xpos - h_mouse_pos.x_pos,
+	                 cursor_ypos - h_mouse_pos.y_pos};
+	h_mouse_pos = {cursor_xpos, cursor_ypos};
+
+	// h_cursor_callback(cursor_xpos, cursor_ypos);
 
 	double time = glfwGetTime();
 	timer.last_time = timer.tick_time;
@@ -190,4 +208,15 @@ void platform::set_cursor_pos(platform::window_data window, const double x_pos,
                               const double y_pos) noexcept
 {
 	glfwSetCursorPos(window.platform_window, x_pos, y_pos);
+}
+
+// void platform::get_mouse_delta(double dx, double dy) noexcept
+// {
+//     h_mouse_delta = {}
+// }
+
+void platform::get_mouse_delta(double &out_dx, double &out_dy) noexcept
+{
+	out_dx = h_mouse_delta.x_pos;
+	out_dy = h_mouse_delta.y_pos;
 }

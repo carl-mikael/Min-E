@@ -94,7 +94,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (input::state_idx)editor::input_state::ToggleCursor:
+		case (input::state_idx)editor::input_state::ToggleEditorMode:
 		{
 			LOG("Toggle editor/game");
 			// If you were playing, record the mouse pos
@@ -107,13 +107,6 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			platform::set_cursor_mode(
 				state->window, es.is_playing ? platform::cursor_mode::Hidden
 											 : platform::cursor_mode::Normal);
-
-			// We toggled to playing, use the recorded mouse pos
-			if (es.is_playing)
-			{
-				platform::set_cursor_pos(state->window, es.game_mouse_pos.x,
-				                         es.game_mouse_pos.y);
-			}
 		}
 		break;
 
@@ -177,8 +170,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 				state->am_state->model_handles.handles[model_idx];
 			float pos[3]{0, 0, 0};
 			core::create_entity(current_scene.entities, pos, &model_handle, 0);
-			core::upload_scene_data(
-				core::get_current_scene(state->scenes_state));
+			auto &scene = core::get_current_scene(state->scenes_state);
+			core::upload_scene_data(scene);
 
 			// Select newly created entity
 			select_entity(state, (int32_t)(current_scene.entities.count - 1));

@@ -26,7 +26,7 @@ enum class input_state : uint8_t
 	WriteScene,
 	LoadWrittenScene,
 	ReloadScene,
-	ToggleCursor = 31 // 31 Is the last slot
+	ToggleEditorMode = 31 // 31 Is the last slot
 };
 
 void bind_inputs(input::action_owner *admin_p) noexcept;
