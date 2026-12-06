@@ -54,6 +54,8 @@ void reset_entity_state(core::entity_state_ &entity_state) noexcept
 
 	m_texture_storage(entity_state).components.base = 0;
 	m_texture_storage(entity_state).bookkeeping.base = 0;
+
+	entity_state.count = 0;
 }
 
 void create_entities(core::entity_state_ &entity_state,
