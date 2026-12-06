@@ -1,91 +1,416 @@
 #include "input.h"
-
 #include "../macros.h"
-#include <cassert>
+
+#include <GLFW/glfw3.h>
+#include <cstddef>
 #include <cstdint>
 #include <unordered_map>
-#include <unordered_set>
 
 namespace
 {
-struct input_action
+
+using namespace input;
+
+using meta_key_hash = size_t;
+
+// Per key customization
+struct key_data
 {
-	// 0 reserved for unbound
-	input::input_owner owner;
-	int state_mask;
-	int current_state;
-	void *user_data;
-	void (*user_action)(void *user_data, int new_state);
+	// Which meta_key is this key connected to
+	meta_key_hash meta_key_id;
+
+	// Which state is the key currently in
+	key_state state;
 };
 
-uint32_t id_count{0};
-std::unordered_set<uint32_t> owner_ids{};
+// @TODO: Rename to like input_state
+struct action
+{
+	// What's the value of this action? I.e. -1 when 'A' is preseed and +1 when
+	// 'D' is preseed
+	int32_t value;
+};
 
-// using input_map = std::unordered_map<int, input_action>;
-// player id to their input map
-std::unordered_map<uint32_t, input_action> input_map{};
+// Not really used right now. Saves key state
+std::unordered_map<key, key_data> keys{};
+// meta_key id to meta_key. Because different 'key's can be bound to the same
+// meta_key. Like 'W', and 'Up'.
+std::unordered_map<meta_key_hash, meta_key> bindings{};
+// The values of each action/state slot
+constinit action actions[sizeof(state_idx) * 8] = {{0}};
+// Map of owner -> dirty actions/states
+std::unordered_map<state_idx, state_idx> owner_to_dirt_actions{};
+constinit uint32_t owner_counter{0};
+
+constexpr void translate_glfw_codes(const int32_t glfw_key,
+                                    const int32_t glfw_state, key &out_key,
+                                    key_state &out_state) noexcept
+{
+	// Key
+	switch (glfw_key)
+	{
+	case GLFW_KEY_W:
+	{
+		out_key = key::W;
+	}
+	break;
+
+	case GLFW_KEY_A:
+	{
+		out_key = key::A;
+	}
+	break;
+
+	case GLFW_KEY_S:
+	{
+		out_key = key::S;
+	}
+	break;
+
+	case GLFW_KEY_D:
+	{
+		out_key = key::D;
+	}
+	break;
+
+	case GLFW_KEY_UP:
+	{
+		out_key = key::Up;
+	}
+	break;
+
+	case GLFW_KEY_DOWN:
+	{
+		out_key = key::Down;
+	}
+	break;
+
+	case GLFW_KEY_LEFT:
+	{
+		out_key = key::Left;
+	}
+	break;
+
+	case GLFW_KEY_RIGHT:
+	{
+		out_key = key::Right;
+	}
+	break;
+
+	case GLFW_KEY_SPACE:
+	{
+		out_key = key::Space;
+	}
+	break;
+
+	case GLFW_KEY_ESCAPE:
+	{
+		out_key = key::ESC;
+	}
+	break;
+
+	case GLFW_KEY_F:
+	{
+		out_key = key::F;
+	}
+	break;
+
+	case GLFW_KEY_M:
+	{
+		out_key = key::M;
+	}
+	break;
+
+	case GLFW_KEY_L:
+	{
+		out_key = key::L;
+	}
+	break;
+
+	case GLFW_KEY_T:
+	{
+		out_key = key::T;
+	}
+	break;
+
+	case GLFW_KEY_TAB:
+	{
+		out_key = key::Tab;
+	}
+	break;
+
+	case GLFW_KEY_1:
+	{
+		out_key = key::One;
+	}
+	break;
+
+	case GLFW_KEY_2:
+	{
+		out_key = key::Two;
+	}
+	break;
+
+	case GLFW_KEY_ENTER:
+	{
+		out_key = key::Enter;
+	}
+	break;
+
+	case GLFW_KEY_BACKSPACE:
+	{
+		out_key = key::Back;
+	}
+	break;
+
+	case GLFW_KEY_H:
+	{
+		out_key = key::H;
+	}
+	break;
+
+	case GLFW_KEY_J:
+	{
+		out_key = key::J;
+	}
+	break;
+
+	case GLFW_KEY_K:
+	{
+		out_key = key::K;
+	}
+	break;
+
+	case GLFW_KEY_V:
+	{
+		out_key = key::V;
+	}
+	break;
+
+	case GLFW_KEY_GRAVE_ACCENT:
+	{
+		out_key = key::Tilde;
+	}
+	break;
+
+	case GLFW_KEY_R:
+	{
+		out_key = key::R;
+	}
+	break;
+
+	default:
+	{
+		// GOODERT((false), "Missing translation for glfw key: " << glfw_key);
+		LOG("Missing translation for glfw key: " << glfw_key);
+	}
+	break;
+	}
+
+	// Key state
+	switch (glfw_state)
+	{
+	case GLFW_PRESS:
+	{
+		out_state = key_state::Pressed;
+	}
+	break;
+
+	case GLFW_REPEAT:
+	{
+		out_state = key_state::Down;
+	}
+	break;
+
+	case GLFW_RELEASE:
+	{
+		out_state = key_state::Released;
+	}
+	break;
+
+	default:
+	{
+		GOODERT((false), "State not implemented/translate: " << glfw_state);
+	}
+	break;
+	}
+}
+
+inline constexpr void set_bit(state_idx &bits, state_idx inp_state) noexcept
+{
+	bits |= (1 << inp_state);
+}
+
+inline meta_key_hash get_hash(meta_key binding) noexcept
+{
+	return std::hash<int>()(binding.action) ^
+	       (std::hash<int>()((int32_t)binding.effect) << 1);
+}
+
+bool legal_state_change(key_state current, key_state new_state) noexcept
+{
+	if (current == key_state::Pressed || current == key_state::Down)
+	{
+		if (new_state == key_state::Released || new_state == key_state::Down)
+		{
+			return true;
+		}
+	}
+
+	if (current == key_state::Released || current == key_state::Up)
+	{
+		if (new_state == key_state::Pressed || new_state == key_state::Up)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void process_data(key_data kd) noexcept
+{
+	GOODERT((bindings.contains(kd.meta_key_id)), "Binding doesn't exist");
+
+	meta_key &b = bindings[kd.meta_key_id];
+	if (!legal_state_change(b.state, kd.state))
+	{
+		// This should happend, and is a branch we want.
+		// It happens when multiple keys are bound to the same thing
+		return;
+	}
+
+	// Update state
+	b.state = kd.state;
+
+	// Should new state effect state/action?
+	const bool should_effect =
+		(((key_state_t)b.filter & (key_state_t)kd.state) != 0);
+	if (!should_effect)
+	{
+		// This is fine, and should happen.
+		// I.e when 'W' goes from 'Pressed' to 'Down'. We don't care about that
+		// change and doesn't handle it.
+		return;
+	}
+
+	action &a = actions[b.action];
+
+	switch (b.effect)
+	{
+	case action_effect::Positive:
+	{
+		a.value += (b.state == key_state::Pressed) ? 1 : -1;
+	}
+	break;
+
+	case action_effect::Negative:
+	{
+		a.value -= (b.state == key_state::Pressed) ? 1 : -1;
+	}
+	break;
+
+	case action_effect::Toggle:
+	{
+		a.value = (uint32_t)(!((bool)a.value));
+	}
+	break;
+
+	default:
+	{
+		LOG("Effect not implemented");
+	}
+	break;
+	}
+
+	// Mark action/binding as dirty
+	// owner_to_dirt_actions[b.owner.id] |= (get_bit(b.action));
+	set_bit(owner_to_dirt_actions[b.owner.id], b.action);
+}
+
 } // namespace
 
-namespace input
+void input::bind(key k, meta_key b) noexcept
 {
-void get_owner(input_owner &out_owner) noexcept
-{
-	// Keeps 0 free, so it can be used to check if an input isn't owned
-	out_owner.id = ++id_count;
-	owner_ids.insert(out_owner.id);
-}
+	CHECK((b.action >= 0 && b.action < (state_idx)std::size(actions)),
+	      "Action is out of bounds you tried: " << b.action);
 
-bool bind_key(input_owner owner, int key, int state_mask, void *arg_data,
-              void (*action_func)(void *, int new_state)) noexcept
-{
-	if (!owner_ids.contains(owner.id))
+	key_data kd{};
+	kd.meta_key_id = get_hash(b);
+
+	keys[k] = kd;
+
+	if (!bindings.contains(kd.meta_key_id))
 	{
-		LOG("Owner doesn't exist!");
-		return false;
+		bindings[kd.meta_key_id] = b;
 	}
 
-	if (input_map.contains(key))
+	if (!owner_to_dirt_actions.contains(b.owner.id))
 	{
-		LOG("Key is already bound!");
-		return false;
+		owner_to_dirt_actions[b.owner.id] = 0;
+	}
+}
+
+void input::key_callback(int32_t glfw_key, int32_t glfw_new_state) noexcept
+{
+	key k{};
+	key_state new_state{};
+	translate_glfw_codes(glfw_key, glfw_new_state, k, new_state);
+	process_callback(k, new_state);
+}
+
+void input::process_callback(key k, key_state new_state) noexcept
+{
+	if (!keys.contains(k))
+	{
+		LOG("Key isn't bound: " << (key_t)k);
+		return;
 	}
 
-	input_action ia{.owner = owner,
-	                .state_mask = state_mask,
-	                .current_state = 0,
-	                .user_data = arg_data,
-	                .user_action = action_func};
-	input_map.insert_or_assign(key, ia);
-	return true;
+	key_data &kd = keys[k];
+	kd.state = new_state;
+	process_data(kd);
 }
 
-int get_key_state(int key) noexcept
+dirty_actions_t input::get_dirty_actions(action_owner owner) noexcept
 {
-	GOODERT(input_map.contains(key), "This key havn't been bound: " << key);
-	return input_map.at(key).current_state;
-}
+	state_idx dirty_mask = owner_to_dirt_actions[owner.id];
+	dirty_actions_t dirty_actions{};
 
-bool execute_action(int key, int new_state) noexcept
-{
-	if (!input_map.contains(key))
+	for (size_t i{0}; i < sizeof(state_idx) * 8; ++i)
 	{
-		LOG("Missing input binding");
-		return false;
+		const bool dirt_action = (dirty_mask & 1 << i) != 0;
+		if (!dirt_action)
+		{
+			continue;
+		}
+
+		// Action 0 is reserved
+		action_data ad{(state_idx)i, actions[i].value};
+		dirty_actions.insert(ad);
 	}
 
-	input_action &ia = input_map.at(key);
+	// Clear dirty flags
+	owner_to_dirt_actions[owner.id] = 0;
 
-	ia.current_state = new_state;
-
-	// It. did. not. work
-	// GLFW using 0 for key release state is weird behavior
-	// if ((ia.state_mask & new_state) == 0)
-	// {
-	// 	LOG("FUUUUUUUUUUUU");
-	// 	return false;
-	// }
-
-	ia.user_action(ia.user_data, new_state);
-	return true;
+	return dirty_actions;
 }
-} // namespace input
+
+action_owner input::get_new_owner() noexcept
+{
+	// Leaving 0 free.
+	return {++owner_counter};
+}
+
+bool input::is_dirty(state_idx action) noexcept
+{
+	for (const auto &pair : owner_to_dirt_actions)
+	{
+		if ((pair.second & (1 << action)) != 0)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}

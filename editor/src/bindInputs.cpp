@@ -1,9 +1,9 @@
 #include "bindInputs.h"
-#include "../../engine/src/input/new_input.h"
+#include "input/input.h"
 
-using namespace new_input;
+using namespace input;
 
-void editor::bind_inputs(new_input::action_owner *editor_p) noexcept
+void editor::bind_inputs(input::action_owner *editor_p) noexcept
 {
 	auto &editor = *editor_p;
 

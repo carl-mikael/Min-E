@@ -1,9 +1,9 @@
 #include "editor.h"
-#include "../../engine/src/assetManager.h"
-#include "../../engine/src/input/new_input.h"
-#include "../../engine/src/macros.h"
-#include "../../engine/src/minE.h"
-#include "../../engine/src/util/ecs.h"
+#include "assetManager.h"
+#include "input/input.h"
+#include "macros.h"
+#include "minE.h"
+#include "util/ecs.h"
 #include <glad/glad.h>
 
 #include "bindInputs.h"
@@ -69,24 +69,23 @@ void editor::update(MinE::engine_state_ *state) noexcept
 	}
 
 	// Always pull input
-	new_input::action_owner &editor_inp_owner =
+	input::action_owner &editor_inp_owner =
 		*((editor_state_ *)state->E_editor_state)->inp_owner;
 
-	auto editor_dirt_inp_states =
-		new_input::get_dirty_actions(editor_inp_owner);
+	auto editor_dirt_inp_states = input::get_dirty_actions(editor_inp_owner);
 
 	for (auto &action_data : editor_dirt_inp_states)
 	{
 		switch (action_data.action)
 		{
-		case (new_input::state_idx)editor::input_state::Quit:
+		case (input::state_idx)editor::input_state::Quit:
 		{
 			LOG("Queueing close");
 			platform::qclose(state->window);
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::ToggleLineMode:
+		case (input::state_idx)editor::input_state::ToggleLineMode:
 		{
 			LOG("ToggleLineMode");
 			es.is_line_mode = !es.is_line_mode;
@@ -95,7 +94,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::ToggleCursor:
+		case (input::state_idx)editor::input_state::ToggleCursor:
 		{
 			LOG("Toggle editor/game");
 			// If you were playing, record the mouse pos
@@ -118,7 +117,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::ToggleScene:
+		case (input::state_idx)editor::input_state::ToggleScene:
 		{
 			LOG("Toggle scene!");
 			uint32_t new_scene_idx =
@@ -135,7 +134,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::FirstScene:
+		case (input::state_idx)editor::input_state::FirstScene:
 		{
 			LOG("Using hardcoded file path for first scene");
 			constexpr char second_scene_file[] = "asset/scene/start_up.sid";
@@ -144,7 +143,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::SecondScene:
+		case (input::state_idx)editor::input_state::SecondScene:
 		{
 			LOG("Using hardcoded file path for second scene");
 			constexpr char second_scene_file[] = "asset/scene/scene2.sid";
@@ -153,7 +152,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::AddEntity:
+		case (input::state_idx)editor::input_state::AddEntity:
 		{
 			auto &current_scene = core::get_current_scene(state->scenes_state);
 
@@ -186,7 +185,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::RemoveEntity:
+		case (input::state_idx)editor::input_state::RemoveEntity:
 		{
 			auto &scene = core::get_current_scene(state->scenes_state);
 			if (scene.entities.count == 0)
@@ -217,7 +216,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::ScrollEntity:
+		case (input::state_idx)editor::input_state::ScrollEntity:
 		{
 			const int32_t dir = action_data.value;
 			if (dir == 0)
@@ -232,7 +231,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::ScrollMesh:
+		case (input::state_idx)editor::input_state::ScrollMesh:
 		{
 			const int32_t dir = action_data.value;
 			if (dir == 0)
@@ -284,7 +283,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::ScrollTexture:
+		case (input::state_idx)editor::input_state::ScrollTexture:
 		{
 			const int32_t dir = action_data.value;
 			if (dir == 0)
@@ -338,20 +337,20 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::WriteScene:
+		case (input::state_idx)editor::input_state::WriteScene:
 		{
 			core::write_scene(written_scene_path, state);
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::LoadWrittenScene:
+		case (input::state_idx)editor::input_state::LoadWrittenScene:
 		{
 			core::set_scene(state, written_scene_path);
 			select_entity(state, 0);
 		}
 		break;
 
-		case (new_input::state_idx)editor::input_state::ReloadScene:
+		case (input::state_idx)editor::input_state::ReloadScene:
 		{
 			core::reload_current_scene(state);
 			select_entity(state, 0);

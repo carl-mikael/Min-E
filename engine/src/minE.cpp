@@ -1,7 +1,7 @@
 #include "minE.h"
 #include "assetManager.h"
 #include "core/sceneFace.h"
-#include "input/new_input.h"
+#include "input/input.h"
 #include "macros.h"
 #include "renderer/renderer.h"
 
@@ -77,7 +77,7 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 #endif
 	};
 
-	CHECK(platform::init(800, 600, state.window, new_input::key_callback),
+	CHECK(platform::init(800, 600, state.window, input::key_callback),
 	      "Platform init failed");
 
 	// Creating and allocating rendering stuff here
@@ -89,7 +89,7 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 
 #ifdef EDITOR
 	LOG("Init Editor");
-	new_input::action_owner editor = new_input::get_new_owner();
+	input::action_owner editor = input::get_new_owner();
 	((editor::editor_state_ *)state.E_editor_state)->inp_owner = &editor;
 	editor::init(&state);
 #endif

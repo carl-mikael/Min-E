@@ -1,8 +1,8 @@
 #include "gInput.h"
 
-void game1::bind_inputs(new_input::action_owner player1) noexcept
-{ // Scope where I'm using new_input namespace for temp stuff
-	using namespace new_input;
+void game1::bind_inputs(input::action_owner player1) noexcept
+{ // Scope where I'm using input namespace for temp stuff
+	using namespace input;
 
 	// Key, When it should be marked as changed, State, Effect, initial
 	// state

@@ -28,10 +28,6 @@ kanban-plugin: board
 
 - [ ] Should prob handle removing comps/marking them dirty, in ECS... And if you mark them as dirty you should prob be able to reuse them... aaand you should handle walking entities, so the editor doesn't select dirty ones
 - [ ] The editor should be at least slightly more efficient than editing the scene file itself
-- [ ] Project structure
-	- [x] Engine
-	- [ ] Folders
-	- [x] Game
 
 
 ## Now
@@ -40,6 +36,10 @@ kanban-plugin: board
 
 ## Done
 
+- [ ] Project structure
+	- [x] Engine
+	- [x] Folders
+	- [x] Game
 - [ ] Editor should be capable of:
 	- [x] Spawning objects
 	- [x] Selecting objects

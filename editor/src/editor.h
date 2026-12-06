@@ -7,7 +7,7 @@ struct opaque_entity
 	alignas(4) unsigned char mem[4];
 };
 
-namespace new_input
+namespace input
 {
 struct action_owner;
 }
@@ -33,7 +33,7 @@ struct editor_state_
 	{
 		double x, y;
 	} game_mouse_pos, mouse_pos;
-	new_input::action_owner *inp_owner;
+	input::action_owner *inp_owner;
 };
 
 void init(MinE::engine_state_ *state) noexcept;

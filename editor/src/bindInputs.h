@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-namespace new_input
+namespace input
 {
 struct action_owner;
 };
@@ -29,6 +29,6 @@ enum class input_state : uint8_t
 	ToggleCursor = 31 // 31 Is the last slot
 };
 
-void bind_inputs(new_input::action_owner *admin_p) noexcept;
+void bind_inputs(input::action_owner *admin_p) noexcept;
 
 } // namespace editor

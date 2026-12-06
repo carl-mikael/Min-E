@@ -193,25 +193,25 @@ bool renderer::create_program(const std::string_view &glsl_semantics,
 	return true;
 }
 
-void renderer::upload_projection(camera_ubo mubo, const float *m44) noexcept
+void renderer::upload_projection(camera_ camera, const float *m44) noexcept
 {
-	glNamedBufferSubData(mubo.handle, 0, M44Size, m44);
+	glNamedBufferSubData(camera.handle, 0, M44Size, m44);
 }
 
-void renderer::upload_view(camera_ubo mubo, const float *m44) noexcept
+void renderer::upload_view(camera_ camera, const float *m44) noexcept
 {
-	glNamedBufferSubData(mubo.handle, M44Size, M44Size, m44);
+	glNamedBufferSubData(camera.handle, M44Size, M44Size, m44);
 }
 
-renderer::camera_ubo renderer::create_matrix_ubo() noexcept
+renderer::camera_ renderer::create_matrix_ubo() noexcept
 {
 	GLuint ubo;
 	glCreateBuffers(1, &ubo);
-	camera_ubo mubo{.handle = ubo};
+	camera_ camera{.handle = ubo};
 	glNamedBufferStorage(ubo, 2 * M44Size, nullptr, GL_DYNAMIC_STORAGE_BIT);
 
 	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_MATRICES, ubo);
-	return mubo;
+	return camera;
 }
 
 void renderer::create_texture_map(const uint32_t layers,

@@ -21,7 +21,7 @@ struct shader_program
 	uint32_t program;
 };
 
-struct camera_ubo
+struct camera_
 {
 	uint32_t handle;
 };
@@ -164,13 +164,13 @@ bool create_program(const std::string_view &glsl_semantics,
                     shader_program &out_program) noexcept;
 
 // m44 should be 64 bytes
-void upload_projection(camera_ubo mubo, const float *m44) noexcept;
+void upload_projection(camera_ camera, const float *m44) noexcept;
 
 // m44 should be 64 bytes
-void upload_view(camera_ubo mubo, const float *m44) noexcept;
+void upload_view(camera_ camera, const float *m44) noexcept;
 
 [[nodiscard]]
-camera_ubo create_matrix_ubo() noexcept;
+camera_ create_matrix_ubo() noexcept;
 
 void create_texture_map(const uint32_t layers,
                         texture_map_ &out_tex_map) noexcept;
