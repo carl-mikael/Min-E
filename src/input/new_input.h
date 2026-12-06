@@ -34,6 +34,7 @@ enum class key : key_t
 	K,
 	V,
 	Tilde,
+	R,
 };
 
 using key_state_t = uint8_t;

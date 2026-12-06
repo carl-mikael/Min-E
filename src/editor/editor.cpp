@@ -33,6 +33,7 @@ bool select_entity(MinE::engine_state_ *state, const int32_t new_id) noexcept
 
 	m_selected_entity(state->E_editor_state).id = new_id;
 	es.current_mesh_idx = -1;
+	es.current_texture_idx = -1;
 	LOG("New selected entity: " << m_selected_entity(state->E_editor_state).id);
 	return true;
 }
@@ -346,6 +347,13 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		case (new_input::state_idx)editor::input_state::LoadWrittenScene:
 		{
 			core::set_scene(state, written_scene_path);
+			select_entity(state, 0);
+		}
+		break;
+
+		case (new_input::state_idx)editor::input_state::ReloadScene:
+		{
+			core::reload_current_scene(state);
 			select_entity(state, 0);
 		}
 		break;
