@@ -1,4 +1,4 @@
-#include "glError.h"
+#include "../src/glError.h"
 #include "macros.h"
 
 #include <glad/glad.h>

@@ -1,5 +1,5 @@
 #include "bindInputs.h"
-#include "../input/new_input.h"
+#include "../../engine/src/input/new_input.h"
 
 using namespace new_input;
 

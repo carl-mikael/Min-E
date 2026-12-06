@@ -16,7 +16,7 @@ option("log")
 option_end()
 
 option("custom-loader")
-    set_default(true)
+    set_default(false)
     set_showmenu(true)
     set_description("Use custom loader? Otherwise integrated")
     add_defines("MINE_LOADER")
@@ -68,11 +68,11 @@ add_requires("glad v0.1.36", { configs = {
 
 target("Min-E")
     set_languages("c++20")
-    set_kind("binary")
-    add_files("src/**.cpp")
+    set_kind("static")
+    add_files("engine/src/**.cpp")
+    add_includedirs("engine/src", { public = true })
 
-    remove_files("src/dirty.cpp")
-    remove_files("src/game1.cpp")
+    remove_files("engine/src/dirty.cpp")
 
     add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore", "imgui")
     add_options("log", "custom-loader", "editor")
@@ -82,66 +82,52 @@ target("Min-E")
         add_defines("DEBUG")
 	end
 
+	if has_config("editor") then
+        add_files("/editor/**.cpp")
+        add_packages("imgui")
+    end
+
     after_build( function (target)
-        os.cp("$(projectdir)/src/shader", target:targetdir())
-        os.cp("$(projectdir)/asset/", target:targetdir())
-        os.cp("$(projectdir)/src/" .. GLSL_SEMANTICS, target:targetdir())
+        os.cp("$(projectdir)/engine/shader/", target:targetdir())
+        os.cp("$(projectdir)/engine/src/" .. GLSL_SEMANTICS, target:targetdir())
     end)
 
 target("Game")
     set_languages("c++20")
     set_kind("binary")
-    add_files("src/**.cpp")
+    add_deps("Min-E")
+    add_files("game1/**.cpp")
 
-    remove_files("src/main.cpp")
-    remove_files("src/dirty.cpp")
+    add_packages("glm")
 
-    add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore")
-    add_options("log", "custom-loader", "editor")
-    add_defines("GLFW_INCLUDE_NONE")
-
-    if has_config("editor") then
-        add_packages("imgui")
-        else
-        remove_files("src/editor/**.cpp")
-    end
-
-    if is_mode("debug") then
-        add_defines("DEBUG")
-	end
-
-	set_rundir("$(projectdir)")
+	set_rundir("$(projectdir)/game1")
 
     after_build( function (target)
-        os.cp("$(projectdir)/shader", target:targetdir())
-        os.cp("$(projectdir)/asset/", target:targetdir())
-        os.cp("$(projectdir)/src/" .. GLSL_SEMANTICS, target:targetdir())
+        os.cp("$(projectdir)/game1/asset/", target:targetdir())
     end)
 
 
-target("Testing")
-    set_languages("c++20")
-    set_kind("binary")
+-- target("Testing")
+--     set_languages("c++20")
+--     set_kind("binary")
 
-    add_files("src/util/**.cpp")
-    add_files("src/input/new_input.cpp")
-    add_files("testing/**.cpp")
+--     add_files("engine/src/util/**.cpp")
+--     add_files("engine/src/input/new_input.cpp")
+--     add_files("testing/**.cpp")
 
-    remove_files("src/main.cpp")
+--     add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore")
+--     add_options("log", "custom-loader")
+--     add_defines("GLFW_INCLUDE_NONE")
 
-    add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore")
-    add_options("log", "custom-loader")
-    add_defines("GLFW_INCLUDE_NONE")
+--     if is_mode("debug") then
+--         add_defines("DEBUG")
+--     end
 
-    if is_mode("debug") then
-        add_defines("DEBUG")
-    end
-
-    after_build( function (target)
-        os.cp("$(projectdir)/src/shader", target:targetdir())
-        os.cp("$(projectdir)/asset/", target:targetdir())
-        os.cp("$(projectdir)/src/" .. GLSL_SEMANTICS, target:targetdir())
-    end)
+--     after_build( function (target)
+--         os.cp("$(projectdir)/src/shader", target:targetdir())
+--         os.cp("$(projectdir)/asset/", target:targetdir())
+--         os.cp("$(projectdir)/src/" .. GLSL_SEMANTICS, target:targetdir())
+--     end)
 
 
 --
