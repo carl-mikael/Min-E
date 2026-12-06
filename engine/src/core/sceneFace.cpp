@@ -9,6 +9,7 @@
 #include "glm/ext/matrix_transform.hpp"
 #include "glm/ext/vector_float3.hpp"
 #include "glm/gtc/type_ptr.hpp"
+#include "util/ecs.h"
 #include <cstdint>
 #include <fstream>
 #include <vector>
@@ -363,6 +364,20 @@ bool core::write_scene(const char *const in_scene_file,
 
 	for (size_t i{0}; i < am_scene.objects_data.ids.size(); ++i)
 	{
+		renderer::draw_command *mesh{};
+		ecs::get_component_chill(m_mesh_storage(scene.entities),
+		                         ecs::entity{(uint32_t)i},
+		                         sizeof(core::mesh_comp), (void **)&mesh);
+
+		// As of writing (aaagh), entities are hidden instead of removed. So, to
+		// not render the "removed" entities when loading this scene again,
+		// don't write them to disk.
+		const bool entity_has_been_removed = (mesh->instance_count == 0);
+		if (entity_has_been_removed)
+		{
+			continue;
+		}
+
 		file << "o " << am_scene.objects_data.ids[i] << " "
 			 << am_scene.objects_data.texture_map[i] << " ";
 		write_help(file, reinterpret_cast<float *>(
@@ -371,7 +386,6 @@ bool core::write_scene(const char *const in_scene_file,
 	}
 
 	file.close();
-	LOG("YYYYAAAAAAAAAAH");
 
 	return true;
 }
