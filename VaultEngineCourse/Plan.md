@@ -6,4 +6,5 @@ Next week the assignment is "Hot Reloading".
 - Ability to replay player input
 - Implement hod reloading for at least one function.
 
-Ok I'll start by adding the player back.
+- [x] Ok I'll start by adding the player back.
+- [x] Crash when I tried swapping texture  

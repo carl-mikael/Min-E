@@ -16,8 +16,6 @@ kanban-plugin: board
 - [ ] Window resizing
 - [ ] Engine Overview
 - [ ] add second player back
-- [ ] Multiple scenes, same vao.
-	Right now creating a new scene is a new vao, reuploading everything twice.
 - [ ] GPU Memory
 	- [ ] Let user decide how much to allocate, instead of max.
 	- [ ] Track how much is allocated
@@ -36,6 +34,8 @@ kanban-plugin: board
 
 ## Done
 
+- [ ] Multiple scenes, same vao.
+	Right now creating a new scene is a new vao, reuploading everything twice.
 - [ ] Project structure
 	- [x] Engine
 	- [x] Folders
