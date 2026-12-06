@@ -193,7 +193,7 @@ void preloop(MinE::engine_state_ *state)
 	renderer::upload_textures(state->rend_state.tex_storage, 0, textures_data,
 	                          std::size(textures_data));
 
-	core::scene_input_ scene_input{"asset/scene/start_up.sid", 100, 0};
+	core::scene_input_ scene_input{"asset/scene/written.sid", 100, 0};
 	core::scene_handle_ scene{};
 	core::add_scene(state, scene_input, scene);
 	// Set scene to first scene
