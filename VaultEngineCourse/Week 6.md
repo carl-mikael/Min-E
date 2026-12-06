@@ -1,3 +1,5 @@
+- I now have created, possibly, the worst creation of all time, meant to represent an editor. I might actually fail the "The editor should be at least *slightly* more efficient than editing the scene file itself...". I would like to work more on it so it doesn't suck, still very excited about making a procedural system to generate entities and their values. But, I think I need to work on what I have so far. I.e. my ECS system doesn't really do much, it should probably be able to handle "deletion" for real instead of hiding components... I need to add the player back. Yeah, I've some  stuff to do before I add more new cool shit. faaah.
+
 - prvalue is value that doesn't have memory yet, so you can't access members of it or get its address. It's like an instruction on how to create an object. If a function return T{values} it returns a prvalue. It stands for pure rvalue. I think RVO stands for return value optimization.
 - There's also NRVO named return value optimization and I'm not sure about the details but if you're lucky (lol) the named value is part of the callers scope. I want to learn more about this.
 

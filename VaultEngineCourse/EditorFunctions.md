@@ -8,6 +8,7 @@ Current limitations:
 Editor should have access to:
 - [x] A function that takes a scene file path which it can read, and load.
 - [x] A function that takes a scene file path which it can write the current entity state to.
+- [x] A function to reload a scene from disk
 
 - [x] (Not specific to engine) Update render command after changing engine state
 	- [x] Create Scene: Should create all needed buffers

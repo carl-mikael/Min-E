@@ -21,20 +21,13 @@ kanban-plugin: board
 - [ ] GPU Memory
 	- [ ] Let user decide how much to allocate, instead of max.
 	- [ ] Track how much is allocated
+- [ ] [[Editor]]
 
 
 ## Next
 
-- [ ] Editor should be capable of:
-	- [ ] Spawning objects
-	- [ ] Selecting objects
-	- [ ] Deleting objects
-	- [ ] Swapping mesh of selected object
-	- [ ] Swapping texture of selected object
-	- [ ] Save the scene to disk
-	- [ ] Reloading the scene from disk
-- [ ] The editor should be at least slightly more efficient than editing the scene file itself
 - [ ] Should prob handle removing comps/marking them dirty, in ECS... And if you mark them as dirty you should prob be able to reuse them... aaand you should handle walking entities, so the editor doesn't select dirty ones
+- [ ] The editor should be at least slightly more efficient than editing the scene file itself
 - [ ] Project structure
 	- [x] Engine
 	- [ ] Folders
@@ -43,11 +36,18 @@ kanban-plugin: board
 
 ## Now
 
-- [ ] [[Editor]]
 
 
 ## Done
 
+- [ ] Editor should be capable of:
+	- [x] Spawning objects
+	- [x] Selecting objects
+	- [x] Deleting objects
+	- [x] Swapping mesh of selected object
+	- [x] Swapping texture of selected object
+	- [x] Save the scene to disk
+	- [x] Reloading the scene from disk
 - [ ] Mouse
 	- [x] Toggle visibility
 	- [ ] Toggle camera control
