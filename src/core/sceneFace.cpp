@@ -43,6 +43,18 @@ void create_entity_state(core::entity_state_ &out_entity_state,
 	      "Failed to create texture_storage");
 }
 
+void reset_entity_state(core::entity_state_ &entity_state) noexcept
+{
+	m_transform_storage(entity_state).components.base = 0;
+	m_transform_storage(entity_state).bookkeeping.base = 0;
+
+	m_mesh_storage(entity_state).components.base = 0;
+	m_mesh_storage(entity_state).bookkeeping.base = 0;
+
+	m_texture_storage(entity_state).components.base = 0;
+	m_texture_storage(entity_state).bookkeeping.base = 0;
+}
+
 void create_entities(core::entity_state_ &entity_state,
                      am::scene_data_ &scene_data,
                      const am::model_handles_ &model_handles) noexcept
@@ -248,6 +260,24 @@ void core::set_scene(MinE::engine_state_ *state,
 	renderer::use_draw_commands(rend_scene.commands);
 	renderer::use_instance_offsets(state->rend_state,
 	                               rend_scene.instance_offsets);
+}
+
+void core::reload_current_scene(MinE::engine_state_ *state) noexcept
+{
+	// Reload asset
+	auto &scene = core::get_current_scene(state->scenes_state);
+	auto am_handle = am::scene_handle_{scene.am_handle.value};
+	auto &file = am::get_scene_file(*state->am_state, am_handle);
+	auto &scene_data = am::get_scene(*state->am_state, am_handle);
+	am::reload_scene(scene_data, file);
+
+	am::model_handles_ &model_handles = state->am_state->model_handles;
+
+	reset_entity_state(scene.entities);
+
+	create_entities(scene.entities, scene_data, model_handles);
+
+	upload_scene_data(scene);
 }
 
 void core::upload_scene_data(scene_ &scene) noexcept
