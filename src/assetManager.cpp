@@ -84,6 +84,95 @@ bool load_asset(const char *const file, am::models_data &out_models) noexcept
 
 	return true;
 }
+
+void parse_scene(std::ifstream &file_stream,
+                 am::scene_data_ &out_scene) noexcept
+{
+	std::string_view line_view{};
+	std::string_view token{};
+	std::string line{};
+	while (std::getline(file_stream, line))
+	{
+		line_view = line;
+		size_t delim_idx = line_view.find_first_of(" ");
+		token = line_view.substr(0, delim_idx);
+
+		// Didn't find delim: skip to next line
+		if (std::string_view::npos == delim_idx)
+		{
+			continue;
+		}
+
+		// Parse token. Pack char tokens into uint32_t to use switch
+		switch (util::pack_as_int(token.data(), (int)delim_idx))
+		{
+		case util::pack_as_int("sid", 3):
+		{
+			// It's not used for anything right now.
+			LOG("Ignoring sid id");
+			// util::set_values(delim_idx, line, &new_scene.id, " ", 1);
+		}
+		break;
+
+		case util::pack_as_int("#", 1):
+			break;
+
+		case util::pack_as_int("\r", 1):
+			break;
+
+		case util::pack_as_int("o", 1):
+		{
+			// Multiples objects with the same id is allowd: same mesh data but
+			// seperate instance groups
+			uint32_t mesh_idx{};
+			util::set_values(delim_idx, line, &mesh_idx, " ", 1);
+			out_scene.objects_data.ids.push_back(mesh_idx);
+			uint32_t texture_idx{};
+			util::set_values(delim_idx, line, &texture_idx, " ", 1);
+			out_scene.objects_data.texture_map.push_back(texture_idx);
+			std::vector<float> &vertices = out_scene.objects_data.positions;
+			uint32_t instance_count{0};
+
+			while (true)
+			{
+				++instance_count;
+				float pos[3];
+
+				bool consumed_line =
+					util::set_values(delim_idx, line, &pos[0], " /", 3);
+
+				vertices.push_back(pos[0]);
+				vertices.push_back(pos[1]);
+				vertices.push_back(pos[2]);
+
+				if (consumed_line)
+				{
+					break;
+				}
+			}
+
+			out_scene.objects_data.instance_counts.push_back(instance_count);
+		}
+		break;
+
+		case util::pack_as_int("sp", 2):
+		{
+			util::set_values(delim_idx, line, &out_scene.start_pos[0], " /", 3);
+		}
+		break;
+
+		case util::pack_as_int("gp", 2):
+		{
+			util::set_values(delim_idx, line, &out_scene.goal_pos[0], " /", 3);
+		}
+		break;
+
+		default:
+			break;
+		}
+	}
+}
+
 } // namespace
 
 bool am::load_models(const char *const files[], const uint32_t file_count,
@@ -137,92 +226,30 @@ bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
 		return false;
 	}
 
-	std::string_view line_view{};
-	std::string_view token{};
-	std::string line{};
-	while (std::getline(file_stream, line))
-	{
-		line_view = line;
-		size_t delim_idx = line_view.find_first_of(" ");
-		token = line_view.substr(0, delim_idx);
-
-		// Didn't find delim: skip to next line
-		if (std::string_view::npos == delim_idx)
-		{
-			continue;
-		}
-
-		// Parse token. Pack char tokens into uint32_t to use switch
-		switch (util::pack_as_int(token.data(), (int)delim_idx))
-		{
-		case util::pack_as_int("sid", 3):
-		{
-			// It's not used for anything right now.
-			LOG("Ignoring sid id");
-			// util::set_values(delim_idx, line, &new_scene.id, " ", 1);
-		}
-		break;
-
-		case util::pack_as_int("#", 1):
-			break;
-
-		case util::pack_as_int("\r", 1):
-			break;
-
-		case util::pack_as_int("o", 1):
-		{
-			// Multiples objects with the same id is allowd: same mesh data but
-			// seperate instance groups
-			uint32_t mesh_idx{};
-			util::set_values(delim_idx, line, &mesh_idx, " ", 1);
-			new_scene.objects_data.ids.push_back(mesh_idx);
-			uint32_t texture_idx{};
-			util::set_values(delim_idx, line, &texture_idx, " ", 1);
-			new_scene.objects_data.texture_map.push_back(texture_idx);
-			std::vector<float> &vertices = new_scene.objects_data.positions;
-			uint32_t instance_count{0};
-
-			while (true)
-			{
-				++instance_count;
-				float pos[3];
-
-				bool consumed_line =
-					util::set_values(delim_idx, line, &pos[0], " /", 3);
-
-				vertices.push_back(pos[0]);
-				vertices.push_back(pos[1]);
-				vertices.push_back(pos[2]);
-
-				if (consumed_line)
-				{
-					break;
-				}
-			}
-
-			new_scene.objects_data.instance_counts.push_back(instance_count);
-		}
-		break;
-
-		case util::pack_as_int("sp", 2):
-		{
-			util::set_values(delim_idx, line, &new_scene.start_pos[0], " /", 3);
-		}
-		break;
-
-		case util::pack_as_int("gp", 2):
-		{
-			util::set_values(delim_idx, line, &new_scene.goal_pos[0], " /", 3);
-		}
-		break;
-
-		default:
-			break;
-		}
-	}
+	parse_scene(file_stream, new_scene);
 
 	file_stream.close();
 	am_state.scenes.data.push_back(new_scene);
+	return true;
+}
+
+bool am::reload_scene(scene_data_ &scene_data, const file_ &file) noexcept
+{
+	std::string file_path{file.name, file.len};
+	LOG("Reloading scene: " << file_path);
+	std::ifstream file_stream{file_path, std::ios::binary};
+	if (!file_stream.is_open())
+	{
+		LOG("Failed to reload scene: " << file_path);
+		return false;
+	}
+
+	// Reset scene data
+	scene_data = scene_data_{};
+	parse_scene(file_stream, scene_data);
+
+	file_stream.close();
+
 	return true;
 }
 

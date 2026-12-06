@@ -119,6 +119,8 @@ bool load_models(const char *const in_model_files[], const uint32_t file_count,
 // Load scene data from disk
 bool load_scene(const char *const in_scene_file, am_state_ &am_state) noexcept;
 
+bool reload_scene(scene_data_ &scene_data, const file_ &file) noexcept;
+
 bool load_textures(am::am_state_ &state, const char *const in_texture_files[],
                    const size_t texture_count,
                    const unsigned char *out_texture_data_arr[]) noexcept;
@@ -130,6 +132,13 @@ inline constexpr scene_data_ &get_scene(am_state_ &state,
                                         const scene_handle_ handle) noexcept
 {
 	return state.scenes.data[handle.value];
+}
+
+[[nodiscard]]
+inline constexpr file_ &get_scene_file(am_state_ &state,
+                                       const scene_handle_ handle) noexcept
+{
+	return state.scenes.files[handle.value];
 }
 
 [[nodiscard]]
