@@ -175,7 +175,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			// Get handle
 			const am::model_handle &model_handle =
 				state->am_state->model_handles.handles[model_idx];
-			core::create_entity(current_scene.entities, &model_handle, 0);
+			float pos[3]{0, 0, 0};
+			core::create_entity(current_scene.entities, pos, &model_handle, 0);
 			core::upload_scene_data(
 				core::get_current_scene(state->scenes_state));
 

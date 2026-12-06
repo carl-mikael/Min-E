@@ -6,6 +6,7 @@
 #include "../util/ecs.h"
 
 #include "glm/ext/matrix_float4x4.hpp"
+#include "glm/ext/matrix_transform.hpp"
 #include "glm/ext/vector_float3.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include <cstdint>
@@ -43,7 +44,7 @@ void create_entity_state(core::entity_state_ &out_entity_state,
 }
 
 void create_entities(core::entity_state_ &entity_state,
-                     const am::scene_data_ &scene_data,
+                     am::scene_data_ &scene_data,
                      const am::model_handles_ &model_handles) noexcept
 {
 	const int entity_count{
@@ -54,6 +55,7 @@ void create_entities(core::entity_state_ &entity_state,
 	{
 		const uint32_t model_handle_idx = scene_data.objects_data.ids[i];
 		core::create_entity(entity_state,
+		                    &(scene_data.objects_data.positions[i * 3]),
 		                    &model_handles.handles[model_handle_idx],
 		                    tex_t{scene_data.objects_data.texture_map[i]});
 	}
@@ -77,7 +79,7 @@ core::create_mesh_comp(const am::model_handle *model_handle) noexcept
 	return mesh;
 }
 
-void core::create_entity(core::entity_state_ &entity_state,
+void core::create_entity(core::entity_state_ &entity_state, const float pos[3],
                          const am::model_handle *model_handle,
                          const tex_t texture_idx) noexcept
 {
@@ -94,6 +96,8 @@ void core::create_entity(core::entity_state_ &entity_state,
 		*reinterpret_cast<ecs::storage *>(entity_state.transform_storage.mem),
 		new_entity, core::transform_comp{});
 	new (transform->value) glm::mat4{1};
+	*reinterpret_cast<glm::mat4 *>(transform->value) =
+		glm::translate(glm::mat4{1}, glm::vec3{pos[0], pos[1], pos[2]});
 
 	auto mesh = ecs::add_raw(
 		*reinterpret_cast<ecs::storage *>(entity_state.mesh_storage.mem),
@@ -102,10 +106,9 @@ void core::create_entity(core::entity_state_ &entity_state,
 	GOODERT((&mesh->value[0] != nullptr), "Mesh value is nullptr");
 	new (mesh->value) core::mesh_comp{create_mesh_comp(model_handle)};
 
-	auto texture = ecs::add_raw(
+	ecs::add_raw(
 		*reinterpret_cast<ecs::storage *>(entity_state.texture_storage.mem),
-		new_entity, core::texture_comp{});
-	texture->value = texture_idx;
+		new_entity, core::texture_comp{.value = texture_idx});
 }
 
 void core::hide_entity(core::entity_state_ &entity_state,

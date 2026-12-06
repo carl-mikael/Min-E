@@ -19,7 +19,8 @@ struct entity;
 namespace am
 {
 struct model_handle;
-}
+struct objects_data;
+} // namespace am
 
 namespace MinE
 {
@@ -111,7 +112,7 @@ struct scenes_
 mesh_comp create_mesh_comp(const am::model_handle *model_handle) noexcept;
 
 // Create and add entity to current entity state
-void create_entity(core::entity_state_ &entity_state,
+void create_entity(core::entity_state_ &entity_state, const float pos[3],
                    const am::model_handle *model_handle,
                    const uint32_t texture_idx) noexcept;
 
