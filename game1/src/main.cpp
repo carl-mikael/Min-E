@@ -138,12 +138,11 @@ void preloop(MinE::engine_state_ *state)
 	game_state.player1.inp_handle = input::get_new_owner();
 	game1::bind_inputs(game_state.player1.inp_handle);
 
-	renderer::shader_program shader{};
-	game1::create_shader(shader);
-
 	platform::set_cursor_pos(state->window, (double)state->window.width / 2,
 	                         (double)state->window.height / 2);
 
+	renderer::shader_program shader{};
+	game1::create_shader(shader);
 	renderer::use_shader(shader);
 }
 

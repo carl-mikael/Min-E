@@ -323,7 +323,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 				*state->am_state, am::scene_handle_{scene.am_handle.value});
 
 			GOODERT((editor_s.selected_entity <
-			         scene_data.objects_data.texture_map.size()),
+			         (decltype(editor_state_::selected_entity))
+			             scene_data.objects_data.texture_map.size()),
 			        "You need to add new objects_data if you want to get it on "
 			        "a new entity bud, texture");
 

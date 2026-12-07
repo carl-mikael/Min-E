@@ -1,5 +1,4 @@
 #include "assetManager.h"
-#include "core/sceneFace.h"
 #include "macros.h"
 #include "util/util.h"
 #include <algorithm>
