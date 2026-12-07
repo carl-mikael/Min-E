@@ -20,20 +20,38 @@ kanban-plugin: board
 	- [ ] Let user decide how much to allocate, instead of max.
 	- [ ] Track how much is allocated
 - [ ] [[Editor]]
+- [ ] Should prob handle removing comps/marking them dirty, in ECS... And if you mark them as dirty you should prob be able to reuse them... aaand you should handle walking entities, so the editor doesn't select dirty ones
 
 
 ## Next
 
-- [ ] Should prob handle removing comps/marking them dirty, in ECS... And if you mark them as dirty you should prob be able to reuse them... aaand you should handle walking entities, so the editor doesn't select dirty ones
-- [ ] The editor should be at least slightly more efficient than editing the scene file itself
+- [ ] Obj files hot reloading
+- [ ] textures hot reloading
+- [ ] Dirty flag pattern should be used to solve shader dependencies caused by hot reloading
+- [ ] Hot reloading should be triggered automatically
+- [ ] Reloading a shader that turns out to be invalid (in the linking stage), a reasonable error message should occur once, after which the dirt flag is cleared
+- [ ] Ensure that the asset pipeline isn't too convoluted
+- [ ] Ability to save the current state of the program, then return to it at (roughly) any point
+- [ ] Ability to start recording player input
+- [ ] Ability to replay recorded input
+- [ ] Implement code hot reloading of at least one function
 
 
 ## Now
 
+- [ ] Shaders hot reloading
+	- [ ] Store shader programfile path & when it was last edited & a dirty flag
 
 
 ## Done
 
+
+
+***
+
+## Archive
+
+- [ ] The editor should be at least slightly more efficient than editing the scene file itself
 - [ ] Multiple scenes, same vao.
 	Right now creating a new scene is a new vao, reuploading everything twice.
 - [ ] Project structure
@@ -57,12 +75,6 @@ kanban-plugin: board
 - [ ] Action queue instead of if-statements in engine loop
 - [ ] add second scene back
 - [ ] add dear imgui to project
-
-
-***
-
-## Archive
-
 - [ ] [[ECS]]
 - [ ] At least these Components:
 	- [x] Iterate over Name/Tag and log result
