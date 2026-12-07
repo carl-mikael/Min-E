@@ -279,7 +279,10 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 			// Update curent mesh idx for next walk
 			editor_s.current_mesh_idx = new_idx;
-			// Update the data
+
+			// Update the data. Changing the "loaded asset". Because, how else
+			// would the scene write function know what to write? Could do a
+			// search..
 			scene_data.objects_data.ids[editor_s.selected_entity] = new_idx;
 
 			auto &new_mesh = model_handles[new_idx];
@@ -345,7 +348,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			// Update curent mesh idx for next walk
 			editor_s.current_texture_idx = new_tex_idx;
 
-			// Write the new data
+			// Write the new data. For consitency, since I'm writing mesh idx.
 			scene_data.objects_data.texture_map[editor_s.selected_entity] =
 				new_tex_idx;
 

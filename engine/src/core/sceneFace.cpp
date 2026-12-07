@@ -367,10 +367,20 @@ bool core::write_scene(const char *const in_scene_file,
 
 	for (size_t i{0}; i < am_scene.objects_data.ids.size(); ++i)
 	{
+		const ecs::entity entity{(uint32_t)i};
+
+		glm::mat4 *transform{};
+		ecs::get_component_chill(m_transform_storage(scene.entities), entity,
+		                         sizeof(core::transform_comp),
+		                         (void **)&transform);
+
 		renderer::draw_command *mesh{};
-		ecs::get_component_chill(m_mesh_storage(scene.entities),
-		                         ecs::entity{(uint32_t)i},
+		ecs::get_component_chill(m_mesh_storage(scene.entities), entity,
 		                         sizeof(core::mesh_comp), (void **)&mesh);
+
+		uint32_t *texture{};
+		ecs::get_component_chill(m_texture_storage(scene.entities), entity,
+		                         sizeof(core::texture_comp), (void **)&texture);
 
 		// As of writing (aaagh), entities are hidden instead of removed. So, to
 		// not render the "removed" entities when loading this scene again,
@@ -381,10 +391,9 @@ bool core::write_scene(const char *const in_scene_file,
 			continue;
 		}
 
-		file << "o " << am_scene.objects_data.ids[i] << " "
-		     << am_scene.objects_data.texture_map[i] << " ";
-		write_help(file, reinterpret_cast<float *>(
-							 &am_scene.objects_data.positions[i * 3]));
+		file << "o " << am_scene.objects_data.ids[i] << " " << *texture << " ";
+
+		write_help(file, reinterpret_cast<float *>(&((*transform)[3][0])));
 		file << "\n";
 	}
 
