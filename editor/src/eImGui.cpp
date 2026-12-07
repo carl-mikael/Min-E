@@ -1,16 +1,19 @@
 #include "eImGui.h"
+#include "assetManager.h"
 #include "core/sceneFace.h"
+#include "macros.h"
+#include "minE.h"
+#include "platform/platform.h"
+#include "renderer/renderer.h"
+#include "util/ecs.h"
+
 #include "glm/detail/type_quat.hpp"
 #include "glm/ext/matrix_float4x4.hpp"
 #include "glm/ext/matrix_transform.hpp"
 #include "glm/ext/vector_float3.hpp"
 #include "glm/fwd.hpp"
 #include "glm/gtc/type_ptr.hpp"
-#include "macros.h"
-#include "minE.h"
-#include "platform/platform.h"
-#include "renderer/renderer.h"
-#include "util/ecs.h"
+#include <cstdint>
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/matrix_decompose.hpp>
@@ -63,9 +66,12 @@ void editor::imgui_update_begin(MinE::engine_state_ *state) noexcept
 	auto mesh_it{ecs::comp_begin<renderer::draw_command>(
 		m_mesh_storage(scene.entities))};
 
+	auto texture_it{
+		ecs::comp_begin<uint32_t>(m_texture_storage(scene.entities))};
+
 	// scene.entities.
 	int i{0};
-	for (; transform_it != end_comp_it; ++transform_it, ++mesh_it)
+	for (; transform_it != end_comp_it; ++transform_it, ++mesh_it, ++texture_it)
 	{
 		ImGui::PushID(++i);
 		if (ImGui::CollapsingHeader(("Entity" + std::to_string(i)).c_str()))
@@ -105,7 +111,11 @@ void editor::imgui_update_begin(MinE::engine_state_ *state) noexcept
 #pragma endregion
 
 			// Not updating draw commands right now
-			// ImGui::DragScalarN("Mesh", ImGuiDataType_U32, &mesh_it.get(), 5);
+			ImGui::DragScalarN("Mesh", ImGuiDataType_U32, &mesh_it.get(), 5);
+
+			const auto last_tex_idx = state->am_state->textures_loaded - 1;
+			ImGui::DragScalar("Texture", ImGuiDataType_U32, &texture_it.get(),
+			                  0.05f, 0, &last_tex_idx);
 		}
 
 		ImGui::PopID();

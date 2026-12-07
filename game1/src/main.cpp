@@ -251,6 +251,18 @@ void render(MinE::engine_state_ *state)
 	};
 	renderer::set_model_matrices(model_view, scene.rend_data.model_matrices);
 
+	renderer::command_view_ commands_view{
+		reinterpret_cast<renderer::draw_command *>(
+			m_mesh_storage(scene.entities).components.buffer),
+		m_mesh_storage(scene.entities).components.base};
+	renderer::set_draw_commands(commands_view, scene.rend_data.commands);
+
+	renderer::set_texture_map_data(
+		scene.rend_data.tex_map,
+		m_texture_storage(scene.entities).components.base,
+		reinterpret_cast<uint32_t *>(
+			m_texture_storage(scene.entities).components.buffer));
+
 	// Moved clear color and clear in here
 	renderer::draw_scene(
 		state->scenes_state.scenes.data[state->scenes_state.current.index]
