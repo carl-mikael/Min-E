@@ -94,9 +94,9 @@ void editor::bind_inputs(input::action_owner *editor_p) noexcept
 	bind(key::M, mighty_action);
 	bind(key::T, toggle_cursor);
 	bind(key::Tab, toggle_scene);
-	bind(key::One, set_first_scene);
-	bind(key::Two, set_second_scene);
-	bind(key::Enter, add_entity);
+	// bind(key::One, set_first_scene);
+	// bind(key::Two, set_second_scene);
+	// bind(key::Enter, add_entity);
 	bind(key::Back, remove_entity);
 	bind(key::K, prev_entity);
 	bind(key::J, next_entity);

@@ -111,6 +111,7 @@ void core::create_entity(core::entity_state_ &entity_state, const float pos[3],
 		*reinterpret_cast<ecs::storage *>(entity_state.transform_storage.mem),
 		new_entity, core::transform_comp{});
 	new (transform->value) glm::mat4{1};
+
 	*reinterpret_cast<glm::mat4 *>(transform->value) =
 		glm::translate(glm::mat4{1}, glm::vec3{pos[0], pos[1], pos[2]});
 
@@ -381,7 +382,7 @@ bool core::write_scene(const char *const in_scene_file,
 		}
 
 		file << "o " << am_scene.objects_data.ids[i] << " "
-			 << am_scene.objects_data.texture_map[i] << " ";
+		     << am_scene.objects_data.texture_map[i] << " ";
 		write_help(file, reinterpret_cast<float *>(
 							 &am_scene.objects_data.positions[i * 3]));
 		file << "\n";

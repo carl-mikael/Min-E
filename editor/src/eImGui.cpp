@@ -1,6 +1,21 @@
 #include "eImGui.h"
+#include "core/sceneFace.h"
+#include "glm/detail/type_quat.hpp"
+#include "glm/ext/matrix_float4x4.hpp"
+#include "glm/ext/matrix_transform.hpp"
+#include "glm/ext/vector_float3.hpp"
+#include "glm/fwd.hpp"
+#include "glm/gtc/type_ptr.hpp"
 #include "macros.h"
+#include "minE.h"
 #include "platform/platform.h"
+#include "renderer/renderer.h"
+#include "util/ecs.h"
+
+#define GLM_ENABLE_EXPERIMENTAL
+#include <glm/gtx/matrix_decompose.hpp>
+#include <glm/mat4x4.hpp>
+#include <string>
 
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
@@ -24,12 +39,12 @@ void editor::imgui_init(platform::window_data *window) noexcept
 	ImGui_ImplGlfw_InitForOpenGL(
 		window->platform_window,
 		true); // Second param install_callback=true will install
-	           // GLFW callbacks and chain to existing ones.
+		       // GLFW callbacks and chain to existing ones.
 	LOG("ImGui Impl opengl init");
 	ImGui_ImplOpenGL3_Init();
 }
 
-void editor::imgui_update_begin() noexcept
+void editor::imgui_update_begin(MinE::engine_state_ *state) noexcept
 {
 	// (Your code calls glfwPollEvents())
 	// ...
@@ -37,7 +52,66 @@ void editor::imgui_update_begin() noexcept
 	ImGui_ImplOpenGL3_NewFrame();
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
-	ImGui::ShowDemoWindow(); // Show demo window! :)
+
+	ImGui::Begin("Entities");
+	auto &scene = core::get_current_scene(state->scenes_state);
+	auto transform_it{
+		ecs::comp_begin<glm::mat4>(m_transform_storage(scene.entities))};
+	const auto end_comp_it{
+		ecs::comp_end<glm::mat4>(m_transform_storage(scene.entities))};
+
+	auto mesh_it{ecs::comp_begin<renderer::draw_command>(
+		m_mesh_storage(scene.entities))};
+
+	// scene.entities.
+	int i{0};
+	for (; transform_it != end_comp_it; ++transform_it, ++mesh_it)
+	{
+		ImGui::PushID(++i);
+		if (ImGui::CollapsingHeader(("Entity" + std::to_string(i)).c_str()))
+		{
+#pragma region pos
+			glm::vec3 scale{};
+			glm::qua<float> rotation{};
+			glm::vec3 pos{};
+			glm::vec3 skew{};
+			glm::vec4 perspective{};
+			glm::decompose(transform_it.get(), scale, rotation, pos, skew,
+			               perspective);
+
+			ImGui::DragFloat3("Pos", glm::value_ptr(pos), 0.01f);
+			transform_it.get() = glm::translate(pos);
+
+			if (ImGui::DragFloat3("Scale", glm::value_ptr(scale), 0.01f))
+			{
+				// You lose all the information in the matrix if the scale
+				// becomes 0. (It would set all values to 0)
+				constexpr float min = 0.001f;
+				if (scale.x == 0)
+				{
+					scale.x = min;
+				}
+				if (scale.y == 0)
+				{
+					scale.y = min;
+				}
+				if (scale.z == 0)
+				{
+					scale.z = min;
+				}
+			}
+
+			transform_it.get() = glm::scale(transform_it.get(), scale);
+#pragma endregion
+
+			// Not updating draw commands right now
+			// ImGui::DragScalarN("Mesh", ImGuiDataType_U32, &mesh_it.get(), 5);
+		}
+
+		ImGui::PopID();
+	}
+
+	ImGui::End();
 }
 
 void editor::imgui_update_end() noexcept

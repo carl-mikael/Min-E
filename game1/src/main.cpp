@@ -232,13 +232,6 @@ void update(MinE::engine_state_ *state)
 		comp_it.get() = glm::translate(comp_it.get(), comp_move);
 	}
 
-	renderer::float_view model_view{
-		.data = reinterpret_cast<float *>(
-			m_transform_storage(scene.entities).components.buffer),
-		.bytes = m_transform_storage(scene.entities).components.base,
-	};
-
-	renderer::set_model_matrices(model_view, scene.rend_data.model_matrices);
 #pragma region logic
 }
 
@@ -246,8 +239,17 @@ void render(MinE::engine_state_ *state)
 {
 	game1::game_state &game_state = m_gs(state);
 
+	auto &scene = core::get_current_scene(state->scenes_state);
+
 	glm::mat4 view = glm::inverse(game_state.player1.transform);
 	renderer::upload_view(game_state.camera, glm::value_ptr(view));
+
+	renderer::float_view model_view{
+		.data = reinterpret_cast<float *>(
+			m_transform_storage(scene.entities).components.buffer),
+		.bytes = m_transform_storage(scene.entities).components.base,
+	};
+	renderer::set_model_matrices(model_view, scene.rend_data.model_matrices);
 
 	// Moved clear color and clear in here
 	renderer::draw_scene(
