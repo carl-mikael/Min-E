@@ -38,109 +38,6 @@ struct file_
 
 } // namespace temp
 
-namespace temp_obj
-{
-const char *models[]{
-	"asset/model/cube.obj",
-	"asset/model/tree.obj",
-	"asset/model/StoneGolem.obj",
-};
-
-temp::file_ obj_files[]{
-	temp::file_{models[0], {}, false},
-	temp::file_{models[1], {}, false},
-	temp::file_{models[2], {}, false},
-};
-
-void check_objs() noexcept
-{
-	for (auto &model : obj_files)
-	{
-		auto lwt = std::filesystem::last_write_time(model.path);
-		if (lwt > model.last_write)
-		{
-			LOG("Dirty model: " << model.path);
-			model.last_write = lwt;
-			model.is_dirty = true;
-		}
-	}
-}
-
-void upload_loaded_models(renderer::state_ &rend_state,
-                          const am::models_data &models_data) noexcept
-{
-	for (auto &model : obj_files)
-	{
-		model.is_dirty = false;
-	}
-
-	renderer::float_view vertices{
-		.data =
-			(decltype(renderer::float_view::data))models_data.vertices.data(),
-		.bytes = models_data.bytes.vertices_size};
-	renderer::uint_view_ indices{
-		.data =
-			(decltype(renderer::uint_view_::data))models_data.indices.data(),
-		.bytes = models_data.bytes.indices_size};
-
-	constexpr const uint32_t offsets = 0;
-	renderer::upload_models(rend_state, offsets, vertices, offsets, indices);
-}
-
-void load_objects(MinE::engine_state_ *state) noexcept
-{
-	LOG("Loading objects!");
-	am::models_data models_data{};
-	if (!am::load_models(models, std::size(models), models_data,
-	                     *state->am_state))
-	{
-		LOG("I DON'T THINK THIS SHOULD HAPPEN");
-	}
-
-	temp_obj::upload_loaded_models(state->rend_state, models_data);
-}
-
-void reload_objects(MinE::engine_state_ *state) noexcept
-{
-	LOG("RELOADING objects!");
-	am::models_data models_data{};
-	am::reload_models(*state->am_state, models_data);
-
-	temp_obj::upload_loaded_models(state->rend_state, models_data);
-}
-
-// I'm storing all vertices, and all indices, in contiguouse buffers. One for
-// vertices and one for indices..
-// So to make a simple draft of hotreloading models, I'll reload all of them
-// when any of them are dirty.
-void reload_objs_if_dirty(MinE::engine_state_ *state) noexcept
-{
-	bool any_model_is_dirty = false;
-	for (auto &model : obj_files)
-	{
-		if (model.is_dirty)
-		{
-			any_model_is_dirty = true;
-			break;
-		}
-	}
-
-	if (!any_model_is_dirty)
-	{
-		return;
-	}
-
-	temp_obj::reload_objects(state);
-}
-
-void logic(MinE::engine_state_ *state) noexcept
-{
-	check_objs();
-	reload_objs_if_dirty(state);
-}
-
-} // namespace temp_obj
-
 namespace temp_tex
 {
 const char *textures[]{
@@ -247,7 +144,13 @@ void preloop(MinE::engine_state_ *state)
 	game1::game_state &game_state = m_gs(state);
 
 #pragma region new_shit
-	temp_obj::load_objects(state);
+	const char *models[]{
+		"asset/model/cube.obj",
+		"asset/model/tree.obj",
+		"asset/model/StoneGolem.obj",
+	};
+	core::upload_models_from_disk(state, models, std::size(models));
+
 	temp_tex::load_textures(state);
 
 	core::scene_input_ scene_input{"asset/scene/written.sid", 100, 0};
@@ -328,7 +231,7 @@ void update(MinE::engine_state_ *state)
 	}
 #pragma endregion
 
-	temp_obj::logic(state);
+	// temp_obj::logic(state);
 	temp_tex::logic(state);
 
 #pragma region handle-input
