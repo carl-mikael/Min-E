@@ -648,3 +648,8 @@ void renderer::use_shader(const shader_program shader_prog) noexcept
 {
 	glUseProgram(shader_prog.program);
 }
+
+void renderer::delete_shader(shader_program shader_prog) noexcept
+{
+	glDeleteProgram(shader_prog.program);
+}
