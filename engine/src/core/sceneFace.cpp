@@ -401,3 +401,34 @@ bool core::write_scene(const char *const in_scene_file,
 
 	return true;
 }
+
+void core::upload_models(MinE::engine_state_ *state,
+                         const am::models_data *models_data) noexcept
+{
+	for (auto &model : state->am_state->model_files)
+	{
+		model.is_dirty = false;
+	}
+
+	renderer::float_view vertices{
+		.data =
+			(decltype(renderer::float_view::data))models_data->vertices.data(),
+		.bytes = models_data->bytes.vertices_size};
+	renderer::uint_view_ indices{
+		.data =
+			(decltype(renderer::uint_view_::data))models_data->indices.data(),
+		.bytes = models_data->bytes.indices_size};
+
+	constexpr const uint32_t offsets = 0;
+	renderer::upload_models(state->rend_state, offsets, vertices, offsets,
+	                        indices);
+}
+
+void core::upload_models_from_disk(MinE::engine_state_ *state,
+                                   const char *const files[],
+                                   const uint32_t file_count) noexcept
+{
+	am::models_data models_data{};
+	am::load_models(files, file_count, models_data, *state->am_state);
+	core::upload_models(state, &models_data);
+}

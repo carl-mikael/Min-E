@@ -20,6 +20,7 @@ namespace am
 {
 struct model_handle;
 struct objects_data;
+struct models_data;
 } // namespace am
 
 namespace MinE
@@ -137,5 +138,12 @@ inline scene_ &get_current_scene(scenes_ &scenes) noexcept
 {
 	return scenes.scenes.data[scenes.current.index];
 }
+
+void upload_models(MinE::engine_state_ *state,
+                   const am::models_data *models_data) noexcept;
+
+void upload_models_from_disk(MinE::engine_state_ *state,
+                             const char *const files[],
+                             const uint32_t file_count) noexcept;
 
 } // namespace core
