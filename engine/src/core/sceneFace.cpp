@@ -432,3 +432,16 @@ void core::upload_models_from_disk(MinE::engine_state_ *state,
 	am::load_models(files, file_count, models_data, *state->am_state);
 	core::upload_models(state, &models_data);
 }
+
+void core::load_textures(MinE::engine_state_ *state, const char *textures[],
+                         const uint32_t texture_count) noexcept
+{
+	std::vector<const unsigned char *> texures_data(texture_count);
+	am::load_textures(*state->am_state, textures, texture_count,
+	                  &texures_data.front());
+
+	renderer::upload_textures(state->rend_state.tex_storage, 0,
+	                          &texures_data.front(), texture_count);
+
+	am::free_textures(&texures_data.front(), texture_count);
+}

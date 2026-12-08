@@ -312,11 +312,15 @@ bool am::load_textures(am::am_state_ &state,
 	for (size_t i{0}; i < texture_count; ++i)
 	{
 		const unsigned char *data{};
+
+		am::file_ tex_file{};
+		tex_file.len = (uint32_t)std::string_view{in_texture_paths[i]}.length();
+		std::memcpy(tex_file.name, in_texture_paths[i], tex_file.len);
+		state.texture_files.push_back(tex_file);
+
 		load_texture(in_texture_paths[i], &data);
 		out_texture_data_arr[i] = data;
 	}
-
-	state.textures_loaded += texture_count;
 
 	return true;
 }

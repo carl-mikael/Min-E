@@ -90,6 +90,20 @@ void reload_objects(MinE::engine_state_ *state) noexcept
 	core::upload_models(state, &models_data);
 }
 
+void check_textures(am::am_state_ *am_state) noexcept
+{
+	for (auto &tex_file : am_state->texture_files)
+	{
+		auto lwt = std::filesystem::last_write_time(tex_file.name);
+		if (lwt > m_get_last_write(tex_file))
+		{
+			LOG("Dirty tex_file: " << tex_file.name);
+			m_get_last_write(tex_file) = lwt;
+			tex_file.is_dirty = true;
+		}
+	}
+}
+
 } // namespace
 
 bool MinE::init_render_state(renderer::state_ &rend_state) noexcept
@@ -145,7 +159,7 @@ void MinE::reload_dirty_shaders(renderer::shader_data_ &shader_data) noexcept
 // vertices and one for indices..
 // So to make a simple draft of hotreloading models, I'll reload all of them
 // when any of them are dirty.
-void MinE::reload_objs_if_dirty(MinE::engine_state_ *state) noexcept
+void MinE::reload_dirty_objs(MinE::engine_state_ *state) noexcept
 {
 	check_objs(state);
 
@@ -165,4 +179,33 @@ void MinE::reload_objs_if_dirty(MinE::engine_state_ *state) noexcept
 	}
 
 	reload_objects(state);
+}
+
+void MinE::reload_dirty_textures(MinE::engine_state_ *state) noexcept
+{
+	check_textures(state->am_state);
+
+	for (uint32_t i{0}; i < state->am_state->texture_files.size(); ++i)
+	{
+		auto &tex_file = state->am_state->texture_files[i];
+		if (tex_file.is_dirty)
+		{
+			const unsigned char *tex_data;
+			am::load_texture(tex_file.name, &tex_data);
+			if (tex_data == nullptr)
+			{
+				// This happens almost every time (somtimes it works first try).
+				// But, it has always managed to load it the next frame. Not
+				// sure as to why, but my guess is that it's an os file access
+				// thing.
+				continue;
+			}
+
+			renderer::upload_texture(state->rend_state.tex_storage, i,
+			                         tex_data);
+
+			am::free_texture(tex_data);
+			tex_file.is_dirty = false;
+		}
+	}
 }

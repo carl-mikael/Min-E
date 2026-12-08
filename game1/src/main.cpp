@@ -16,7 +16,6 @@
 #include "glm/gtc/type_ptr.hpp"
 #include "glm/trigonometric.hpp"
 #include <cassert>
-#include <filesystem>
 #include <glm/glm.hpp>
 #include <iterator>
 #include <string>
@@ -25,96 +24,6 @@
 
 #define m_gs(state) /*Get a ref to game_state */                               \
 	(*static_cast<game1::game_state *>(state->user_state))
-
-namespace temp
-{
-
-struct file_
-{
-	const char *const path;
-	std::filesystem::file_time_type last_write;
-	bool is_dirty;
-};
-
-} // namespace temp
-
-namespace temp_tex
-{
-const char *textures[]{
-	"asset/model/plank.jpg",
-	"asset/model/bamboo.jpg",
-	"asset/model/panel.jpg",
-};
-
-temp::file_ texture_files[]{
-	{textures[0], {}, false},
-	{textures[1], {}, false},
-	{textures[2], {}, false},
-};
-
-void load_textures(MinE::engine_state_ *state) noexcept
-{
-	const unsigned char *textures_data[std::size(textures)];
-	am::load_textures(*state->am_state, textures, std::size(textures),
-	                  textures_data);
-
-	for (auto &tex_file : texture_files)
-	{
-		tex_file.is_dirty = false;
-	}
-
-	renderer::upload_textures(state->rend_state.tex_storage, 0, textures_data,
-	                          std::size(textures_data));
-	am::free_textures(textures_data, std::size(textures_data));
-}
-
-void reload_dirty_textures(MinE::engine_state_ *state) noexcept
-{
-	for (uint32_t i{0}; i < std::size(textures); ++i)
-	{
-		auto &tex_file = texture_files[i];
-		if (tex_file.is_dirty)
-		{
-			const unsigned char *tex_data;
-			am::load_texture(textures[i], &tex_data);
-			if (tex_data == nullptr)
-			{
-				// This happens almost every time (somtimes it works first try).
-				// But, it has always managed to load it the next frame. Not
-				// sure as to why, but my guess is that it's an os file access
-				// thing.
-				continue;
-			}
-
-			renderer::upload_texture(state->rend_state.tex_storage, i,
-			                         tex_data);
-			am::free_texture(tex_data);
-			tex_file.is_dirty = false;
-		}
-	}
-}
-
-void check_textures() noexcept
-{
-	for (auto &tex_file : texture_files)
-	{
-		auto lwt = std::filesystem::last_write_time(tex_file.path);
-		if (lwt > tex_file.last_write)
-		{
-			LOG("Dirty tex_file: " << tex_file.path);
-			tex_file.last_write = lwt;
-			tex_file.is_dirty = true;
-		}
-	}
-}
-
-void logic(MinE::engine_state_ *state) noexcept
-{
-	temp_tex::check_textures();
-	temp_tex::reload_dirty_textures(state);
-}
-
-} // namespace temp_tex
 
 namespace game1
 {
@@ -148,10 +57,16 @@ void preloop(MinE::engine_state_ *state)
 		"asset/model/cube.obj",
 		"asset/model/tree.obj",
 		"asset/model/StoneGolem.obj",
+
 	};
 	core::upload_models_from_disk(state, models, std::size(models));
 
-	temp_tex::load_textures(state);
+	const char *textures[]{
+		"asset/model/plank.jpg",
+		"asset/model/bamboo.jpg",
+		"asset/model/panel.jpg",
+	};
+	core::load_textures(state, textures, std::size(textures));
 
 	core::scene_input_ scene_input{"asset/scene/written.sid", 100, 0};
 
@@ -194,9 +109,6 @@ void preloop(MinE::engine_state_ *state)
 
 	platform::set_cursor_pos(state->window, (double)state->window.width / 2,
 	                         (double)state->window.height / 2);
-
-	// temp_shaders::try_compile_shader_program();
-	// temp_shaders::use_shader_program();
 }
 
 void update(MinE::engine_state_ *state)
@@ -230,9 +142,6 @@ void update(MinE::engine_state_ *state)
 		}
 	}
 #pragma endregion
-
-	// temp_obj::logic(state);
-	temp_tex::logic(state);
 
 #pragma region handle-input
 	game1::vec2d mouse_delta{};

@@ -103,7 +103,7 @@ struct am_state_
 	model_handles_ model_handles;
 	std::vector<file_> model_files;
 	scenes_data_ scenes;
-	uint32_t textures_loaded;
+	std::vector<file_> texture_files;
 };
 
 inline constexpr const float *get_data(const vertex &vert) noexcept

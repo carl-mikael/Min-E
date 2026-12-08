@@ -146,4 +146,7 @@ void upload_models_from_disk(MinE::engine_state_ *state,
                              const char *const files[],
                              const uint32_t file_count) noexcept;
 
+void load_textures(MinE::engine_state_ *state, const char *textures[],
+                   const uint32_t texture_count) noexcept;
+
 } // namespace core
