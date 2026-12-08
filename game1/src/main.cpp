@@ -29,12 +29,21 @@
 
 namespace temp
 {
+struct file_
+{
+	const char *const path;
+	std::filesystem::file_time_type last_write;
+	bool is_dirty;
+};
+} // namespace temp
+
+namespace temp_shaders
+{
 constexpr const char vertex_src_path[] = "../engine/shader/basic.vert";
 constexpr const char fragment_src_path[] = "../engine/shader/basic.frag";
-std::filesystem::file_time_type vertex_file_time;
-std::filesystem::file_time_type frag_file_time;
-bool vert_shader_dirty;
-bool frag_shader_dirty;
+
+temp::file_ vertex_shader{vertex_src_path, {}, false};
+temp::file_ frag_shader{fragment_src_path, {}, false};
 
 renderer::shader_program program;
 bool shader_prog_dirt;
@@ -45,67 +54,160 @@ void try_compile_shader_program() noexcept
 	util::read_file("../engine/src/" GLSL_SEMANTICS_STR, glsl_semantics);
 	renderer::shader_program new_prog;
 
-	temp::vertex_file_time =
-		std::filesystem::last_write_time(temp::vertex_src_path);
-	temp::frag_file_time =
-		std::filesystem::last_write_time(temp::fragment_src_path);
+	vertex_shader.last_write =
+		std::filesystem::last_write_time(temp_shaders::vertex_src_path);
+	frag_shader.last_write =
+		std::filesystem::last_write_time(temp_shaders::fragment_src_path);
 
-	vert_shader_dirty = false;
-	frag_shader_dirty = false;
+	vertex_shader.is_dirty = false;
+	frag_shader.is_dirty = false;
 
-	if (!renderer::create_program(glsl_semantics, temp::vertex_src_path,
-	                              temp::fragment_src_path, new_prog))
+	if (!renderer::create_program(glsl_semantics, temp_shaders::vertex_src_path,
+	                              temp_shaders::fragment_src_path, new_prog))
 	{
 		LOG("failed to recompile shader program");
 		return;
 	}
 
-	renderer::delete_shader(temp::program);
-	temp::program = new_prog;
+	renderer::delete_shader(temp_shaders::program);
+	temp_shaders::program = new_prog;
 	shader_prog_dirt = true;
 }
 
 void use_shader_program() noexcept
 {
 	shader_prog_dirt = false;
-	renderer::use_shader(temp::program);
+	renderer::use_shader(temp_shaders::program);
 }
 
 void check_shaders() noexcept
 {
-	auto lwt = std::filesystem::last_write_time(temp::vertex_src_path);
-	if (lwt > vertex_file_time)
+	auto lwt = std::filesystem::last_write_time(temp_shaders::vertex_src_path);
+	if (lwt > vertex_shader.last_write)
 	{
 		LOG("Vertex file is old!");
-		vertex_file_time = lwt;
-		vert_shader_dirty = true;
+		vertex_shader.last_write = lwt;
+		vertex_shader.is_dirty = true;
 	}
 
-	lwt = std::filesystem::last_write_time(temp::fragment_src_path);
-	if (lwt > frag_file_time)
+	lwt = std::filesystem::last_write_time(temp_shaders::fragment_src_path);
+	if (lwt > frag_shader.last_write)
 	{
 		LOG("Fragment file is old!");
-		frag_file_time = lwt;
-		frag_shader_dirty = true;
+		frag_shader.last_write = lwt;
+		frag_shader.is_dirty = true;
 	}
 }
 
 void logic() noexcept
 {
-	temp::check_shaders();
-	if (temp::vert_shader_dirty || temp::frag_shader_dirty)
+	temp_shaders::check_shaders();
+	if (temp_shaders::vertex_shader.is_dirty ||
+	    temp_shaders::frag_shader.is_dirty)
 	{
-		temp::try_compile_shader_program();
+		temp_shaders::try_compile_shader_program();
 	}
 
-	if (temp::shader_prog_dirt)
+	if (temp_shaders::shader_prog_dirt)
 	{
-		temp::shader_prog_dirt = false;
-		temp::use_shader_program();
+		temp_shaders::shader_prog_dirt = false;
+		temp_shaders::use_shader_program();
 	}
 }
 
-} // namespace temp
+} // namespace temp_shaders
+
+// namespace game1
+// {
+// struct game_state;
+// }
+
+namespace temp_obj
+{
+const char *models[]{
+	"asset/model/cube.obj",
+	"asset/model/tree.obj",
+	"asset/model/StoneGolem.obj",
+};
+
+temp::file_ obj_files[]{
+	temp::file_{models[0], {}, false},
+	temp::file_{models[1], {}, false},
+	temp::file_{models[2], {}, false},
+};
+
+void check_objs() noexcept
+{
+	for (auto &model : obj_files)
+	{
+		auto lwt = std::filesystem::last_write_time(model.path);
+		if (lwt > model.last_write)
+		{
+			LOG("Dirty model: " << model.path);
+			model.last_write = lwt;
+			model.is_dirty = true;
+		}
+	}
+}
+
+void load_objects(MinE::engine_state_ *state) noexcept
+{
+	LOG("Loading objects!");
+	am::models_data mesh_data{};
+	if (!am::load_models(models, std::size(models), mesh_data,
+	                     *state->am_state))
+	{
+		LOG("I DON'T THINK THIS SHOULD HAPPEN");
+	}
+
+	renderer::float_view vertices{
+		.data = (decltype(renderer::float_view::data))mesh_data.vertices.data(),
+		.bytes = mesh_data.bytes.vertices_size};
+	renderer::uint_view_ indices{
+		.data = (decltype(renderer::uint_view_::data))mesh_data.indices.data(),
+		.bytes = mesh_data.bytes.indices_size};
+
+	constexpr const uint32_t offsets = 0;
+	renderer::upload_models(state->rend_state, offsets, vertices, offsets,
+	                        indices);
+}
+
+// I'm storing all vertices, and all indices, in contiguouse buffers. One for
+// vertices and one for indices..
+// So to make a simple draft of hotreloading models, I'll reload all of them
+// when any of them are dirty.
+void reload_objs_if_dirty(MinE::engine_state_ *state) noexcept
+{
+	bool any_model_is_dirty = false;
+	for (auto &model : obj_files)
+	{
+		if (model.is_dirty)
+		{
+			any_model_is_dirty = true;
+			break;
+		}
+	}
+
+	if (!any_model_is_dirty)
+	{
+		return;
+	}
+
+	for (auto &model : obj_files)
+	{
+		model.is_dirty = false;
+	}
+
+	temp_obj::load_objects(state);
+}
+
+void logic(MinE::engine_state_ *state) noexcept
+{
+	check_objs();
+	reload_objs_if_dirty(state);
+}
+
+} // namespace temp_obj
 
 namespace game1
 {
@@ -135,25 +237,27 @@ void preloop(MinE::engine_state_ *state)
 	game1::game_state &game_state = m_gs(state);
 
 #pragma region new_shit
-	const char *models[]{
-		"asset/model/cube.obj",
-		"asset/model/tree.obj",
-		"asset/model/StoneGolem.obj",
-	};
+	// const char *models[]{
+	// 	"asset/model/cube.obj",
+	// 	"asset/model/tree.obj",
+	// 	"asset/model/StoneGolem.obj",
+	// };
 
-	am::models_data mesh_data{};
-	am::load_models(models, std::size(models), mesh_data, *state->am_state);
+	// am::models_data mesh_data{};
+	// am::load_models(models, std::size(models), mesh_data, *state->am_state);
 
-	renderer::float_view vertices{
-		.data = (decltype(renderer::float_view::data))mesh_data.vertices.data(),
-		.bytes = mesh_data.bytes.vertices_size};
-	renderer::uint_view_ indices{
-		.data = (decltype(renderer::uint_view_::data))mesh_data.indices.data(),
-		.bytes = mesh_data.bytes.indices_size};
+	// renderer::float_view vertices{
+	// 	.data = (decltype(renderer::float_view::data))mesh_data.vertices.data(),
+	// 	.bytes = mesh_data.bytes.vertices_size};
+	// renderer::uint_view_ indices{
+	// 	.data = (decltype(renderer::uint_view_::data))mesh_data.indices.data(),
+	// 	.bytes = mesh_data.bytes.indices_size};
 
-	constexpr const uint32_t offsets = 0;
-	renderer::upload_models(state->rend_state, offsets, vertices, offsets,
-	                        indices);
+	// constexpr const uint32_t offsets = 0;
+	// renderer::upload_models(state->rend_state, offsets, vertices, offsets,
+	//                         indices);
+
+	temp_obj::load_objects(state);
 
 	const char *textures[]{
 		"asset/model/plank.jpg",
@@ -210,8 +314,8 @@ void preloop(MinE::engine_state_ *state)
 	platform::set_cursor_pos(state->window, (double)state->window.width / 2,
 	                         (double)state->window.height / 2);
 
-	temp::try_compile_shader_program();
-	temp::use_shader_program();
+	temp_shaders::try_compile_shader_program();
+	temp_shaders::use_shader_program();
 }
 
 void update(MinE::engine_state_ *state)
@@ -246,7 +350,8 @@ void update(MinE::engine_state_ *state)
 	}
 #pragma endregion
 
-	temp::logic();
+	temp_obj::logic(state);
+	temp_shaders::logic();
 
 #pragma region handle-input
 	game1::vec2d mouse_delta{};
