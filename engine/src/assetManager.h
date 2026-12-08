@@ -127,9 +127,14 @@ bool load_scene(const char *const in_scene_file, am_state_ &am_state) noexcept;
 
 bool reload_scene(scene_data_ &scene_data, const file_ &file) noexcept;
 
+bool load_texture(const char *texture_path,
+                  const unsigned char **out_data) noexcept;
+
 bool load_textures(am::am_state_ &state, const char *const in_texture_files[],
                    const size_t texture_count,
                    const unsigned char *out_texture_data_arr[]) noexcept;
+
+void free_texture(const unsigned char *texture_data) noexcept;
 
 void free_textures(const unsigned char *texture_data_arr[],
                    const uint32_t count) noexcept;

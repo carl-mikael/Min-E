@@ -289,23 +289,30 @@ bool am::reload_scene(scene_data_ &scene_data, const file_ &file) noexcept
 	return true;
 }
 
+bool am::load_texture(const char *texture_path,
+                      const unsigned char **out_data) noexcept
+{
+	int width, height, nr_channels;
+	*out_data = stbi_load(texture_path, &width, &height, &nr_channels, 0);
+
+	if (*out_data == nullptr)
+	{
+		LOG("Couldn't load texture from: " << texture_path);
+		return false;
+	}
+
+	return true;
+}
+
 bool am::load_textures(am::am_state_ &state,
                        const char *const in_texture_paths[],
                        const size_t texture_count,
                        const unsigned char *out_texture_data_arr[]) noexcept
 {
-	int width, height, nr_channels;
 	for (size_t i{0}; i < texture_count; ++i)
 	{
-		const unsigned char *data =
-			stbi_load(in_texture_paths[i], &width, &height, &nr_channels, 0);
-
-		if (data == nullptr)
-		{
-			LOG("Couldn't get texture from: " << in_texture_paths[i]);
-			return false;
-		}
-
+		const unsigned char *data{};
+		load_texture(in_texture_paths[i], &data);
 		out_texture_data_arr[i] = data;
 	}
 
@@ -314,12 +321,17 @@ bool am::load_textures(am::am_state_ &state,
 	return true;
 }
 
+void am::free_texture(const unsigned char *texture_data) noexcept
+{
+	stbi_image_free((void *)texture_data);
+}
+
 void am::free_textures(const unsigned char *texture_data_arr[],
                        const uint32_t count) noexcept
 {
 	for (uint32_t i{0}; i < count; ++i)
 	{
-		stbi_image_free((void *)texture_data_arr[i]);
+		free_texture(texture_data_arr[i]);
 	}
 }
 
