@@ -180,7 +180,7 @@ bool renderer::create_program(const char *glsl_semantics,
 	if (!success)
 	{
 		glGetProgramInfoLog(program, sizeof(info_log), nullptr, info_log);
-		LOG("Failed to compile shader program: " << info_log);
+		LOG("ERROR: Failed to compile shader program: " << info_log);
 		return false;
 	}
 
@@ -547,8 +547,7 @@ void renderer::draw_scene(const scene_ &scene) noexcept
 
 void renderer::create_state(state_ &out_state) noexcept
 {
-	out_state = state_{handle_{},           slot_{},    vertex_attr_data_{},
-	                   vertex_attr_data_{}, indices_{}, texture3D_{}};
+	out_state = state_{};
 
 	LOG("Warning! - Setting hardcoded capacities on render_state");
 	glCreateVertexArrays(1, &out_state.handle.id);
