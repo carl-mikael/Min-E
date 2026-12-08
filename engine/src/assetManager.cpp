@@ -172,6 +172,22 @@ void parse_scene(std::ifstream &file_stream,
 	}
 }
 
+// Parses file from disk, appending vertices and indices to models_data, writes
+// model_handle to handles[idx]. Creates handle based on models_data.
+void load_model_file(const char *const file, am::models_data &out_models,
+                     uint32_t model_handle_idx,
+                     std::vector<am::model_handle> &handles) noexcept
+{
+	am::model_handle &mh = handles[model_handle_idx];
+	mh.first_index = static_cast<uint32_t>(out_models.indices.size());
+	mh.base_vertex = static_cast<uint32_t>(out_models.vertices.size());
+
+	load_asset(file, out_models);
+
+	mh.index_count =
+		static_cast<uint32_t>(out_models.indices.size() - mh.first_index);
+}
+
 } // namespace
 
 bool am::load_models(const char *const files[], const uint32_t file_count,
@@ -179,31 +195,51 @@ bool am::load_models(const char *const files[], const uint32_t file_count,
 {
 	size_t handle_count = static_cast<size_t>(file_count);
 	std::vector<model_handle> handles(handle_count);
+	std::vector<file_> model_files(handle_count);
+
 	for (uint32_t i{0}; i < file_count; ++i)
 	{
 		const char *file = *(files + i);
-		LOG("loading model from file: " << file);
-
-		model_handle mh{};
-		mh.first_index = static_cast<uint32_t>(out_models.indices.size());
-		mh.base_vertex = static_cast<uint32_t>(out_models.vertices.size());
-		load_asset(file, out_models);
-		mh.index_count =
-			static_cast<uint32_t>(out_models.indices.size() - mh.first_index);
-		handles[i] = mh;
+		file_ &model_file = model_files[i];
+		model_file.len = (uint32_t)std::string_view{file}.length();
+		std::memcpy(model_file.name, file, model_file.len);
+		LOG("loading model from file: " << model_file.name);
+		load_model_file(file, out_models, i, handles);
 	}
 
-	// Guess insert resizes?
 	const size_t base = am_state.model_handles.handles.size();
+
 	am_state.model_handles.handles.insert(
 		am_state.model_handles.handles.begin() + base, handles.begin(),
 		handles.end());
+
+	// Assuming there's one handle per file
+	GOODERT((am_state.model_files.size() == am_state.model_files.size()),
+	        "I'm assuimg there's one handle per file");
+
+	am_state.model_files.insert(am_state.model_files.begin() + base,
+	                            model_files.begin(), model_files.end());
 
 	// Kept forgetting this when uploading data to GPU so added it to struct so
 	// I would see it and remember.
 	out_models.bytes = get_bytes(out_models);
 
 	return true;
+}
+
+void am::reload_models(am_state_ &state,
+                       am::models_data &out_models_data) noexcept
+{
+	for (uint32_t i{0}; i < state.model_files.size(); ++i)
+	{
+		const am::file_ &model_file = state.model_files[i];
+		load_model_file(model_file.name, out_models_data, i,
+		                state.model_handles.handles);
+	}
+
+	// Kept forgetting this when uploading data to GPU so added it to struct so
+	// I would see it and remember.
+	out_models_data.bytes = am::get_bytes(out_models_data);
 }
 
 bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
@@ -214,7 +250,8 @@ bool am::load_scene(const char *const file, am_state_ &am_state) noexcept
 	// Save the file path. Later this should be relative to some parent.
 	file_ new_file{};
 	new_file.len = (uint32_t)std::string_view{file}.length(); // Stress code
-	GOODERT((new_file.len), "Not supporting that long of a file");
+	GOODERT((new_file.len < std::size(new_file.name)),
+	        "Not supporting that long of a file");
 	std::memcpy(new_file.name, file, new_file.len);
 	am_state.scenes.files.push_back(new_file);
 

@@ -96,6 +96,7 @@ struct scene_handle_
 struct am_state_
 {
 	model_handles_ model_handles;
+	std::vector<file_> model_files;
 	scenes_data_ scenes;
 	uint32_t textures_loaded;
 };
@@ -112,9 +113,14 @@ get_bytes(const models_data &md) noexcept
 	        .indices_size = md.indices.size() * sizeof(md.indices[0])};
 }
 
-// Load model assets from disk
+// Load model assets from disk. Creates a new am::file_ in
+// am::am_state_::model_files per model file, and a new am::model_handle in
+// am::am_state_::model_handles::handles
 bool load_models(const char *const in_model_files[], const uint32_t file_count,
                  models_data &out_models, am_state_ &am_state) noexcept;
+
+// Iterates over the saved model files and reuses the model handles.
+void reload_models(am_state_ &state, am::models_data &out_models_data) noexcept;
 
 // Load scene data from disk
 bool load_scene(const char *const in_scene_file, am_state_ &am_state) noexcept;
