@@ -73,6 +73,11 @@ struct file_
 	// Can be shorter when you make it relative to parent dir (model/scene)
 	char name[50];
 	uint32_t len;
+	unsigned long long last_write_opaque;
+#define m_get_last_write(file)                                                 \
+	(*reinterpret_cast<std::filesystem::file_time_type *>(                     \
+		&file.last_write_opaque))
+	bool is_dirty;
 };
 
 struct scene_data_
