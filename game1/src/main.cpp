@@ -117,11 +117,6 @@ void logic() noexcept
 
 } // namespace temp_shaders
 
-// namespace game1
-// {
-// struct game_state;
-// }
-
 namespace temp_obj
 {
 const char *models[]{
@@ -160,6 +155,11 @@ void load_objects(MinE::engine_state_ *state) noexcept
 		LOG("I DON'T THINK THIS SHOULD HAPPEN");
 	}
 
+	for (auto &model : obj_files)
+	{
+		model.is_dirty = false;
+	}
+
 	renderer::float_view vertices{
 		.data = (decltype(renderer::float_view::data))mesh_data.vertices.data(),
 		.bytes = mesh_data.bytes.vertices_size};
@@ -193,11 +193,6 @@ void reload_objs_if_dirty(MinE::engine_state_ *state) noexcept
 		return;
 	}
 
-	for (auto &model : obj_files)
-	{
-		model.is_dirty = false;
-	}
-
 	temp_obj::load_objects(state);
 }
 
@@ -208,6 +203,79 @@ void logic(MinE::engine_state_ *state) noexcept
 }
 
 } // namespace temp_obj
+
+namespace temp_tex
+{
+const char *textures[]{
+	"asset/model/plank.jpg",
+	"asset/model/bamboo.jpg",
+	"asset/model/panel.jpg",
+};
+
+temp::file_ texture_files[]{
+	{textures[0], {}, false},
+	{textures[1], {}, false},
+	{textures[2], {}, false},
+};
+
+void load_textures(MinE::engine_state_ *state) noexcept
+{
+	const unsigned char *textures_data[std::size(textures)];
+	am::load_textures(*state->am_state, textures, std::size(textures),
+	                  textures_data);
+
+	for (auto &tex_file : texture_files)
+	{
+		tex_file.is_dirty = false;
+	}
+
+	renderer::upload_textures(state->rend_state.tex_storage, 0, textures_data,
+	                          std::size(textures_data));
+
+	am::free_textures(textures_data, std::size(textures_data));
+}
+
+void check_textures() noexcept
+{
+	for (auto &tex_file : texture_files)
+	{
+		auto lwt = std::filesystem::last_write_time(tex_file.path);
+		if (lwt > tex_file.last_write)
+		{
+			LOG("Dirty tex_file: " << tex_file.path);
+			tex_file.last_write = lwt;
+			tex_file.is_dirty = true;
+		}
+	}
+}
+
+void reload_if_any_texture_dirty(MinE::engine_state_ *state) noexcept
+{
+	bool any_tex_is_dirty = false;
+	for (auto &tex_file : texture_files)
+	{
+		if (tex_file.is_dirty)
+		{
+			any_tex_is_dirty = true;
+			break;
+		}
+	}
+
+	if (!any_tex_is_dirty)
+	{
+		return;
+	}
+
+	temp_tex::load_textures(state);
+}
+
+void logic(MinE::engine_state_ *state) noexcept
+{
+	temp_tex::check_textures();
+	temp_tex::reload_if_any_texture_dirty(state);
+}
+
+} // namespace temp_tex
 
 namespace game1
 {
@@ -237,40 +305,8 @@ void preloop(MinE::engine_state_ *state)
 	game1::game_state &game_state = m_gs(state);
 
 #pragma region new_shit
-	// const char *models[]{
-	// 	"asset/model/cube.obj",
-	// 	"asset/model/tree.obj",
-	// 	"asset/model/StoneGolem.obj",
-	// };
-
-	// am::models_data mesh_data{};
-	// am::load_models(models, std::size(models), mesh_data, *state->am_state);
-
-	// renderer::float_view vertices{
-	// 	.data = (decltype(renderer::float_view::data))mesh_data.vertices.data(),
-	// 	.bytes = mesh_data.bytes.vertices_size};
-	// renderer::uint_view_ indices{
-	// 	.data = (decltype(renderer::uint_view_::data))mesh_data.indices.data(),
-	// 	.bytes = mesh_data.bytes.indices_size};
-
-	// constexpr const uint32_t offsets = 0;
-	// renderer::upload_models(state->rend_state, offsets, vertices, offsets,
-	//                         indices);
-
 	temp_obj::load_objects(state);
-
-	const char *textures[]{
-		"asset/model/plank.jpg",
-		"asset/model/bamboo.jpg",
-		"asset/model/panel.jpg",
-	};
-
-	const unsigned char *textures_data[std::size(textures)];
-	am::load_textures(*state->am_state, textures, std::size(textures),
-	                  textures_data);
-
-	renderer::upload_textures(state->rend_state.tex_storage, 0, textures_data,
-	                          std::size(textures_data));
+	temp_tex::load_textures(state);
 
 	core::scene_input_ scene_input{"asset/scene/written.sid", 100, 0};
 
@@ -351,6 +387,7 @@ void update(MinE::engine_state_ *state)
 #pragma endregion
 
 	temp_obj::logic(state);
+	temp_tex::logic(state);
 	temp_shaders::logic();
 
 #pragma region handle-input
