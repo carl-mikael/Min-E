@@ -1,7 +1,6 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
-#include <string_view>
 
 namespace renderer
 {
@@ -129,6 +128,26 @@ struct scene_
 	commands_ commands;
 };
 
+struct shader_file_
+{
+	char path[50];
+	uint32_t path_len;
+	unsigned long long last_write_opaque;
+#define m_get_last_write(shader_file)                                          \
+	(*reinterpret_cast<std::filesystem::file_time_type *>(                     \
+		&shader_file.last_write_opaque))
+	bool is_dirty;
+};
+
+struct shader_data_
+{
+	shader_file_ vertex_shader;
+	shader_file_ frag_shader;
+
+	renderer::shader_program program;
+	bool shader_prog_dirty;
+};
+
 // Engine has like one of these
 struct state_
 {
@@ -139,6 +158,7 @@ struct state_
 		instance_offsets_attribute; // instance offsets attr, vec3 offsets
 	indices_ indices;
 	texture3D_ tex_storage; // all uploaded textures
+	shader_data_ shader_data;
 };
 
 // Every cap is in bytes
@@ -158,8 +178,7 @@ struct scene_data_
 	float_view instance_offsets;
 };
 
-bool create_program(const std::string_view &glsl_semantics,
-                    const char *vertex_shader_path,
+bool create_program(const char *glsl_semantics, const char *vertex_shader_path,
                     const char *fragment_shader_path,
                     shader_program &out_program) noexcept;
 

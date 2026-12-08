@@ -7,7 +7,6 @@
 #include "platform/platform.h"
 #include "renderer/renderer.h"
 #include "util/ecs.h"
-#include "util/util.h"
 
 #include "glm/ext/matrix_clip_space.hpp"
 #include "glm/ext/matrix_float4x4.hpp"
@@ -29,93 +28,15 @@
 
 namespace temp
 {
+
 struct file_
 {
 	const char *const path;
 	std::filesystem::file_time_type last_write;
 	bool is_dirty;
 };
+
 } // namespace temp
-
-namespace temp_shaders
-{
-constexpr const char vertex_src_path[] = "../engine/shader/basic.vert";
-constexpr const char fragment_src_path[] = "../engine/shader/basic.frag";
-
-temp::file_ vertex_shader{vertex_src_path, {}, false};
-temp::file_ frag_shader{fragment_src_path, {}, false};
-
-renderer::shader_program program;
-bool shader_prog_dirt;
-
-void try_compile_shader_program() noexcept
-{
-	std::string glsl_semantics{};
-	util::read_file("../engine/src/" GLSL_SEMANTICS_STR, glsl_semantics);
-	renderer::shader_program new_prog;
-
-	vertex_shader.last_write =
-		std::filesystem::last_write_time(temp_shaders::vertex_src_path);
-	frag_shader.last_write =
-		std::filesystem::last_write_time(temp_shaders::fragment_src_path);
-
-	vertex_shader.is_dirty = false;
-	frag_shader.is_dirty = false;
-
-	if (!renderer::create_program(glsl_semantics, temp_shaders::vertex_src_path,
-	                              temp_shaders::fragment_src_path, new_prog))
-	{
-		LOG("failed to recompile shader program");
-		return;
-	}
-
-	renderer::delete_shader(temp_shaders::program);
-	temp_shaders::program = new_prog;
-	shader_prog_dirt = true;
-}
-
-void use_shader_program() noexcept
-{
-	shader_prog_dirt = false;
-	renderer::use_shader(temp_shaders::program);
-}
-
-void check_shaders() noexcept
-{
-	auto lwt = std::filesystem::last_write_time(temp_shaders::vertex_src_path);
-	if (lwt > vertex_shader.last_write)
-	{
-		LOG("Vertex file is old!");
-		vertex_shader.last_write = lwt;
-		vertex_shader.is_dirty = true;
-	}
-
-	lwt = std::filesystem::last_write_time(temp_shaders::fragment_src_path);
-	if (lwt > frag_shader.last_write)
-	{
-		LOG("Fragment file is old!");
-		frag_shader.last_write = lwt;
-		frag_shader.is_dirty = true;
-	}
-}
-
-void logic() noexcept
-{
-	temp_shaders::check_shaders();
-	if (temp_shaders::vertex_shader.is_dirty ||
-	    temp_shaders::frag_shader.is_dirty)
-	{
-		temp_shaders::try_compile_shader_program();
-	}
-
-	if (temp_shaders::shader_prog_dirt)
-	{
-		temp_shaders::shader_prog_dirt = false;
-		temp_shaders::use_shader_program();
-	}
-}
-
-} // namespace temp_shaders
 
 namespace temp_obj
 {
@@ -371,8 +292,8 @@ void preloop(MinE::engine_state_ *state)
 	platform::set_cursor_pos(state->window, (double)state->window.width / 2,
 	                         (double)state->window.height / 2);
 
-	temp_shaders::try_compile_shader_program();
-	temp_shaders::use_shader_program();
+	// temp_shaders::try_compile_shader_program();
+	// temp_shaders::use_shader_program();
 }
 
 void update(MinE::engine_state_ *state)
@@ -409,7 +330,6 @@ void update(MinE::engine_state_ *state)
 
 	temp_obj::logic(state);
 	temp_tex::logic(state);
-	temp_shaders::logic();
 
 #pragma region handle-input
 	game1::vec2d mouse_delta{};

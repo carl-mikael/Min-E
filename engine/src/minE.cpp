@@ -3,6 +3,7 @@
 #include "core/sceneFace.h"
 #include "input/input.h"
 #include "macros.h"
+#include "minE/aah.h"
 #include "renderer/renderer.h"
 
 #ifdef EDITOR
@@ -27,6 +28,11 @@ void engine_update(MinE::engine_state_ &state) noexcept
 {
 	while (platform::update(state.window, state.timer))
 	{
+		// Only check/do hot reload in editor build
+#ifdef EDITOR
+		MinE::reload_dirty_shaders(state.rend_state.shader_data);
+#endif
+
 		// If editor, only update game when playing is true
 #ifdef EDITOR
 		if (((editor::editor_state_ *)state.E_editor_state)->is_playing)
@@ -80,9 +86,7 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 	CHECK(platform::init(800, 600, state.window, input::key_callback),
 	      "Platform init failed");
 
-	// Creating and allocating rendering stuff here
-	// And binding vao, and setting cull face & depth test
-	renderer::create_state(state.rend_state);
+	MinE::init_render_state(state.rend_state);
 
 	LOG("Preloop");
 	state.game_callbacks->preloop_func(&state);

@@ -10,6 +10,7 @@
 #include <glm/mat4x4.hpp>
 #include <stb_image.h>
 #include <string>
+#include <string_view>
 
 #ifdef DEBUG
 #include <iostream>
@@ -152,7 +153,7 @@ constexpr GLenum get_gl_format(const renderer::e_texture_format format) noexcept
 
 } // namespace
 
-bool renderer::create_program(const std::string_view &glsl_semantics,
+bool renderer::create_program(const char *glsl_semantics,
                               const char *vertex_shader_path,
                               const char *fragment_shader_path,
                               shader_program &out_program) noexcept
