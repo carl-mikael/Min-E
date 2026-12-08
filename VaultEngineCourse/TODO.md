@@ -25,26 +25,28 @@ kanban-plugin: board
 
 ## Next
 
-- [ ] Obj files hot reloading
-- [ ] textures hot reloading
-- [ ] Dirty flag pattern should be used to solve shader dependencies caused by hot reloading
-- [ ] Hot reloading should be triggered automatically
-- [ ] Reloading a shader that turns out to be invalid (in the linking stage), a reasonable error message should occur once, after which the dirt flag is cleared
-- [ ] Ensure that the asset pipeline isn't too convoluted
-- [ ] Ability to save the current state of the program, then return to it at (roughly) any point
-- [ ] Ability to start recording player input
 - [ ] Ability to replay recorded input
+- [ ] Ability to save the current state of the program, then return to it at (roughly) any point
 - [ ] Implement code hot reloading of at least one function
+- [ ] Dirty flag pattern should be used to solve shader dependencies caused by hot reloading.
+	- What does this mean?
 
 
 ## Now
 
-- [ ] Shaders hot reloading
-	- [ ] Store shader programfile path & when it was last edited & a dirty flag
+- [ ] Ability to start recording player input
 
 
 ## Done
 
+- [ ] Obj files hot reloading
+	- [ ] Without reloading them all
+- [ ] shader hot reloading draft
+- [ ] obj files hot reloading draft
+- [ ] texture hot reloading draft
+- [ ] Hot reloading should be triggered automatically
+- [ ] textures hot reloading
+- [ ] Reloading a shader that turns out to be invalid (in the linking stage), a reasonable error message should occur once, after which the dirt flag is cleared
 
 
 ***
