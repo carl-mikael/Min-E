@@ -125,6 +125,9 @@ bool load_textures(am::am_state_ &state, const char *const in_texture_files[],
                    const size_t texture_count,
                    const unsigned char *out_texture_data_arr[]) noexcept;
 
+void free_textures(const unsigned char *texture_data_arr[],
+                   const uint32_t count) noexcept;
+
 int32_t get_scene_idx(const am_state_ &state, const char *scene_file) noexcept;
 
 [[nodiscard]]

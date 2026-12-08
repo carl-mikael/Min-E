@@ -277,6 +277,15 @@ bool am::load_textures(am::am_state_ &state,
 	return true;
 }
 
+void am::free_textures(const unsigned char *texture_data_arr[],
+                       const uint32_t count) noexcept
+{
+	for (uint32_t i{0}; i < count; ++i)
+	{
+		stbi_image_free((void *)texture_data_arr[i]);
+	}
+}
+
 int32_t am::get_scene_idx(const am_state_ &state,
                           const char *scene_file) noexcept
 {
