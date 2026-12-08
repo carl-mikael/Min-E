@@ -145,31 +145,47 @@ void check_objs() noexcept
 	}
 }
 
-void load_objects(MinE::engine_state_ *state) noexcept
+void upload_loaded_models(renderer::state_ &rend_state,
+                          const am::models_data &models_data) noexcept
 {
-	LOG("Loading objects!");
-	am::models_data mesh_data{};
-	if (!am::load_models(models, std::size(models), mesh_data,
-	                     *state->am_state))
-	{
-		LOG("I DON'T THINK THIS SHOULD HAPPEN");
-	}
-
 	for (auto &model : obj_files)
 	{
 		model.is_dirty = false;
 	}
 
 	renderer::float_view vertices{
-		.data = (decltype(renderer::float_view::data))mesh_data.vertices.data(),
-		.bytes = mesh_data.bytes.vertices_size};
+		.data =
+			(decltype(renderer::float_view::data))models_data.vertices.data(),
+		.bytes = models_data.bytes.vertices_size};
 	renderer::uint_view_ indices{
-		.data = (decltype(renderer::uint_view_::data))mesh_data.indices.data(),
-		.bytes = mesh_data.bytes.indices_size};
+		.data =
+			(decltype(renderer::uint_view_::data))models_data.indices.data(),
+		.bytes = models_data.bytes.indices_size};
 
 	constexpr const uint32_t offsets = 0;
-	renderer::upload_models(state->rend_state, offsets, vertices, offsets,
-	                        indices);
+	renderer::upload_models(rend_state, offsets, vertices, offsets, indices);
+}
+
+void load_objects(MinE::engine_state_ *state) noexcept
+{
+	LOG("Loading objects!");
+	am::models_data models_data{};
+	if (!am::load_models(models, std::size(models), models_data,
+	                     *state->am_state))
+	{
+		LOG("I DON'T THINK THIS SHOULD HAPPEN");
+	}
+
+	temp_obj::upload_loaded_models(state->rend_state, models_data);
+}
+
+void reload_objects(MinE::engine_state_ *state) noexcept
+{
+	LOG("RELOADING objects!");
+	am::models_data models_data{};
+	am::reload_models(*state->am_state, models_data);
+
+	temp_obj::upload_loaded_models(state->rend_state, models_data);
 }
 
 // I'm storing all vertices, and all indices, in contiguouse buffers. One for
@@ -193,7 +209,7 @@ void reload_objs_if_dirty(MinE::engine_state_ *state) noexcept
 		return;
 	}
 
-	temp_obj::load_objects(state);
+	temp_obj::reload_objects(state);
 }
 
 void logic(MinE::engine_state_ *state) noexcept
@@ -231,8 +247,33 @@ void load_textures(MinE::engine_state_ *state) noexcept
 
 	renderer::upload_textures(state->rend_state.tex_storage, 0, textures_data,
 	                          std::size(textures_data));
-
 	am::free_textures(textures_data, std::size(textures_data));
+}
+
+void reload_dirty_textures(MinE::engine_state_ *state) noexcept
+{
+	for (uint32_t i{0}; i < std::size(textures); ++i)
+	{
+		auto &tex_file = texture_files[i];
+		if (tex_file.is_dirty)
+		{
+			const unsigned char *tex_data;
+			am::load_texture(textures[i], &tex_data);
+			if (tex_data == nullptr)
+			{
+				// This happens almost every time (somtimes it works first try).
+				// But, it has always managed to load it the next frame. Not
+				// sure as to why, but my guess is that it's an os file access
+				// thing.
+				continue;
+			}
+
+			renderer::upload_texture(state->rend_state.tex_storage, i,
+			                         tex_data);
+			am::free_texture(tex_data);
+			tex_file.is_dirty = false;
+		}
+	}
 }
 
 void check_textures() noexcept
@@ -249,30 +290,10 @@ void check_textures() noexcept
 	}
 }
 
-void reload_if_any_texture_dirty(MinE::engine_state_ *state) noexcept
-{
-	bool any_tex_is_dirty = false;
-	for (auto &tex_file : texture_files)
-	{
-		if (tex_file.is_dirty)
-		{
-			any_tex_is_dirty = true;
-			break;
-		}
-	}
-
-	if (!any_tex_is_dirty)
-	{
-		return;
-	}
-
-	temp_tex::load_textures(state);
-}
-
 void logic(MinE::engine_state_ *state) noexcept
 {
 	temp_tex::check_textures();
-	temp_tex::reload_if_any_texture_dirty(state);
+	temp_tex::reload_dirty_textures(state);
 }
 
 } // namespace temp_tex
