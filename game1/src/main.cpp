@@ -17,6 +17,7 @@
 #include "glm/gtc/type_ptr.hpp"
 #include "glm/trigonometric.hpp"
 #include <cassert>
+#include <filesystem>
 #include <glm/glm.hpp>
 #include <iterator>
 #include <string>
@@ -25,6 +26,72 @@
 
 #define m_gs(state) /*Get a ref to game_state */                               \
 	(*static_cast<game1::game_state *>(state->user_state))
+
+namespace temp
+{
+constexpr const char vertex_src_path[] = "../engine/shader/basic.vert";
+constexpr const char fragment_src_path[] = "../engine/shader/basic.frag";
+
+std::filesystem::file_time_type vertex_file_time;
+std::filesystem::file_time_type frag_file_time;
+
+bool vert_shader_dirty;
+bool frag_shader_dirty;
+
+renderer::shader_program program;
+
+bool shader_prog_dirt;
+
+void recompile() noexcept
+{
+	std::string glsl_semantics{};
+	util::read_file("../engine/src/" GLSL_SEMANTICS_STR, glsl_semantics);
+	renderer::shader_program new_prog;
+
+	temp::vertex_file_time =
+		std::filesystem::last_write_time(temp::vertex_src_path);
+	temp::frag_file_time =
+		std::filesystem::last_write_time(temp::fragment_src_path);
+
+	vert_shader_dirty = false;
+	frag_shader_dirty = false;
+
+	if (!renderer::create_program(glsl_semantics, temp::vertex_src_path,
+	                              temp::fragment_src_path, new_prog))
+	{
+		LOG("failed to recompile shader program");
+		return;
+	}
+
+	temp::program = new_prog;
+	shader_prog_dirt = true;
+}
+
+void check(const char *path) noexcept
+{
+	auto lwt = std::filesystem::last_write_time(path);
+	if (path == temp::vertex_src_path)
+	{
+		if (lwt > vertex_file_time)
+		{
+			LOG("Vertex file is old!");
+			vertex_file_time = lwt;
+			vert_shader_dirty = true;
+		}
+	}
+
+	if (path == temp::fragment_src_path)
+	{
+		if (lwt > frag_file_time)
+		{
+			LOG("Fragment file is old!");
+			frag_file_time = lwt;
+			frag_shader_dirty = true;
+		}
+	}
+}
+
+} // namespace temp
 
 namespace game1
 {
@@ -52,11 +119,18 @@ void create_shader(renderer::shader_program &out_shader) noexcept
 	std::string glsl_semantics{};
 	util::read_file("../engine/src/" GLSL_SEMANTICS_STR, glsl_semantics);
 
-	const char *vertex_shader_path{"../engine/shader/basic.vert"};
-	const char *fragment_shader_path{"../engine/shader/basic.frag"};
+	temp::vertex_file_time =
+		std::filesystem::last_write_time(temp::vertex_src_path);
+	temp::frag_file_time =
+		std::filesystem::last_write_time(temp::fragment_src_path);
+
+	const char *vertex_shader_path{temp::vertex_src_path};
+	const char *fragment_shader_path{temp::fragment_src_path};
 	CHECK(renderer::create_program(glsl_semantics, vertex_shader_path,
 	                               fragment_shader_path, out_shader),
 	      "Failed to create shader program");
+
+	temp::program = out_shader;
 }
 
 } // namespace game1
@@ -177,6 +251,19 @@ void update(MinE::engine_state_ *state)
 		}
 	}
 #pragma endregion
+
+	temp::check(temp::vertex_src_path);
+	temp::check(temp::fragment_src_path);
+	if (temp::vert_shader_dirty || temp::frag_shader_dirty)
+	{
+		temp::recompile();
+	}
+
+	if (temp::shader_prog_dirt)
+	{
+		temp::shader_prog_dirt = false;
+		renderer::use_shader(temp::program);
+	}
 
 #pragma region handle-input
 	game1::vec2d mouse_delta{};

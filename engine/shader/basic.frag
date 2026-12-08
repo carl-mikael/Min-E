@@ -17,6 +17,7 @@ void main()
     vec3 norm = normalize(normal);
     vec3 light_dir = normalize(light_pos - world_pos);
     float diff = max(dot(norm, light_dir), 0.0);
+    // float diff = max(dot(norm, vec3(0.0, -1.0, 0.0)), 0.0);
     vec3 diffuse = diff * light_color;
     vec3 result = (ambient + diffuse) * texture(textures, vec3(uv, texture_idx)).xyz;
     frag_color = vec4(result, 1.0);
