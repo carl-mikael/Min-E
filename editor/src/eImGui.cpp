@@ -42,7 +42,7 @@ void editor::imgui_init(platform::window_data *window) noexcept
 	ImGui_ImplGlfw_InitForOpenGL(
 		window->platform_window,
 		true); // Second param install_callback=true will install
-	           // GLFW callbacks and chain to existing ones.
+		       // GLFW callbacks and chain to existing ones.
 	LOG("ImGui Impl opengl init");
 	ImGui_ImplOpenGL3_Init();
 }

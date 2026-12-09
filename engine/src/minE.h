@@ -13,28 +13,14 @@ namespace MinE
 {
 struct game_callbacks_;
 
-// If this is annoying you could store pointer in engine_state_ and create it in
-// go, like with am_state_. Prob better...
-// struct opaque_ecs_storage
-// {
-// 	// ecs::storage
-// 	alignas(8) unsigned char mem[48];
-// };
-
-// struct entity_state_
-// {
-// 	size_t capacity;
-// 	size_t count;
-// 	opaque_ecs_storage transform_storage;
-// 	opaque_ecs_storage mesh_storage;
-// 	opaque_ecs_storage texture_storage;
-// };
-
 struct engine_state_
 {
 	platform::tick_timer timer;
 	platform::window_data window;
 
+	// Would be nice if this wasn't a pointer but it's using so many vectors in
+	// the header file. Maybe forward declare the structs, create my own unique
+	// pointer, and use that instead?
 	am::am_state_ *am_state;
 	renderer::state_ rend_state;
 	core::scenes_ scenes_state;
@@ -49,6 +35,8 @@ struct engine_state_
 
 struct game_callbacks_
 {
+	// Maybe something like this? Who would own the mem of the copy thought?
+	// void *(*get_user_state_copy_func)(void *user_state);
 	void (*preloop_func)(engine_state_ *state);
 	void (*update_func)(engine_state_ *state);
 	void (*render_func)(engine_state_ *state);
