@@ -1,6 +1,5 @@
 #pragma once
 
-#include "minE.h"
 #include <cstdint>
 #include <vector>
 

@@ -1,6 +1,7 @@
 #include "gInput.h"
 
-void game1::bind_inputs(input::action_owner player1) noexcept
+void game1::bind_inputs(input::action_owner player1,
+                        input::action_owner no_record) noexcept
 { // Scope where I'm using input namespace for temp stuff
 	using namespace input;
 
@@ -19,12 +20,21 @@ void game1::bind_inputs(input::action_owner player1) noexcept
 	meta_key left{player1, (key_state_t)key_state::PressedAndReleased,
 	              (state_idx)input_state::XAxis, action_effect::Negative,
 	              key_state::Up};
-	// --- Player1 end
 
-	// --- Player1
 	bind(key::W, forward);
 	bind(key::S, backward);
 	bind(key::D, right);
 	bind(key::A, left);
 	// --- Player1 end
+
+	// Don't record
+	meta_key toggle_playback{no_record, (key_state_t)key_state::Pressed,
+	                         (state_idx)input_state::TogglePlayback,
+	                         action_effect::Toggle, key_state::Up};
+	bind(key::G, toggle_playback);
+
+	meta_key toggle_record{no_record, (key_state_t)key_state::Pressed,
+	                       (state_idx)input_state::ToggleRecord,
+	                       action_effect::Toggle, key_state::Up};
+	bind(key::Y, toggle_record);
 }

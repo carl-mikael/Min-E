@@ -2,6 +2,7 @@
 #include "assetManager.h"
 #include "core/sceneFace.h"
 #include "input/gInput.h"
+#include "input/input.h"
 #include "macros.h"
 #include "minE.h"
 #include "platform/platform.h"
@@ -16,14 +17,33 @@
 #include "glm/gtc/type_ptr.hpp"
 #include "glm/trigonometric.hpp"
 #include <cassert>
+#include <cstdint>
 #include <glm/glm.hpp>
 #include <iterator>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #define m_gs(state) /*Get a ref to game_state */                               \
 	(*static_cast<game1::game_state *>(state->user_state))
+
+namespace temp
+{
+
+enum class e_state : uint8_t
+{
+	Playing,
+	Recording,
+	Playback,
+};
+
+e_state inp_state = e_state::Playing;
+// This schuuucks, a vector for each frame, containings that frame's inputs
+std::vector<input::dirty_actions_t> inp_record;
+uint32_t frame;
+
+} // namespace temp
 
 namespace game1
 {
@@ -44,6 +64,7 @@ struct game_state
 {
 	player_ player1;
 	renderer::camera_ camera;
+	input::action_owner no_record;
 };
 
 } // namespace game1
@@ -51,6 +72,8 @@ struct game_state
 void preloop(MinE::engine_state_ *state)
 {
 	game1::game_state &game_state = m_gs(state);
+
+	m_gs(state).no_record = input::get_new_owner();
 
 #pragma region new_shit
 	const char *models[]{
@@ -105,7 +128,7 @@ void preloop(MinE::engine_state_ *state)
 	platform::set_cursor_mode(state->window, platform::cursor_mode::Hidden);
 
 	game_state.player1.inp_handle = input::get_new_owner();
-	game1::bind_inputs(game_state.player1.inp_handle);
+	game1::bind_inputs(game_state.player1.inp_handle, game_state.no_record);
 
 	platform::set_cursor_pos(state->window, (double)state->window.width / 2,
 	                         (double)state->window.height / 2);
@@ -115,9 +138,44 @@ void update(MinE::engine_state_ *state)
 {
 	game1::game_state &game_state = m_gs(state);
 
-	auto p1_dirty_inp_states =
-		input::get_dirty_actions(game_state.player1.inp_handle);
-	for (auto &action_data : p1_dirty_inp_states)
+	input::dirty_actions_t dirty_actions{};
+	switch (temp::inp_state)
+	{
+
+	case temp::e_state::Playing:
+	{
+		dirty_actions = input::get_dirty_actions(game_state.player1.inp_handle);
+	}
+	break;
+
+	case temp::e_state::Recording:
+	{
+		dirty_actions = input::get_dirty_actions(game_state.player1.inp_handle);
+		temp::inp_record.push_back(dirty_actions);
+	}
+	break;
+
+	case temp::e_state::Playback:
+	{
+		if (temp::frame == temp::inp_record.size())
+		{
+			LOG("No more inputs to play back, setting state to playing");
+			temp::inp_state = temp::e_state::Playing;
+			break;
+		}
+
+		dirty_actions = temp::inp_record[temp::frame++];
+	}
+	break;
+
+	default:
+	{
+		LOG("Inp state not handled: " << (uint8_t)temp::inp_state);
+	}
+	break;
+	}
+
+	for (auto &action_data : dirty_actions)
 	{
 		switch (action_data.action)
 		{
@@ -137,6 +195,71 @@ void update(MinE::engine_state_ *state)
 		{
 			LOG("Implementation for player input is missing for: "
 			    << action_data.action);
+		}
+		break;
+		}
+	}
+
+	input::dirty_actions_t no_record_actions =
+		input::get_dirty_actions(game_state.no_record);
+	for (auto &action_data : no_record_actions)
+	{
+		switch (action_data.action)
+		{
+
+		case (input::state_idx)game1::input_state::ToggleRecord:
+		{
+			// Start recording
+			if (temp::inp_state == temp::e_state::Playing)
+			{
+				LOG("Started recording!");
+				// Reset state
+				temp::inp_record.clear();
+				temp::frame = 0;
+				// Change rec state
+				temp::inp_state = temp::e_state::Recording;
+			}
+			// Stop recording
+			else if (temp::inp_state == temp::e_state::Recording)
+			{
+				LOG("Stopped recording!");
+				temp::inp_state = temp::e_state::Playing;
+			}
+			else
+			{
+				LOG("I'm not handling toggling record during playback");
+			}
+		}
+		break;
+
+		case (input::state_idx)game1::input_state::TogglePlayback:
+		{
+			// Start playback
+			if (temp::inp_state == temp::e_state::Playing)
+			{
+				LOG("Starting playback!");
+				// Start recordin from first recorded frame
+				temp::frame = 0;
+				// Switch state
+				temp::inp_state = temp::e_state::Playback;
+			}
+			// Stop playback
+			else if (temp::inp_state == temp::e_state::Playback)
+			{
+				LOG("Stopping playback");
+				// Switch state
+				temp::inp_state = temp::e_state::Playback;
+			}
+			else
+			{
+				LOG("I'm not handling playback from recording");
+			}
+		}
+		break;
+
+		default:
+		{
+			LOG("Doesn't handle no record action: " << action_data.value);
 		}
 		break;
 		}
