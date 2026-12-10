@@ -240,3 +240,5 @@ void platform::get_mouse_delta(double &out_dx, double &out_dy) noexcept
 	out_dx = h_mouse_delta.x_pos;
 	out_dy = h_mouse_delta.y_pos;
 }
+
+void platform::set_time(const double in_time) noexcept { glfwSetTime(in_time); }

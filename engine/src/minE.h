@@ -41,8 +41,11 @@ struct engine_state_
 
 struct game_callbacks_
 {
-	// Maybe something like this? Who would own the mem of the copy thought?
-	// void *(*get_user_state_copy_func)(void *user_state);
+	// [[nodiscard]]
+	// void *(*move_user_state_func)(engine_state_ *state);
+	[[nodiscard]]
+	void *(*user_state_copy_func)(engine_state_ *state);
+	void (*destroy_user_state_func)(engine_state_ *state);
 	void (*preloop_func)(engine_state_ *state);
 	void (*update_func)(engine_state_ *state);
 	void (*render_func)(engine_state_ *state);

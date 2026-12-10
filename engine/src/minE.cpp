@@ -28,7 +28,7 @@ void engine_destroy(MinE::engine_state_ &state) noexcept
 	// 	state.saved_state = nullptr;
 	// }
 	platform::terminate();
-	core::delete_state(&state);
+	core::delete_state(state.saved_state);
 }
 
 void engine_update(MinE::engine_state_ &state) noexcept

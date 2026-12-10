@@ -178,6 +178,12 @@ struct scene_data_
 	float_view instance_offsets;
 };
 
+void move_scene(scene_ *dst, scene_ *src) noexcept;
+
+void move_state(state_ *dst, state_ *src) noexcept;
+
+void create_scene_copy(scene_ *src, scene_ &out_copy) noexcept;
+
 void delete_scene(scene_ *scene) noexcept;
 
 bool create_program(const char *glsl_semantics, const char *vertex_shader_path,
@@ -277,5 +283,7 @@ void upload_scene(const scene_data_ &scene_data, scene_ &scene) noexcept;
 void use_shader(const shader_program shader_prog) noexcept;
 
 void delete_shader(shader_program shader_prog) noexcept;
+
+void use_scene(state_ &rend_state, scene_ &scene) noexcept;
 
 } // namespace renderer

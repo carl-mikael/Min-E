@@ -10,7 +10,7 @@ namespace editor
 {
 enum class input_state : uint8_t
 {
-	Quit = 15, // For now game has 0 to 20
+	Quit = 10, // For now game has 0 to 20
 	ToggleSplitScreen,
 	ToggleLineMode,
 	MightyAction,
@@ -28,8 +28,7 @@ enum class input_state : uint8_t
 	ReloadScene,
 	SaveState,
 	LoadState,
-	ToggleEditorMode =
-		62 // 63 Is the last slot. Stuff breaks when it's 63, idk why rn.
+	ToggleEditorMode = 31
 };
 
 void bind_inputs(input::action_owner *admin_p) noexcept;

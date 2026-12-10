@@ -62,7 +62,7 @@ enum class action_effect : int8_t
 
 // Which state the binding should work on.
 // The 0 to nr of bits -1 is allowed. 0 to 31 for uint32_t.
-using state_idx = uint64_t;
+using state_idx = uint32_t;
 
 struct action_owner
 {

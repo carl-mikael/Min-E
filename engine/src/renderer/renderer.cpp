@@ -153,6 +153,42 @@ constexpr GLenum get_gl_format(const renderer::e_texture_format format) noexcept
 
 } // namespace
 
+void renderer::move_scene(scene_ *dst, scene_ *src) noexcept
+{
+	*dst = *src;
+	// dst->commands = src->commands;
+	// dst->instance_offsets = src->instance_offsets;
+	// dst->model_matrices = src->model_matrices;
+	// dst->tex_map = src->tex_map;
+}
+
+void renderer::move_state(state_ *dst, state_ *src) noexcept { *dst = *src; }
+
+void renderer::create_scene_copy(scene_ *src, scene_ &out_copy) noexcept
+{
+	// out_copy = *src;
+	scene_input_ copy_inp{src->model_matrices.capacity, src->commands.capacity,
+	                      src->tex_map.capacity,
+	                      src->instance_offsets.capacity};
+	create_scene(copy_inp, out_copy);
+
+	out_copy.commands.size = src->commands.size;
+	out_copy.instance_offsets.size = src->commands.size;
+	out_copy.model_matrices.size = src->model_matrices.size;
+	out_copy.tex_map.size = src->tex_map.size;
+
+	glCopyNamedBufferSubData(src->commands.handle, out_copy.commands.handle, 0,
+	                         0, src->commands.size);
+	glCopyNamedBufferSubData(src->instance_offsets.handle,
+	                         out_copy.instance_offsets.handle, 0, 0,
+	                         src->instance_offsets.size);
+	glCopyNamedBufferSubData(src->model_matrices.handle,
+	                         out_copy.model_matrices.handle, 0, 0,
+	                         src->model_matrices.size);
+	glCopyNamedBufferSubData(src->tex_map.handle, out_copy.tex_map.handle, 0, 0,
+	                         src->tex_map.size);
+}
+
 void renderer::delete_scene(scene_ *scene) noexcept
 {
 	glDeleteBuffers(1, &scene->commands.handle);
@@ -671,4 +707,12 @@ void renderer::use_shader(const shader_program shader_prog) noexcept
 void renderer::delete_shader(shader_program shader_prog) noexcept
 {
 	glDeleteProgram(shader_prog.program);
+}
+
+void renderer::use_scene(state_ &rend_state, scene_ &scene) noexcept
+{
+	renderer::use_texture_map(scene.tex_map);
+	renderer::use_matrices(scene.model_matrices);
+	renderer::use_draw_commands(scene.commands);
+	renderer::use_instance_offsets(rend_state, scene.instance_offsets);
 }

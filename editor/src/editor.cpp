@@ -389,12 +389,14 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 		case (input::state_idx)editor::input_state::SaveState:
 		{
+			LOG("SAVE STATE");
 			core::save_state(state);
 		}
 		break;
 
 		case (input::state_idx)editor::input_state::LoadState:
 		{
+			LOG("USE SAVED STATE");
 			core::use_saved_state(state);
 		}
 		break;

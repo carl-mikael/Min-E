@@ -190,6 +190,12 @@ void load_model_file(const char *const file, am::models_data &out_models,
 
 } // namespace
 
+void am::delete_state(am_state_ *state) noexcept
+{
+	LOG("deleting am_state - setting it to a default constructed am_state");
+	*state = am_state_{};
+}
+
 void am::copy_state(am_state_ *dst, am_state_ *src) noexcept
 {
 	LOG("Copying am_state_");

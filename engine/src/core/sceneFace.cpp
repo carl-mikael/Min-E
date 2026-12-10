@@ -82,74 +82,6 @@ void create_entities(core::entity_state_ &entity_state,
 
 } // namespace
 
-void core::delete_scenes(scenes_ *scenes) noexcept
-{
-	for (uint32_t i{0}; i < scenes->scenes.size; ++i)
-	{
-		scene_ &scene = scenes->scenes.data[i];
-		delete_entity_state(&scene.entities);
-		scene.am_handle.value = 0;
-		renderer::delete_scene(&scene.rend_data);
-	}
-
-	scenes->current.index = 0;
-	scenes->scenes.size = 0;
-	scenes->scenes.max_scenes = 0;
-}
-
-void core::delete_entity_state(entity_state_ *ent_state) noexcept
-{
-	LOG("Destroying ent state!");
-	CHECK(ecs::destroy_storage(m_transform_storage(*ent_state)),
-	      "Failed to destroy transform storage");
-	CHECK(ecs::destroy_storage(m_mesh_storage(*ent_state)),
-	      "FFailed to destroy mesh storage");
-	CHECK(ecs::destroy_storage(m_texture_storage(*ent_state)),
-	      "Failed to destroy textuer storage");
-}
-
-void core::copy_entity_state(entity_state_ *dst, entity_state_ *src) noexcept
-{
-	dst->capacity = src->capacity;
-	dst->count = src->count;
-
-	CHECK(ecs::create_copy(&m_transform_storage(*src),
-	                       sizeof(core::transform_comp),
-	                       m_transform_storage(*dst)),
-	      "Failed to copy transform storage");
-	CHECK(ecs::create_copy(&m_mesh_storage(*src), sizeof(core::mesh_comp),
-	                       m_mesh_storage(*dst)),
-	      "Failed to copyt mesh storage");
-	CHECK(ecs::create_copy(&m_texture_storage(*src), sizeof(core::texture_comp),
-	                       m_texture_storage(*dst)),
-	      "Failed to copy texture storage");
-
-	// ecs::copy_storage(&m_transform_storage(*dst),
-	// &m_transform_storage(*src)); ecs::copy_storage(&m_mesh_storage(*dst),
-	// &m_mesh_storage(*src)); ecs::copy_storage(&m_texture_storage(*dst),
-	// &m_texture_storage(*src));
-}
-
-void core::copy_scenes(scenes_ *dst, scenes_ *src) noexcept
-{
-	dst->scenes = src->scenes;
-
-	// Copy all the scene data
-	for (uint32_t i{0}; i < src->scenes.size; ++i)
-	{
-		// dst->scenes.data[i].entities;
-		core::copy_entity_state(&dst->scenes.data[i].entities,
-		                        &src->scenes.data[i].entities);
-		dst->scenes.data[i].am_handle = src->scenes.data[i].am_handle;
-		// @TODO COPY SCENE REND DATA
-		LOG("@TODO COPY SCENE REND DATA");
-	}
-
-	// LOG("Copying scenes data with size: " << src->scenes.size);
-	// std::memcpy(dst->scenes.data, src->scenes.data, src->scenes.size);
-	dst->current = src->current;
-}
-
 // Hopefully returns prvalue
 [[nodiscard]]
 core::mesh_comp
@@ -331,11 +263,12 @@ void core::set_scene(MinE::engine_state_ *state,
 		state->scenes_state.scenes.data[state->scenes_state.current.index];
 
 	renderer::scene_ &rend_scene = current_scene.rend_data;
-	renderer::use_texture_map(rend_scene.tex_map);
-	renderer::use_matrices(rend_scene.model_matrices);
-	renderer::use_draw_commands(rend_scene.commands);
-	renderer::use_instance_offsets(state->rend_state,
-	                               rend_scene.instance_offsets);
+	renderer::use_scene(state->rend_state, rend_scene);
+	// renderer::use_texture_map(rend_scene.tex_map);
+	// renderer::use_matrices(rend_scene.model_matrices);
+	// renderer::use_draw_commands(rend_scene.commands);
+	// renderer::use_instance_offsets(state->rend_state,
+	//                                rend_scene.instance_offsets);
 }
 
 void core::reload_current_scene(MinE::engine_state_ *state) noexcept
@@ -518,20 +451,134 @@ void core::load_textures(MinE::engine_state_ *state, const char *textures[],
 	am::free_textures(&texures_data.front(), texture_count);
 }
 
-void copy_state(MinE::engine_state_ *dst, MinE::engine_state_ *src) noexcept
+void core::delete_scenes(scenes_ *scenes) noexcept
 {
+	for (uint32_t i{0}; i < scenes->scenes.size; ++i)
+	{
+		scene_ &scene = scenes->scenes.data[i];
+		delete_entity_state(&scene.entities);
+		scene.am_handle.value = 0;
+		renderer::delete_scene(&scene.rend_data);
+	}
+
+	scenes->current.index = 0;
+	scenes->scenes.size = 0;
+	scenes->scenes.max_scenes = 0;
+}
+
+void core::delete_entity_state(entity_state_ *ent_state) noexcept
+{
+	LOG("Destroying ent state!");
+	CHECK(ecs::destroy_storage(m_transform_storage(*ent_state)),
+	      "Failed to destroy transform storage");
+	CHECK(ecs::destroy_storage(m_mesh_storage(*ent_state)),
+	      "FFailed to destroy mesh storage");
+	CHECK(ecs::destroy_storage(m_texture_storage(*ent_state)),
+	      "Failed to destroy textuer storage");
+}
+
+void core::create_entity_state_copy(entity_state_ *src,
+                                    entity_state_ &out_copy) noexcept
+{
+	CHECK(ecs::create_copy(&m_transform_storage(*src),
+	                       sizeof(core::transform_comp),
+	                       m_transform_storage(out_copy)),
+	      "Failed to copy transform storage");
+	CHECK(ecs::create_copy(&m_mesh_storage(*src), sizeof(core::mesh_comp),
+	                       m_mesh_storage(out_copy)),
+	      "Failed to copyt mesh storage");
+	CHECK(ecs::create_copy(&m_texture_storage(*src), sizeof(core::texture_comp),
+	                       m_texture_storage(out_copy)),
+	      "Failed to copy texture storage");
+	CHECK(ecs::create_copy(&m_transform_storage(*src),
+	                       sizeof(core::transform_comp),
+	                       m_transform_storage(out_copy)),
+	      "Failed to copy transform storage");
+	CHECK(ecs::create_copy(&m_mesh_storage(*src), sizeof(core::mesh_comp),
+	                       m_mesh_storage(out_copy)),
+	      "Failed to copyt mesh storage");
+	CHECK(ecs::create_copy(&m_texture_storage(*src), sizeof(core::texture_comp),
+	                       m_texture_storage(out_copy)),
+	      "Failed to copy texture storage");
+}
+
+void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
+{
+	// out_copy.scenes = src->scenes;
+	out_copy.scenes.max_scenes = src->scenes.max_scenes;
+	out_copy.scenes.size = src->scenes.size;
+
+	// Copy all the scene data
+	for (uint32_t i{0}; i < src->scenes.size; ++i)
+	{
+		core::create_entity_state_copy(&src->scenes.data[i].entities,
+		                               out_copy.scenes.data[i].entities);
+
+		out_copy.scenes.data[i].am_handle = src->scenes.data[i].am_handle;
+
+		renderer::create_scene_copy(&src->scenes.data[i].rend_data,
+		                            out_copy.scenes.data[i].rend_data);
+	}
+
+	// LOG("Copying scenes data with size: " << src->scenes.size);
+	// std::memcpy(dst->scenes.data, src->scenes.data, src->scenes.size);
+	out_copy.current = src->current;
+}
+
+void core::move_entity_state(entity_state_ *dst, entity_state_ *src) noexcept
+{
+	dst->capacity = src->capacity;
+	dst->count = src->count;
+
+	ecs::copy_storage(&m_transform_storage(*dst), &m_transform_storage(*src));
+	ecs::copy_storage(&m_mesh_storage(*dst), &m_mesh_storage(*src));
+	ecs::copy_storage(&m_texture_storage(*dst), &m_texture_storage(*src));
+}
+
+void core::move_scenes(scenes_ *dst, scenes_ *src) noexcept
+{
+	dst->scenes.max_scenes = src->scenes.max_scenes;
+
+	// Copy all the scene data
+	for (uint32_t i{0}; i < src->scenes.size; ++i)
+	{
+		// dst->scenes.data[i].entities;
+		core::move_entity_state(&dst->scenes.data[i].entities,
+		                        &src->scenes.data[i].entities);
+
+		dst->scenes.data[i].am_handle = src->scenes.data[i].am_handle;
+
+		// @TODO COPY SCENE REND DATA
+		LOG("@TODO COPY SCENE REND DATA");
+		renderer::move_scene(&dst->scenes.data[i].rend_data,
+		                     &src->scenes.data[i].rend_data);
+	}
+
+	// LOG("Copying scenes data with size: " << src->scenes.size);
+	// std::memcpy(dst->scenes.data, src->scenes.data, src->scenes.size);
+	dst->current = src->current;
+	dst->scenes.size = src->scenes.size;
+}
+
+void move_state(MinE::engine_state_ *dst, MinE::engine_state_ *src) noexcept
+{
+	platform::copy_state(&dst->pf_state, &src->pf_state);
 	am::copy_state(dst->am_state, src->am_state);
 	LOG("Can't dereference a void pointer, so can't copy game state, @TODO: "
 	    "make user provide copy function for state");
 
-	core::copy_scenes(&dst->scenes_state, &src->scenes_state);
+	// renderer::move_state(&dst->rend_state, &src->rend_state);
 
-	LOG("Copying game callbacks");
-	*dst->game_callbacks = *src->game_callbacks;
+	core::move_scenes(&dst->scenes_state, &src->scenes_state);
+
+	dst->user_state = src->user_state;
+
+	// LOG("Copying game callbacks");
+	// *dst->game_callbacks = *src->game_callbacks;
 
 #ifdef EDITOR
-	LOG("Copying editor state");
-	*dst->E_editor_state = *src->E_editor_state;
+	// LOG("Copying editor state");
+	// *dst->E_editor_state = *src->E_editor_state;
 #endif
 }
 
@@ -543,15 +590,44 @@ void core::delete_state(MinE::engine_state_ *state) noexcept
 		// @TODO delete what's init first
 		// LOG("THIS LEAKS IF YOU DON'T DELETE WHAT'S IN IT FIRST");
 		delete_state(state->saved_state);
-		// delete state->saved_state;
-		// state->saved_state = nullptr;
+		delete state->saved_state;
+		state->saved_state = nullptr;
 	}
 
-	platform::delete_state(&state->pf_state);
-	core::delete_scenes(&state->scenes_state);
-	LOG("@TODO: CALL DELETE FUNCTIONS ON EVERYHNTNG THAT'S IN ENGINE STATET");
-	delete state;
-	state = nullptr;
+	if (state->user_state != nullptr)
+	{
+		state->game_callbacks->destroy_user_state_func(state);
+		state->user_state = nullptr;
+	}
+	// platform::delete_state(&state->pf_state);
+	// am::delete_state(state->am_state);
+	// core::delete_scenes(&state->scenes_state);
+	// LOG("@TODO: CALL DELETE FUNCTIONS ON EVERYHNTNG THAT'S IN ENGINE
+	// STATET"); Only delete mem that's owned. It should del itself. delete
+	// state; state = nullptr;
+}
+
+void core::create_copy_state(MinE::engine_state_ *src,
+                             MinE::engine_state_ &out_copy) noexcept
+{
+	LOG("Using platform copy state in create copy state");
+	platform::copy_state(&out_copy.pf_state, &src->pf_state);
+
+	LOG("Using am copy state in create copy state");
+	am::copy_state(out_copy.am_state, src->am_state);
+
+	LOG("Calling user state copy func");
+	out_copy.user_state = src->game_callbacks->user_state_copy_func(src);
+
+	core::create_scenes_state_copy(&src->scenes_state, out_copy.scenes_state);
+
+	LOG("Copying game callbacks");
+	out_copy.game_callbacks = src->game_callbacks;
+
+#ifdef EDITOR
+	LOG("Copying editor state");
+	out_copy.E_editor_state = src->E_editor_state;
+#endif
 }
 
 void core::save_state(MinE::engine_state_ *state) noexcept
@@ -562,7 +638,7 @@ void core::save_state(MinE::engine_state_ *state) noexcept
 	}
 
 	state->saved_state = new MinE::engine_state_{*state};
-	copy_state(state->saved_state, state);
+	create_copy_state(state, *state->saved_state);
 	// 	*state->saved_state->am_state = *state->am_state;
 	// 	LOG("Can't dereference a void pointer, so can't copy game state, @TODO:
 	// " 	    "make user provide copy function for state");
@@ -585,8 +661,10 @@ void core::use_saved_state(MinE::engine_state_ *state) noexcept
 		return;
 	}
 
-	copy_state(state, state->saved_state);
+	move_state(state, state->saved_state);
+	core::set_scene(state, state->scenes_state.current);
+	LOG("NOT DELETING SAVED STATE");
+	// delete_state(state->saved_state);
 
-	delete state->saved_state;
-	state->saved_state = nullptr;
+	platform::set_time(state->pf_state.timer.tick_time);
 }

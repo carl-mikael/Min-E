@@ -65,6 +65,7 @@ struct game_state
 	player_ player1;
 	renderer::camera_ camera;
 	input::action_owner no_record;
+	uint64_t counter;
 };
 
 } // namespace game1
@@ -303,8 +304,8 @@ void update(MinE::engine_state_ *state)
 
 #pragma region logic
 	// Static counter just for now
-	static constinit double counter{0};
-	++counter;
+	// static constinit double counter{0};
+	++game_state.counter;
 
 	auto &scene = core::get_current_scene(state->scenes_state);
 
@@ -316,7 +317,8 @@ void update(MinE::engine_state_ *state)
 
 	for (; comp_it != end_comp_it; ++comp_it)
 	{
-		const float move = 0.02f * sin(static_cast<float>(counter) * 0.025f);
+		const float move =
+			0.02f * sin(static_cast<float>(game_state.counter) * 0.025f);
 		glm::vec3 comp_move =
 			glm::inverse(comp_it.get()) * glm::vec4{0, move, 0, 0};
 		comp_it.get() = glm::translate(comp_it.get(), comp_move);
@@ -361,9 +363,28 @@ void render(MinE::engine_state_ *state)
 
 void destroy(MinE::engine_state_ *) {}
 
+void *copy_game_state(MinE::engine_state_ *state)
+{
+	LOG("Creating new game state");
+	return new game1::game_state{m_gs(state)};
+}
+
+void destroy_game_state(MinE::engine_state_ *state)
+{
+	LOG("Destroying gs");
+	delete &m_gs(state);
+}
+
+void *move_game_state(MinE::engine_state_ *state)
+{
+	return (void *)state->user_state;
+}
+
 int main(int, char **)
 {
 	MinE::game_callbacks_ game_functions{};
+	game_functions.user_state_copy_func = &copy_game_state;
+	game_functions.destroy_user_state_func = &destroy_game_state;
 	game_functions.preloop_func = &preloop;
 	game_functions.update_func = &update;
 	game_functions.render_func = &render;

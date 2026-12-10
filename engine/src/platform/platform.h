@@ -68,6 +68,8 @@ void set_cursor_pos(platform::window_data window, const double x_pos,
 
 void get_mouse_delta(double &out_dx, double &out_dy) noexcept;
 
+void set_time(const double in_time) noexcept;
+
 inline double delta_time(const tick_timer &timer) noexcept
 {
 	return timer.tick_time - timer.last_time;
