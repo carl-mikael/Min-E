@@ -571,7 +571,8 @@ void move_state(MinE::engine_state_ *dst, MinE::engine_state_ *src) noexcept
 
 	core::move_scenes(&dst->scenes_state, &src->scenes_state);
 
-	dst->user_state = src->user_state;
+	src->game_callbacks->move_user_state_func(dst->user_state, src->user_state);
+	// dst->user_state = src->user_state;
 
 	// LOG("Copying game callbacks");
 	// *dst->game_callbacks = *src->game_callbacks;

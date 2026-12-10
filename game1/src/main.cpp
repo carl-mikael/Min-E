@@ -375,14 +375,16 @@ void destroy_game_state(MinE::engine_state_ *state)
 	delete &m_gs(state);
 }
 
-void *move_game_state(MinE::engine_state_ *state)
+void move_game_state(void *dst, void *src)
 {
-	return (void *)state->user_state;
+	(*reinterpret_cast<game1::game_state *>(dst)) =
+		(*reinterpret_cast<game1::game_state *>(src));
 }
 
 int main(int, char **)
 {
 	MinE::game_callbacks_ game_functions{};
+	game_functions.move_user_state_func = &move_game_state;
 	game_functions.user_state_copy_func = &copy_game_state;
 	game_functions.destroy_user_state_func = &destroy_game_state;
 	game_functions.preloop_func = &preloop;

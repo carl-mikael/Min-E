@@ -41,8 +41,7 @@ struct engine_state_
 
 struct game_callbacks_
 {
-	// [[nodiscard]]
-	// void *(*move_user_state_func)(engine_state_ *state);
+	void (*move_user_state_func)(void *dst, void *src);
 	[[nodiscard]]
 	void *(*user_state_copy_func)(engine_state_ *state);
 	void (*destroy_user_state_func)(engine_state_ *state);
