@@ -85,7 +85,15 @@ void editor::bind_inputs(input::action_owner *editor_p) noexcept
 	meta_key reload_scene{editor, (key_state_t)key_state::Pressed,
 	                      (state_idx)input_state::ReloadScene,
 	                      action_effect::Toggle, key_state::Up};
-	// --- Admin end
+
+	// Engine
+	meta_key save_state{editor, (key_state_t)key_state::Pressed,
+	                    (state_idx)input_state::SaveState,
+	                    action_effect::Toggle, key_state::Up};
+
+	meta_key load_state{editor, (key_state_t)key_state::Pressed,
+	                    (state_idx)input_state::LoadState,
+	                    action_effect::Toggle, key_state::Up};
 
 	// --- Admin
 	bind(key::ESC, close);
@@ -107,5 +115,8 @@ void editor::bind_inputs(input::action_owner *editor_p) noexcept
 	bind(key::V, write_scene);
 	bind(key::Tilde, load_written_scene);
 	bind(key::R, reload_scene);
+
+	bind(key::E, save_state);
+	bind(key::N, load_state);
 	// --- Admin end
 }

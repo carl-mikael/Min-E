@@ -5,6 +5,16 @@
 #include <basetsd.h>
 #include <cstring>
 
+namespace
+{
+
+inline constexpr size_t get_arena_bytes(const size_t bytes_needed) noexcept
+{
+	return MinEMath::max(mem::MIN_ARENA_CAPACITY, bytes_needed);
+}
+
+} // namespace
+
 bool ecs::get_component_chill(const storage &in_storage,
                               const entity &in_entity,
                               const size_t component_size,
@@ -69,14 +79,10 @@ bool ecs::create_storage(const size_t entity_capacity,
                          storage &out_storage) noexcept
 {
 	const size_t component_bytes = entity_capacity * component_size;
-	const size_t component_arena_bytes =
-		(mem::MIN_ARENA_CAPACITY > component_bytes) ? mem::MIN_ARENA_CAPACITY
-													: component_bytes;
+	const size_t component_arena_bytes = get_arena_bytes(component_bytes);
 
 	const size_t bookkeeping_bytes = entity_capacity * sizeof(entity_id_t);
-	const size_t bookkeeping_arena_bytes =
-		(mem::MIN_ARENA_CAPACITY > bookkeeping_bytes) ? mem::MIN_ARENA_CAPACITY
-													  : bookkeeping_bytes;
+	const size_t bookkeeping_arena_bytes = get_arena_bytes(bookkeeping_bytes);
 
 	CHECK(mem::create_arena(component_arena_bytes, out_storage.components),
 	      "Failed to create components arena");
@@ -86,6 +92,27 @@ bool ecs::create_storage(const size_t entity_capacity,
 	out_storage.bookkeeping.capacity = bookkeeping_bytes;
 
 	return true;
+}
+
+bool ecs::create_copy(storage *src, const size_t component_size,
+                      storage &out_copy) noexcept
+{
+	const size_t entity_cap = src->components.base / component_size;
+	const bool success = create_storage(entity_cap, component_size, out_copy);
+	GOODERT((success), "Failed creating storage when creating copy");
+	if (!success)
+	{
+		return false;
+	}
+	copy_storage(&out_copy, src);
+
+	return true;
+}
+
+void ecs::copy_storage(storage *dst, storage *src) noexcept
+{
+	mem::copy_arena(&dst->bookkeeping, &src->bookkeeping);
+	mem::copy_arena(&dst->components, &src->components);
 }
 
 bool ecs::destroy_storage(storage &in_storage) noexcept

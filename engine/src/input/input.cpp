@@ -211,6 +211,18 @@ constexpr void translate_glfw_codes(const int32_t glfw_key,
 	}
 	break;
 
+	case GLFW_KEY_E:
+	{
+		out_key = key::E;
+	}
+	break;
+
+	case GLFW_KEY_N:
+	{
+		out_key = key::N;
+	}
+	break;
+
 	default:
 	{
 		// GOODERT((false), "Missing translation for glfw key: " << glfw_key);
@@ -255,8 +267,8 @@ inline constexpr void set_bit(state_idx &bits, state_idx inp_state) noexcept
 
 inline meta_key_hash get_hash(meta_key binding) noexcept
 {
-	return std::hash<int>()(binding.action) ^
-	       (std::hash<int>()((int32_t)binding.effect) << 1);
+	return std::hash<state_idx>()(binding.action) ^
+	       (std::hash<state_idx>()((state_idx)binding.effect) << 1);
 }
 
 bool legal_state_change(key_state current, key_state new_state) noexcept

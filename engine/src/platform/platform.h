@@ -24,10 +24,16 @@ struct tick_timer
 	double last_time;
 };
 
+struct state_
+{
+	window_data window;
+	tick_timer timer;
+};
+
 using f_input_callback = void (*)(int32_t key, int32_t new_state);
 // using f_cursor_callback = void (*)(double x_pos, double y_pos);
 
-bool init(int width, int height, window_data &out_window,
+bool init(int width, int height, state_ &out_state,
           f_input_callback input_callback) noexcept;
 
 inline constexpr float get_aspect(const window_data &window,
@@ -37,11 +43,14 @@ inline constexpr float get_aspect(const window_data &window,
 	       static_cast<float>(window.height);
 }
 
-bool update(const platform::window_data &window,
-            platform::tick_timer &timer) noexcept;
+bool update(state_ &pf_state) noexcept;
 
 // Close at next update
 void qclose(const window_data &window) noexcept;
+
+void copy_state(state_ *dst, state_ *src) noexcept;
+
+void delete_state(state_ *pf_state) noexcept;
 
 void terminate() noexcept;
 

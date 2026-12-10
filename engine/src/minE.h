@@ -9,14 +9,18 @@ namespace am
 struct am_state_;
 }
 
+namespace editor
+{
+struct editor_state_;
+}
+
 namespace MinE
 {
 struct game_callbacks_;
 
 struct engine_state_
 {
-	platform::tick_timer timer;
-	platform::window_data window;
+	platform::state_ pf_state;
 
 	// Would be nice if this wasn't a pointer but it's using so many vectors in
 	// the header file. Maybe forward declare the structs, create my own unique
@@ -25,11 +29,13 @@ struct engine_state_
 	renderer::state_ rend_state;
 	core::scenes_ scenes_state;
 
+	engine_state_ *saved_state;
+
 	game_callbacks_ *game_callbacks;
 	void *user_state;
 #ifdef EDITOR
 	// Variable only when compiled with EDITOR
-	void *E_editor_state;
+	editor::editor_state_ *E_editor_state;
 #endif
 };
 

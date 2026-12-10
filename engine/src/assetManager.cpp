@@ -190,6 +190,12 @@ void load_model_file(const char *const file, am::models_data &out_models,
 
 } // namespace
 
+void am::copy_state(am_state_ *dst, am_state_ *src) noexcept
+{
+	LOG("Copying am_state_");
+	*dst = *src;
+}
+
 bool am::load_models(const char *const files[], const uint32_t file_count,
                      models_data &out_models, am_state_ &am_state) noexcept
 {

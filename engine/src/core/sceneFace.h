@@ -4,12 +4,12 @@
 #include <cstddef>
 #include <cstdint>
 
-#define m_transform_storage(entity_storage)                                    \
-	(*reinterpret_cast<ecs::storage *>(entity_storage.transform_storage.mem))
-#define m_mesh_storage(entity_storage)                                         \
-	(*reinterpret_cast<ecs::storage *>(entity_storage.mesh_storage.mem))
-#define m_texture_storage(entity_storage)                                      \
-	(*reinterpret_cast<ecs::storage *>(entity_storage.texture_storage.mem))
+#define m_transform_storage(entity_state)                                      \
+	(*reinterpret_cast<ecs::storage *>((entity_state).transform_storage.mem))
+#define m_mesh_storage(entity_state)                                           \
+	(*reinterpret_cast<ecs::storage *>((entity_state).mesh_storage.mem))
+#define m_texture_storage(entity_state)                                        \
+	(*reinterpret_cast<ecs::storage *>((entity_state).texture_storage.mem))
 
 namespace ecs
 {
@@ -108,6 +108,12 @@ struct scenes_
 	scenes_array_ scenes;
 };
 
+void delete_scenes(scenes_ *scenes) noexcept;
+
+void delete_entity_state(entity_state_ *ent_state) noexcept;
+void copy_entity_state(entity_state_ *dst, entity_state_ *src) noexcept;
+void copy_scenes(scenes_ *dst, scenes_ *src) noexcept;
+
 // Hopefully returns prvalue
 [[nodiscard]]
 mesh_comp create_mesh_comp(const am::model_handle *model_handle) noexcept;
@@ -148,5 +154,10 @@ void upload_models_from_disk(MinE::engine_state_ *state,
 
 void load_textures(MinE::engine_state_ *state, const char *textures[],
                    const uint32_t texture_count) noexcept;
+
+void delete_state(MinE::engine_state_ *state) noexcept;
+void save_state(MinE::engine_state_ *state) noexcept;
+
+void use_saved_state(MinE::engine_state_ *state) noexcept;
 
 } // namespace core

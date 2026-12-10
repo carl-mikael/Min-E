@@ -105,6 +105,8 @@ struct am_state_
 	std::vector<file_> texture_files;
 };
 
+void copy_state(am_state_ *dst, am_state_ *src) noexcept;
+
 inline constexpr const float *get_data(const vertex &vert) noexcept
 {
 	return vert.pos;

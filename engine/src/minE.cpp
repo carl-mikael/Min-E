@@ -4,6 +4,7 @@
 #include "input/input.h"
 #include "macros.h"
 #include "minE/aah.h"
+#include "platform/platform.h"
 #include "renderer/renderer.h"
 
 #ifdef EDITOR
@@ -21,12 +22,18 @@ void engine_destroy(MinE::engine_state_ &state) noexcept
 {
 	// Destroy
 	state.game_callbacks->destroy_func(&state);
+	// if (state.saved_state != nullptr)
+	// {
+	// 	delete state.saved_state;
+	// 	state.saved_state = nullptr;
+	// }
 	platform::terminate();
+	core::delete_state(&state);
 }
 
 void engine_update(MinE::engine_state_ &state) noexcept
 {
-	while (platform::update(state.window, state.timer))
+	while (platform::update(state.pf_state))
 	{
 		// Only check/do hot reload in editor build
 #ifdef EDITOR
@@ -69,23 +76,24 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 #endif
 
 	am::am_state_ am_state{};
-	engine_state_ state{platform::tick_timer{},
-	                    platform::window_data{},
+	engine_state_ state{
+		platform::state_{},
 
-	                    &am_state,
-	                    renderer::state_{},
-	                    core::scenes_{},
+		&am_state,
+		renderer::state_{},
+		core::scenes_{},
 
-	                    callbacks,
-	                    user_state
+		nullptr,
+
+		callbacks,
+		user_state,
 #ifdef EDITOR
-	                    // Include editor state when building with editor
-	                    ,
-	                    (void *)&editor_state
+		// Include editor state when building with editor
+		&editor_state,
 #endif
 	};
 
-	CHECK(platform::init(800, 600, state.window, input::key_callback),
+	CHECK(platform::init(800, 600, state.pf_state, input::key_callback),
 	      "Platform init failed");
 
 	MinE::init_render_state(state.rend_state);

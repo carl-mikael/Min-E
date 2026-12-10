@@ -36,6 +36,11 @@ bool allocate_component_chill(storage &in_storage, const entity &in_entity,
 bool create_storage(const size_t entity_capacity, const size_t component_size,
                     storage &out_storage) noexcept;
 
+bool create_copy(storage *src, const size_t component_size,
+                 storage &out_copy) noexcept;
+
+void copy_storage(storage *dst, storage *src) noexcept;
+
 bool destroy_storage(storage &in_storage) noexcept;
 
 // You should probably use the iterators instead

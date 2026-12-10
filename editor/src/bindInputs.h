@@ -26,7 +26,10 @@ enum class input_state : uint8_t
 	WriteScene,
 	LoadWrittenScene,
 	ReloadScene,
-	ToggleEditorMode = 31 // 31 Is the last slot
+	SaveState,
+	LoadState,
+	ToggleEditorMode =
+		62 // 63 Is the last slot. Stuff breaks when it's 63, idk why rn.
 };
 
 void bind_inputs(input::action_owner *admin_p) noexcept;

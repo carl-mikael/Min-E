@@ -44,7 +44,7 @@ bool select_entity(MinE::engine_state_ *state, const int32_t new_id) noexcept
 void editor::init(MinE::engine_state_ *state) noexcept
 {
 	LOG("Begin init");
-	editor::imgui_init(&state->window);
+	editor::imgui_init(&state->pf_state.window);
 
 	LOG("Binding input");
 	editor::bind_inputs(((editor_state_ *)state->E_editor_state)->inp_owner);
@@ -52,17 +52,18 @@ void editor::init(MinE::engine_state_ *state) noexcept
 	// Record game mouse pos so we can set it back when toggling to game, so the
 	// game doesn't get a delta from the mouse movement in the editor
 	editor_state_::mouse_pos_ mp{};
-	platform::get_cursor_pos(state->window, mp.x, mp.y);
+	platform::get_cursor_pos(state->pf_state.window, mp.x, mp.y);
 	m_es(state).game_mouse_pos = mp;
 	m_es(state).mouse_pos = mp;
 
-	platform::set_cursor_mode(state->window, platform::cursor_mode::Normal);
+	platform::set_cursor_mode(state->pf_state.window,
+	                          platform::cursor_mode::Normal);
 }
 
 void editor::update(MinE::engine_state_ *state) noexcept
 {
 	auto &editor_s = m_es(state);
-	platform::get_cursor_pos(state->window, editor_s.mouse_pos.x,
+	platform::get_cursor_pos(state->pf_state.window, editor_s.mouse_pos.x,
 	                         editor_s.mouse_pos.y);
 
 	// Only update imgui if we aren't playing
@@ -84,7 +85,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		case (input::state_idx)editor::input_state::Quit:
 		{
 			LOG("Queueing close");
-			platform::qclose(state->window);
+			platform::qclose(state->pf_state.window);
 		}
 		break;
 
@@ -107,7 +108,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			}
 
 			editor_s.is_playing = !editor_s.is_playing;
-			platform::set_cursor_mode(state->window,
+			platform::set_cursor_mode(state->pf_state.window,
 			                          editor_s.is_playing
 			                              ? platform::cursor_mode::Hidden
 			                              : platform::cursor_mode::Normal);
@@ -383,6 +384,18 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		{
 			core::reload_current_scene(state);
 			select_entity(state, 0);
+		}
+		break;
+
+		case (input::state_idx)editor::input_state::SaveState:
+		{
+			core::save_state(state);
+		}
+		break;
+
+		case (input::state_idx)editor::input_state::LoadState:
+		{
+			core::use_saved_state(state);
 		}
 		break;
 

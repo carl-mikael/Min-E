@@ -114,7 +114,7 @@ void preloop(MinE::engine_state_ *state)
 	constexpr float fov{glm::radians(45.0f)};
 
 	glm::mat4 perspective = glm::perspective(
-		fov, platform::get_aspect(state->window, false), near, far);
+		fov, platform::get_aspect(state->pf_state.window, false), near, far);
 	game_state.camera = renderer::create_matrix_ubo();
 
 	renderer::upload_projection(game_state.camera, glm::value_ptr(perspective));
@@ -125,13 +125,15 @@ void preloop(MinE::engine_state_ *state)
 	renderer::upload_view(game_state.camera, glm::value_ptr(view));
 #pragma endregion
 
-	platform::set_cursor_mode(state->window, platform::cursor_mode::Hidden);
+	platform::set_cursor_mode(state->pf_state.window,
+	                          platform::cursor_mode::Hidden);
 
 	game_state.player1.inp_handle = input::get_new_owner();
 	game1::bind_inputs(game_state.player1.inp_handle, game_state.no_record);
 
-	platform::set_cursor_pos(state->window, (double)state->window.width / 2,
-	                         (double)state->window.height / 2);
+	platform::set_cursor_pos(state->pf_state.window,
+	                         (double)state->pf_state.window.width / 2,
+	                         (double)state->pf_state.window.height / 2);
 }
 
 void update(MinE::engine_state_ *state)
@@ -271,9 +273,9 @@ void update(MinE::engine_state_ *state)
 	platform::get_mouse_delta(mouse_delta.x, mouse_delta.y);
 	if (mouse_delta != game1::vec2d(0))
 	{
-		const game1::vec2d rotation = mouse_delta *
-		                              (double)game_state.player1.yaw_speed *
-		                              platform::delta_time(state->timer) * -1.;
+		const game1::vec2d rotation =
+			mouse_delta * (double)game_state.player1.yaw_speed *
+			platform::delta_time(state->pf_state.timer) * -1.;
 
 		game_state.player1.transform *=
 			glm::rotate(glm::mat4{1}, (float)rotation.y, glm::vec3{1, 0, 0});
@@ -291,8 +293,9 @@ void update(MinE::engine_state_ *state)
 
 		glm::vec3 movement = glm::vec3{normalized_inp.x, 0, normalized_inp.y};
 
-		movement *= static_cast<float>(game_state.player1.movement_speed *
-		                               platform::delta_time(state->timer));
+		movement *=
+			static_cast<float>(game_state.player1.movement_speed *
+		                       platform::delta_time(state->pf_state.timer));
 		game_state.player1.transform =
 			glm::translate(game_state.player1.transform, movement);
 	}

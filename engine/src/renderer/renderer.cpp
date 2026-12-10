@@ -153,6 +153,25 @@ constexpr GLenum get_gl_format(const renderer::e_texture_format format) noexcept
 
 } // namespace
 
+void renderer::delete_scene(scene_ *scene) noexcept
+{
+	glDeleteBuffers(1, &scene->commands.handle);
+	scene->commands.capacity = 0;
+	scene->commands.size = 0;
+
+	glDeleteBuffers(1, &scene->instance_offsets.handle);
+	scene->instance_offsets.capacity = 0;
+	scene->instance_offsets.size = 0;
+
+	glDeleteBuffers(1, &scene->model_matrices.handle);
+	scene->model_matrices.capacity = 0;
+	scene->model_matrices.size = 0;
+
+	glDeleteBuffers(1, &scene->tex_map.handle);
+	scene->tex_map.capacity = 0;
+	scene->tex_map.size = 0;
+}
+
 bool renderer::create_program(const char *glsl_semantics,
                               const char *vertex_shader_path,
                               const char *fragment_shader_path,

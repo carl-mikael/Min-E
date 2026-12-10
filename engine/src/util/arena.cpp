@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <errhandlingapi.h>
 #include <sysinfoapi.h>
 
@@ -84,6 +85,13 @@ bool mem::create_arena(const size_t capacity, arena &out_arena) noexcept
 	out_arena.capacity = capacity;
 
 	return true;
+}
+
+void mem::copy_arena(arena *dst, arena *src) noexcept
+{
+	dst->base = src->base;
+	dst->capacity = src->capacity;
+	std::memcpy(dst->buffer, src->buffer, src->base);
 }
 
 bool mem::destroy_arena(arena &in_arena) noexcept

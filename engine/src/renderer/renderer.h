@@ -178,6 +178,8 @@ struct scene_data_
 	float_view instance_offsets;
 };
 
+void delete_scene(scene_ *scene) noexcept;
+
 bool create_program(const char *glsl_semantics, const char *vertex_shader_path,
                     const char *fragment_shader_path,
                     shader_program &out_program) noexcept;

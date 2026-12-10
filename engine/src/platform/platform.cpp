@@ -22,8 +22,7 @@ platform::f_input_callback h_input_callback;
 // platform::f_cursor_callback h_cursor_callback;
 } // namespace
 
-bool platform::init(int window_width, int window_height,
-                    window_data &out_window,
+bool platform::init(int window_width, int window_height, state_ &out_state,
                     f_input_callback input_callback) noexcept
 {
 	h_input_callback = input_callback;
@@ -43,18 +42,18 @@ bool platform::init(int window_width, int window_height,
 	glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
 #endif
 
-	out_window.platform_window =
+	out_state.window.platform_window =
 		glfwCreateWindow(window_width, window_height, "MinE", nullptr, nullptr);
-	glfwGetWindowSize(out_window.platform_window, &out_window.width,
-	                  &out_window.height);
+	glfwGetWindowSize(out_state.window.platform_window, &out_state.window.width,
+	                  &out_state.window.height);
 
-	if (!out_window.platform_window)
+	if (!out_state.window.platform_window)
 	{
 		glfwTerminate();
 		return false;
 	}
 
-	glfwMakeContextCurrent(out_window.platform_window);
+	glfwMakeContextCurrent(out_state.window.platform_window);
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
 	{
@@ -86,28 +85,30 @@ bool platform::init(int window_width, int window_height,
 
 	if (glfwRawMouseMotionSupported())
 	{
-		glfwSetInputMode(out_window.platform_window, GLFW_RAW_MOUSE_MOTION,
-		                 GLFW_TRUE);
+		glfwSetInputMode(out_state.window.platform_window,
+		                 GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
 	}
 	else
 	{
 		LOG("RawMouseMotion isn't supported");
 	}
 
-	glfwSetKeyCallback(out_window.platform_window,
+	glfwSetKeyCallback(out_state.window.platform_window,
 	                   [](GLFWwindow *, int key, int, int new_state, int)
 	                   { h_input_callback(key, new_state); });
+
+	out_state.timer = tick_timer{glfwGetTime(), glfwGetTime()};
 
 	return true;
 }
 
-bool platform::update(const platform::window_data &window,
-                      platform::tick_timer &timer) noexcept
+bool platform::update(state_ &pf_state) noexcept
 {
-	glfwSwapBuffers(window.platform_window);
+	glfwSwapBuffers(pf_state.window.platform_window);
 	glfwPollEvents();
 	double cursor_xpos{}, cursor_ypos{};
-	glfwGetCursorPos(window.platform_window, &cursor_xpos, &cursor_ypos);
+	glfwGetCursorPos(pf_state.window.platform_window, &cursor_xpos,
+	                 &cursor_ypos);
 	h_mouse_delta = {cursor_xpos - h_mouse_pos.x_pos,
 	                 cursor_ypos - h_mouse_pos.y_pos};
 	h_mouse_pos = {cursor_xpos, cursor_ypos};
@@ -115,10 +116,10 @@ bool platform::update(const platform::window_data &window,
 	// h_cursor_callback(cursor_xpos, cursor_ypos);
 
 	double time = glfwGetTime();
-	timer.last_time = timer.tick_time;
-	timer.tick_time = time;
+	pf_state.timer.last_time = pf_state.timer.tick_time;
+	pf_state.timer.tick_time = time;
 
-	if (glfwWindowShouldClose(window.platform_window))
+	if (glfwWindowShouldClose(pf_state.window.platform_window))
 	{
 		LOG("glfwShouldClose is true, returning false to close");
 		return false;
@@ -130,6 +131,25 @@ bool platform::update(const platform::window_data &window,
 void platform::qclose(const window_data &window) noexcept
 {
 	glfwSetWindowShouldClose(window.platform_window, true);
+}
+
+void platform::copy_state(state_ *dst, state_ *src) noexcept
+{
+	// Assuming the same one window all the time. Idk if I can copy the window
+	// but I think this is fine
+	LOG("Copying pointer to same window");
+	dst->window = src->window;
+	dst->timer = src->timer;
+}
+
+void platform::delete_state(state_ *pf_state) noexcept
+{
+	pf_state->timer.last_time = 0;
+	pf_state->timer.tick_time = 0;
+	pf_state->window.height = 0;
+	pf_state->window.width = 0;
+	// glfwDestroyWindow(pf_state->window.platform_window);
+	LOG("Not destroying platform window, using only one window");
 }
 
 void platform::terminate() noexcept { glfwTerminate(); }
