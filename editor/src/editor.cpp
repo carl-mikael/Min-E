@@ -5,16 +5,17 @@
 #include "minE.h"
 #include "util/ecs.h"
 #include <glad/glad.h>
+#include <vector>
 
 #include "bindInputs.h"
 #include "eImGui.h"
 
-#define m_es(state) /*Get a ref to E_editor_state */                           \
-	(*static_cast<editor::editor_state_ *>(state->E_editor_state))
+// #define m_es(state) /*Get a ref to E_editor_state */                           \
+// 	(*static_cast<editor::editor_state_ *>(state->E_editor_state))
 
-#define m_selected_entity(editor_state)                                        \
-	(*reinterpret_cast<ecs::entity *>(                                         \
-		(*static_cast<editor::editor_state_ *>(editor_state)).selected.mem))
+// #define m_selected_entity(editor_state)                                        \
+// 	(*reinterpret_cast<ecs::entity *>(                                         \
+// 		(*static_cast<editor::editor_state_ *>(editor_state)).selected.mem))
 
 namespace
 {
@@ -31,7 +32,7 @@ bool select_entity(MinE::engine_state_ *state, const int32_t new_id) noexcept
 		return false;
 	}
 
-	auto &editor_state = m_es(state);
+	auto &editor_state = *state->E_editor_state;
 	editor_state.selected_entity = new_id;
 	editor_state.current_mesh_idx = -1;
 	editor_state.current_texture_idx = -1;
@@ -53,8 +54,8 @@ void editor::init(MinE::engine_state_ *state) noexcept
 	// game doesn't get a delta from the mouse movement in the editor
 	editor_state_::mouse_pos_ mp{};
 	platform::get_cursor_pos(state->pf_state.window, mp.x, mp.y);
-	m_es(state).game_mouse_pos = mp;
-	m_es(state).mouse_pos = mp;
+	state->E_editor_state->game_mouse_pos = mp;
+	state->E_editor_state->mouse_pos = mp;
 
 	platform::set_cursor_mode(state->pf_state.window,
 	                          platform::cursor_mode::Normal);
@@ -62,7 +63,7 @@ void editor::init(MinE::engine_state_ *state) noexcept
 
 void editor::update(MinE::engine_state_ *state) noexcept
 {
-	auto &editor_s = m_es(state);
+	auto &editor_s = *state->E_editor_state;
 	platform::get_cursor_pos(state->pf_state.window, editor_s.mouse_pos.x,
 	                         editor_s.mouse_pos.y);
 
@@ -289,7 +290,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			auto &new_mesh = model_handles[new_idx];
 			void *mesh_p;
 			ecs::get_component_chill(
-				m_mesh_storage(scene.entities),
+				scene.entities.mesh_storage,
 				ecs::entity{(uint32_t)editor_s.selected_entity},
 				sizeof(core::mesh_comp), &mesh_p);
 			// Doesn't make copy if you're luucky, because hopefully compiler
@@ -356,7 +357,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 			void *texture_p;
 			ecs::get_component_chill(
-				m_texture_storage(scene.entities),
+				scene.entities.texture_storage,
 				ecs::entity{(uint32_t)editor_s.selected_entity},
 				sizeof(core::texture_comp), &texture_p);
 			*((uint32_t *)texture_p) = new_tex_idx;
@@ -398,6 +399,15 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		{
 			LOG("USE SAVED STATE");
 			core::use_saved_state(state);
+			// std::vector<ecs::entity_id_t> entities(
+			// 	state->scenes_state.scenes.data[0]
+			// 		.entities.transform_storage.bookkeeping.base /
+			// 	sizeof(ecs::entity_id_t));
+			// entities.front() = *reinterpret_cast<ecs::entity_id_t *>(
+			// 	&state->scenes_state.scenes.data[0]
+			// 		 .entities.transform_storage.bookkeeping.base);
+
+			select_entity(state, 0);
 		}
 		break;
 
@@ -413,7 +423,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 void editor::update_end(MinE::engine_state_ *state) noexcept
 {
-	if (!m_es(state).is_playing)
+	if (!state->E_editor_state->is_playing)
 	{
 		editor::imgui_update_end();
 	}

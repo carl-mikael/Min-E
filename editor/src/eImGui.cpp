@@ -59,15 +59,14 @@ void editor::imgui_update_begin(MinE::engine_state_ *state) noexcept
 	ImGui::Begin("Entities");
 	auto &scene = core::get_current_scene(state->scenes_state);
 	auto transform_it{
-		ecs::comp_begin<glm::mat4>(m_transform_storage(scene.entities))};
+		ecs::comp_begin<glm::mat4>(scene.entities.transform_storage)};
 	const auto end_comp_it{
-		ecs::comp_end<glm::mat4>(m_transform_storage(scene.entities))};
+		ecs::comp_end<glm::mat4>(scene.entities.transform_storage)};
 
-	auto mesh_it{ecs::comp_begin<renderer::draw_command>(
-		m_mesh_storage(scene.entities))};
+	auto mesh_it{
+		ecs::comp_begin<renderer::draw_command>(scene.entities.mesh_storage)};
 
-	auto texture_it{
-		ecs::comp_begin<uint32_t>(m_texture_storage(scene.entities))};
+	auto texture_it{ecs::comp_begin<uint32_t>(scene.entities.texture_storage)};
 
 	// scene.entities.
 	int i{0};

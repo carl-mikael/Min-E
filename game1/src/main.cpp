@@ -309,11 +309,10 @@ void update(MinE::engine_state_ *state)
 
 	auto &scene = core::get_current_scene(state->scenes_state);
 
-	auto comp_it{
-		ecs::comp_begin<glm::mat4>(m_transform_storage(scene.entities))};
+	auto comp_it{ecs::comp_begin<glm::mat4>(scene.entities.transform_storage)};
 
 	const auto end_comp_it{
-		ecs::comp_end<glm::mat4>(m_transform_storage(scene.entities))};
+		ecs::comp_end<glm::mat4>(scene.entities.transform_storage)};
 
 	for (; comp_it != end_comp_it; ++comp_it)
 	{
@@ -338,22 +337,21 @@ void render(MinE::engine_state_ *state)
 
 	renderer::float_view model_view{
 		.data = reinterpret_cast<float *>(
-			m_transform_storage(scene.entities).components.buffer),
-		.bytes = m_transform_storage(scene.entities).components.base,
+			scene.entities.transform_storage.components.buffer),
+		.bytes = scene.entities.transform_storage.components.base,
 	};
 	renderer::set_model_matrices(model_view, scene.rend_data.model_matrices);
 
 	renderer::command_view_ commands_view{
 		reinterpret_cast<renderer::draw_command *>(
-			m_mesh_storage(scene.entities).components.buffer),
-		m_mesh_storage(scene.entities).components.base};
+			scene.entities.mesh_storage.components.buffer),
+		scene.entities.mesh_storage.components.base};
 	renderer::set_draw_commands(commands_view, scene.rend_data.commands);
 
 	renderer::set_texture_map_data(
-		scene.rend_data.tex_map,
-		m_texture_storage(scene.entities).components.base,
+		scene.rend_data.tex_map, scene.entities.texture_storage.components.base,
 		reinterpret_cast<uint32_t *>(
-			m_texture_storage(scene.entities).components.buffer));
+			scene.entities.texture_storage.components.buffer));
 
 	// Moved clear color and clear in here
 	renderer::draw_scene(

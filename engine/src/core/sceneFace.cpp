@@ -4,7 +4,6 @@
 #include "../minE.h"
 #include "../renderer/renderer.h"
 #include "../util/ecs.h"
-#include <string>
 
 #ifdef EDITOR
 #include "../../editor/src/editor.h"
@@ -26,41 +25,20 @@ namespace
 void create_entity_state(core::entity_state_ &out_entity_state,
                          const size_t max_entities) noexcept
 {
-	GOODERT((sizeof(core::opaque_ecs_storage_) == sizeof(ecs::storage) &&
-	         alignof(core::opaque_ecs_storage_) == alignof(ecs::storage)),
-	        "It needs to match the ecs storage");
-
 	out_entity_state.capacity = max_entities;
 	out_entity_state.count = 0;
 
 	CHECK(ecs::create_storage(max_entities, sizeof(core::transform_comp),
-	                          *reinterpret_cast<ecs::storage *>(
-								  out_entity_state.transform_storage.mem)),
+	                          out_entity_state.transform_storage),
 	      "Failed to create transform_storage");
 
 	CHECK(ecs::create_storage(max_entities, sizeof(core::mesh_comp),
-	                          *reinterpret_cast<ecs::storage *>(
-								  out_entity_state.mesh_storage.mem)),
+	                          out_entity_state.mesh_storage),
 	      "Failed to create mesh_storage");
 
 	CHECK(ecs::create_storage(max_entities, sizeof(core::texture_comp),
-	                          *reinterpret_cast<ecs::storage *>(
-								  out_entity_state.texture_storage.mem)),
+	                          out_entity_state.texture_storage),
 	      "Failed to create texture_storage");
-}
-
-void reset_entity_state(core::entity_state_ &entity_state) noexcept
-{
-	m_transform_storage(entity_state).components.base = 0;
-	m_transform_storage(entity_state).bookkeeping.base = 0;
-
-	m_mesh_storage(entity_state).components.base = 0;
-	m_mesh_storage(entity_state).bookkeeping.base = 0;
-
-	m_texture_storage(entity_state).components.base = 0;
-	m_texture_storage(entity_state).bookkeeping.base = 0;
-
-	entity_state.count = 0;
 }
 
 void create_entities(core::entity_state_ &entity_state,
@@ -79,6 +57,20 @@ void create_entities(core::entity_state_ &entity_state,
 		                    &model_handles.handles[model_handle_idx],
 		                    tex_t{scene_data.objects_data.texture_map[i]});
 	}
+}
+
+void reset_entity_state(core::entity_state_ &entity_state) noexcept
+{
+	entity_state.transform_storage.components.base = 0;
+	entity_state.transform_storage.bookkeeping.base = 0;
+
+	entity_state.mesh_storage.components.base = 0;
+	entity_state.mesh_storage.bookkeeping.base = 0;
+
+	entity_state.texture_storage.components.base = 0;
+	entity_state.texture_storage.bookkeeping.base = 0;
+
+	entity_state.count = 0;
 }
 
 } // namespace
@@ -112,24 +104,21 @@ void core::create_entity(core::entity_state_ &entity_state, const float pos[3],
 
 	// Create transform_comp in place of the arena. Then set the value of it
 	// inplace with glm::mat4
-	auto transform = ecs::add_raw(
-		*reinterpret_cast<ecs::storage *>(entity_state.transform_storage.mem),
-		new_entity, core::transform_comp{});
+	auto transform = ecs::add_raw(entity_state.transform_storage, new_entity,
+	                              core::transform_comp{});
 	new (transform->value) glm::mat4{1};
 
 	*reinterpret_cast<glm::mat4 *>(transform->value) =
 		glm::translate(glm::mat4{1}, glm::vec3{pos[0], pos[1], pos[2]});
 
-	auto mesh = ecs::add_raw(
-		*reinterpret_cast<ecs::storage *>(entity_state.mesh_storage.mem),
-		new_entity, core::mesh_comp{});
+	auto mesh =
+		ecs::add_raw(entity_state.mesh_storage, new_entity, core::mesh_comp{});
 	GOODERT((mesh != nullptr), "Mesh is nullptr");
 	GOODERT((&mesh->value[0] != nullptr), "Mesh value is nullptr");
 	new (mesh->value) core::mesh_comp{create_mesh_comp(model_handle)};
 
-	ecs::add_raw(
-		*reinterpret_cast<ecs::storage *>(entity_state.texture_storage.mem),
-		new_entity, core::texture_comp{.value = texture_idx});
+	ecs::add_raw(entity_state.texture_storage, new_entity,
+	             core::texture_comp{.value = texture_idx});
 }
 
 void core::hide_entity(core::entity_state_ &entity_state,
@@ -142,20 +131,20 @@ void core::hide_entity(core::entity_state_ &entity_state,
 	                                        << " e: " << entity->id);
 
 	glm::mat4 *transform{};
-	CHECK((ecs::get_component_chill(m_transform_storage(entity_state), *entity,
+	CHECK((ecs::get_component_chill(entity_state.transform_storage, *entity,
 	                                sizeof(core::transform_comp),
 	                                (void **)&transform)),
 	      "Couldn't get transform comp");
 	*transform = glm::mat4{0};
 
 	renderer::draw_command *mesh{};
-	CHECK(ecs::get_component_chill(m_mesh_storage(entity_state), *entity,
+	CHECK(ecs::get_component_chill(entity_state.mesh_storage, *entity,
 	                               sizeof(core::mesh_comp), (void **)&mesh),
 	      "Failed getting mesh comp");
 	mesh->instance_count = 0;
 
 	tex_t *texture{};
-	CHECK(ecs::get_component_chill(m_texture_storage(entity_state), *entity,
+	CHECK(ecs::get_component_chill(entity_state.texture_storage, *entity,
 	                               sizeof(core::texture_comp),
 	                               (void **)&texture),
 	      "Failed getting tex comp");
@@ -197,16 +186,6 @@ void core::add_scene(MinE::engine_state_ *state,
 	// Increase size
 	++state->scenes_state.scenes.size;
 
-	// -- Get entity storages
-	ecs::storage *transform_storage =
-		reinterpret_cast<ecs::storage *>(scene.entities.transform_storage.mem);
-
-	ecs::storage &mesh_storage =
-		*reinterpret_cast<ecs::storage *>(scene.entities.mesh_storage.mem);
-
-	ecs::storage &texture_storage =
-		*reinterpret_cast<ecs::storage *>(scene.entities.texture_storage.mem);
-
 	// All meshes that are rendered need an offset, even if it does't have
 	// instances, or is base instance. Because, vert shader pulls it.
 	const uint32_t nr_instance_offsets =
@@ -220,9 +199,11 @@ void core::add_scene(MinE::engine_state_ *state,
 	// Create and allocate GPU scene, matching the capacities of the entity
 	// storages.
 	renderer::scene_input_ rend_scene_inp{
-		static_cast<uint32_t>(transform_storage->components.capacity),
-		static_cast<uint32_t>(mesh_storage.components.capacity),
-		static_cast<uint32_t>(texture_storage.components.capacity),
+		static_cast<uint32_t>(
+			scene.entities.transform_storage.components.capacity),
+		static_cast<uint32_t>(scene.entities.mesh_storage.components.capacity),
+		static_cast<uint32_t>(
+			scene.entities.texture_storage.components.capacity),
 		instance_cap};
 	renderer::scene_ &new_rend_scene = scene.rend_data;
 	renderer::create_scene(rend_scene_inp, new_rend_scene);
@@ -293,14 +274,11 @@ void core::reload_current_scene(MinE::engine_state_ *state) noexcept
 void core::upload_scene_data(scene_ &scene) noexcept
 {
 	// -- Get entity storages
-	ecs::storage *transform_storage =
-		reinterpret_cast<ecs::storage *>(scene.entities.transform_storage.mem);
+	ecs::storage &transform_storage = scene.entities.transform_storage;
 
-	ecs::storage &mesh_storage =
-		*reinterpret_cast<ecs::storage *>(scene.entities.mesh_storage.mem);
+	ecs::storage &mesh_storage = scene.entities.mesh_storage;
 
-	ecs::storage &texture_storage =
-		*reinterpret_cast<ecs::storage *>(scene.entities.texture_storage.mem);
+	ecs::storage &texture_storage = scene.entities.texture_storage;
 
 	// -- Create rend scene info for upload: Begin
 	renderer::uint_view_ tex_view{
@@ -308,8 +286,8 @@ void core::upload_scene_data(scene_ &scene) noexcept
 		texture_storage.components.capacity};
 
 	renderer::float_view models_matrices_view{
-		.data = (float *)transform_storage->components.buffer,
-		.bytes = transform_storage->components.base};
+		.data = (float *)transform_storage.components.buffer,
+		.bytes = transform_storage.components.base};
 
 	renderer::command_view_ commands_view{
 		reinterpret_cast<renderer::draw_command *>(
@@ -376,16 +354,16 @@ bool core::write_scene(const char *const in_scene_file,
 		const ecs::entity entity{(uint32_t)i};
 
 		glm::mat4 *transform{};
-		ecs::get_component_chill(m_transform_storage(scene.entities), entity,
+		ecs::get_component_chill(scene.entities.transform_storage, entity,
 		                         sizeof(core::transform_comp),
 		                         (void **)&transform);
 
 		renderer::draw_command *mesh{};
-		ecs::get_component_chill(m_mesh_storage(scene.entities), entity,
+		ecs::get_component_chill(scene.entities.mesh_storage, entity,
 		                         sizeof(core::mesh_comp), (void **)&mesh);
 
 		uint32_t *texture{};
-		ecs::get_component_chill(m_texture_storage(scene.entities), entity,
+		ecs::get_component_chill(scene.entities.texture_storage, entity,
 		                         sizeof(core::texture_comp), (void **)&texture);
 
 		// As of writing (aaagh), entities are hidden instead of removed. So, to
@@ -470,36 +448,29 @@ void core::delete_scenes(scenes_ *scenes) noexcept
 void core::delete_entity_state(entity_state_ *ent_state) noexcept
 {
 	LOG("Destroying ent state!");
-	CHECK(ecs::destroy_storage(m_transform_storage(*ent_state)),
+	CHECK(ecs::destroy_storage(ent_state->transform_storage),
 	      "Failed to destroy transform storage");
-	CHECK(ecs::destroy_storage(m_mesh_storage(*ent_state)),
+	CHECK(ecs::destroy_storage(ent_state->mesh_storage),
 	      "FFailed to destroy mesh storage");
-	CHECK(ecs::destroy_storage(m_texture_storage(*ent_state)),
+	CHECK(ecs::destroy_storage(ent_state->texture_storage),
 	      "Failed to destroy textuer storage");
 }
 
 void core::create_entity_state_copy(entity_state_ *src,
                                     entity_state_ &out_copy) noexcept
 {
-	CHECK(ecs::create_copy(&m_transform_storage(*src),
+	out_copy.capacity = src->capacity;
+	out_copy.count = src->count;
+
+	CHECK(ecs::create_copy(&src->transform_storage,
 	                       sizeof(core::transform_comp),
-	                       m_transform_storage(out_copy)),
+	                       out_copy.transform_storage),
 	      "Failed to copy transform storage");
-	CHECK(ecs::create_copy(&m_mesh_storage(*src), sizeof(core::mesh_comp),
-	                       m_mesh_storage(out_copy)),
+	CHECK(ecs::create_copy(&src->mesh_storage, sizeof(core::mesh_comp),
+	                       out_copy.mesh_storage),
 	      "Failed to copyt mesh storage");
-	CHECK(ecs::create_copy(&m_texture_storage(*src), sizeof(core::texture_comp),
-	                       m_texture_storage(out_copy)),
-	      "Failed to copy texture storage");
-	CHECK(ecs::create_copy(&m_transform_storage(*src),
-	                       sizeof(core::transform_comp),
-	                       m_transform_storage(out_copy)),
-	      "Failed to copy transform storage");
-	CHECK(ecs::create_copy(&m_mesh_storage(*src), sizeof(core::mesh_comp),
-	                       m_mesh_storage(out_copy)),
-	      "Failed to copyt mesh storage");
-	CHECK(ecs::create_copy(&m_texture_storage(*src), sizeof(core::texture_comp),
-	                       m_texture_storage(out_copy)),
+	CHECK(ecs::create_copy(&src->texture_storage, sizeof(core::texture_comp),
+	                       out_copy.texture_storage),
 	      "Failed to copy texture storage");
 }
 
@@ -513,8 +484,8 @@ void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
 	for (uint32_t i{0}; i < src->scenes.size; ++i)
 	{
 		const bool is_allocated =
-			(m_transform_storage(out_copy.scenes.data[i].entities)
-		         .components.capacity != 0);
+			(out_copy.scenes.data[i]
+		         .entities.transform_storage.components.capacity != 0);
 		if (is_allocated)
 		{
 			LOG("Copy has allocated mem, deleting it before creating new "
@@ -552,8 +523,8 @@ void core::move_scenes(scenes_ *dst, scenes_ *src) noexcept
 	for (uint32_t i{0}; i < src->scenes.size; ++i)
 	{
 		const bool is_allocated =
-			(m_transform_storage(dst->scenes.data[i].entities)
-		         .components.capacity != 0);
+			(dst->scenes.data[i]
+		         .entities.transform_storage.components.capacity != 0);
 		if (is_allocated)
 		{
 			LOG("Copy has allocated mem, deleting it before creating new "
@@ -562,6 +533,7 @@ void core::move_scenes(scenes_ *dst, scenes_ *src) noexcept
 		}
 
 		LOG("Creating new entity state");
+		// dst->scenes.data[i].entities = src->scenes.data[i].entities;
 		core::create_entity_state_copy(&src->scenes.data[i].entities,
 		                               dst->scenes.data[i].entities);
 

@@ -1,20 +1,9 @@
 #pragma once
 
-#include "../renderer/renderer.h"
+#include "renderer/renderer.h"
+#include "util/ecs.h"
 #include <cstddef>
 #include <cstdint>
-
-#define m_transform_storage(entity_state)                                      \
-	(*reinterpret_cast<ecs::storage *>((entity_state).transform_storage.mem))
-#define m_mesh_storage(entity_state)                                           \
-	(*reinterpret_cast<ecs::storage *>((entity_state).mesh_storage.mem))
-#define m_texture_storage(entity_state)                                        \
-	(*reinterpret_cast<ecs::storage *>((entity_state).texture_storage.mem))
-
-namespace ecs
-{
-struct entity;
-}
 
 namespace am
 {
@@ -56,21 +45,13 @@ struct scene_input_
 	const uint32_t max_instances;
 };
 
-// If this is annoying you could store pointer in engine_state_ and create it in
-// go, like with am_state_. Prob better...
-struct opaque_ecs_storage_
-{
-	// ecs::storage
-	alignas(8) unsigned char mem[48];
-};
-
 struct entity_state_
 {
 	size_t capacity;
 	size_t count;
-	opaque_ecs_storage_ transform_storage;
-	opaque_ecs_storage_ mesh_storage;
-	opaque_ecs_storage_ texture_storage;
+	ecs::storage transform_storage;
+	ecs::storage mesh_storage;
+	ecs::storage texture_storage;
 };
 
 struct am_scene_handle_
@@ -87,7 +68,6 @@ struct scene_handle_
 struct scene_
 {
 	// You store scene_data_ in am_state_
-	// opaque_am_scene_data_ scene_data;
 	entity_state_ entities;
 	renderer::scene_ rend_data;
 	// Handle to am_state_
