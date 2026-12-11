@@ -528,6 +528,12 @@ void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
 
 		out_copy.scenes.data[i].am_handle = src->scenes.data[i].am_handle;
 
+		if (is_allocated)
+		{
+			LOG("Deleting scene before creating a copy");
+			renderer::delete_scene(&out_copy.scenes.data[i].rend_data);
+		}
+
 		renderer::create_scene_copy(&src->scenes.data[i].rend_data,
 		                            out_copy.scenes.data[i].rend_data);
 	}
@@ -535,17 +541,6 @@ void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
 	// LOG("Copying scenes data with size: " << src->scenes.size);
 	// std::memcpy(dst->scenes.data, src->scenes.data, src->scenes.size);
 	out_copy.current = src->current;
-}
-
-void core::move_entity_state(entity_state_ *dst, entity_state_ *src) noexcept
-{
-	LOG("Moving entity state");
-	dst->capacity = src->capacity;
-	dst->count = src->count;
-
-	ecs::copy_storage(&m_transform_storage(*dst), &m_transform_storage(*src));
-	ecs::copy_storage(&m_mesh_storage(*dst), &m_mesh_storage(*src));
-	ecs::copy_storage(&m_texture_storage(*dst), &m_texture_storage(*src));
 }
 
 void core::move_scenes(scenes_ *dst, scenes_ *src) noexcept
@@ -556,14 +551,31 @@ void core::move_scenes(scenes_ *dst, scenes_ *src) noexcept
 	// Copy all the scene data
 	for (uint32_t i{0}; i < src->scenes.size; ++i)
 	{
-		// dst->scenes.data[i].entities;
-		core::move_entity_state(&dst->scenes.data[i].entities,
-		                        &src->scenes.data[i].entities);
+		const bool is_allocated =
+			(m_transform_storage(dst->scenes.data[i].entities)
+		         .components.capacity != 0);
+		if (is_allocated)
+		{
+			LOG("Copy has allocated mem, deleting it before creating new "
+			    "entity state");
+			delete_entity_state(&dst->scenes.data[i].entities);
+		}
+
+		LOG("Creating new entity state");
+		core::create_entity_state_copy(&src->scenes.data[i].entities,
+		                               dst->scenes.data[i].entities);
 
 		dst->scenes.data[i].am_handle = src->scenes.data[i].am_handle;
 
-		renderer::move_scene(&dst->scenes.data[i].rend_data,
-		                     &src->scenes.data[i].rend_data);
+		if (is_allocated)
+		{
+			// The new scene might need/use a different amount of mem
+			LOG("Deleting scene before creating a copy");
+			renderer::delete_scene(&dst->scenes.data[i].rend_data);
+		}
+
+		renderer::create_scene_copy(&src->scenes.data[i].rend_data,
+		                            dst->scenes.data[i].rend_data);
 	}
 
 	dst->current = src->current;
