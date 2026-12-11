@@ -363,7 +363,7 @@ void destroy(MinE::engine_state_ *) {}
 
 void *create_copy_of_game_state(MinE::engine_state_ *state)
 {
-	LOG("Creating new game state");
+	LOG("Creating new game state copy");
 	return new game1::game_state{m_gs(state)};
 }
 
@@ -373,22 +373,17 @@ void destroy_game_state(MinE::engine_state_ *state)
 	delete &m_gs(state);
 }
 
-void move_game_state(void *dst, void *src)
+void copy_game_state(void *dst, void *src)
 {
-	LOG("Move game state func");
+	LOG("Copying game state");
 	(*(static_cast<game1::game_state *>(dst))) =
 		(*(static_cast<game1::game_state *>(src)));
-
-	// delete reinterpret_cast<game1::game_state *>(*src);
-	// *src = nullptr;
-	// (*reinterpret_cast<game1::game_state *>(dst)) =
-	// 	(*reinterpret_cast<game1::game_state *>(src));
 }
 
 int main(int, char **)
 {
 	MinE::game_callbacks_ game_functions{};
-	game_functions.f_move_user_state = &move_game_state;
+	game_functions.f_copy_user_state = &copy_game_state;
 	game_functions.f_create_new_user_state = &create_copy_of_game_state;
 	game_functions.f_destroy_user_state = &destroy_game_state;
 	game_functions.f_preloop = &preloop;

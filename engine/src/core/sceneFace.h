@@ -97,9 +97,6 @@ void create_entity_state_copy(entity_state_ *src,
 
 void create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept;
 
-void move_entity_state(entity_state_ *dst, entity_state_ *src) noexcept;
-void move_scenes(scenes_ *dst, scenes_ *src) noexcept;
-
 // Hopefully returns prvalue
 [[nodiscard]]
 mesh_comp create_mesh_comp(const am::model_handle *model_handle) noexcept;
@@ -141,8 +138,10 @@ void upload_models_from_disk(MinE::engine_state_ *state,
 void load_textures(MinE::engine_state_ *state, const char *textures[],
                    const uint32_t texture_count) noexcept;
 
+// Does not create a new underlying render state, it does a shallow copy.
 void create_copy_state(MinE::engine_state_ *state,
                        MinE::engine_state_ &out_copy) noexcept;
+
 void delete_state(MinE::engine_state_ *state) noexcept;
 void save_state(MinE::engine_state_ *state) noexcept;
 

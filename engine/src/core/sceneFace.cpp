@@ -246,11 +246,6 @@ void core::set_scene(MinE::engine_state_ *state,
 
 	renderer::scene_ &rend_scene = current_scene.rend_data;
 	renderer::use_scene(state->rend_state, rend_scene);
-	// renderer::use_texture_map(rend_scene.tex_map);
-	// renderer::use_matrices(rend_scene.model_matrices);
-	// renderer::use_draw_commands(rend_scene.commands);
-	// renderer::use_instance_offsets(state->rend_state,
-	//                                rend_scene.instance_offsets);
 }
 
 void core::reload_current_scene(MinE::engine_state_ *state) noexcept
@@ -476,7 +471,8 @@ void core::create_entity_state_copy(entity_state_ *src,
 
 void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
 {
-	// out_copy.scenes = src->scenes;
+	out_copy.current = src->current;
+
 	out_copy.scenes.max_scenes = src->scenes.max_scenes;
 	out_copy.scenes.size = src->scenes.size;
 
@@ -508,98 +504,23 @@ void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
 		renderer::create_scene_copy(&src->scenes.data[i].rend_data,
 		                            out_copy.scenes.data[i].rend_data);
 	}
-
-	// LOG("Copying scenes data with size: " << src->scenes.size);
-	// std::memcpy(dst->scenes.data, src->scenes.data, src->scenes.size);
-	out_copy.current = src->current;
-}
-
-void core::move_scenes(scenes_ *dst, scenes_ *src) noexcept
-{
-	LOG("Moving scenes");
-	dst->scenes.max_scenes = src->scenes.max_scenes;
-
-	// Copy all the scene data
-	for (uint32_t i{0}; i < src->scenes.size; ++i)
-	{
-		const bool is_allocated =
-			(dst->scenes.data[i]
-		         .entities.transform_storage.components.capacity != 0);
-		if (is_allocated)
-		{
-			LOG("Copy has allocated mem, deleting it before creating new "
-			    "entity state");
-			delete_entity_state(&dst->scenes.data[i].entities);
-		}
-
-		LOG("Creating new entity state");
-		// dst->scenes.data[i].entities = src->scenes.data[i].entities;
-		core::create_entity_state_copy(&src->scenes.data[i].entities,
-		                               dst->scenes.data[i].entities);
-
-		dst->scenes.data[i].am_handle = src->scenes.data[i].am_handle;
-
-		if (is_allocated)
-		{
-			// The new scene might need/use a different amount of mem
-			LOG("Deleting scene before creating a copy");
-			renderer::delete_scene(&dst->scenes.data[i].rend_data);
-		}
-
-		renderer::create_scene_copy(&src->scenes.data[i].rend_data,
-		                            dst->scenes.data[i].rend_data);
-	}
-
-	dst->current = src->current;
-	dst->scenes.size = src->scenes.size;
-}
-
-void move_state(MinE::engine_state_ *dst, MinE::engine_state_ *src) noexcept
-{
-	// platform::copy_state(&dst->pf_state, &src->pf_state);
-	dst->pf_state = src->pf_state;
-
-	// am::copy_state(&dst->am_state, &src->am_state);
-	dst->am_state = src->am_state;
-
-	// renderer::move_state(&dst->rend_state, &src->rend_state);
-	dst->rend_state = src->rend_state;
-
-	core::move_scenes(&dst->scenes_state, &src->scenes_state);
-	// dst->scenes_state = src->scenes_state;
-
-	// dst->save_state = src->save_state;
-	src->game_callbacks->f_move_user_state(dst->user_state, src->user_state);
 }
 
 void core::create_copy_state(MinE::engine_state_ *src,
                              MinE::engine_state_ &out_copy) noexcept
 {
-	// out_copy = *src;
-	// LOG("Using platform copy state in create copy state");
 	platform::copy_state(&out_copy.pf_state, &src->pf_state);
-	// out_copy.pf_state = src->pf_state;
 
-	// LOG("Using am copy state in create copy state");
 	am::copy_state(&out_copy.am_state, &src->am_state);
-	// out_copy.am_state = src->am_state;
 
-	// out_copy.rend_state = src->rend_state;
-	renderer::move_state(&out_copy.rend_state, &src->rend_state);
+	renderer::copy_state(&out_copy.rend_state, &src->rend_state);
 
-	// out_copy.scenes_state = src->scenes_state;
 	core::create_scenes_state_copy(&src->scenes_state, out_copy.scenes_state);
 
-	// out_copy.user_state = src->save_state.state->user_state;
-
-	// LOG("Copying game callbacks");
 	out_copy.game_callbacks = src->game_callbacks;
 
-	// LOG("Calling user state copy func");
-	// out_copy.user_state = src->game_callbacks->f_create_new_user_state(src);
-	src->game_callbacks->f_move_user_state(src->save_state.state->user_state,
+	src->game_callbacks->f_copy_user_state(out_copy.user_state,
 	                                       src->user_state);
-	// out_copy.save_state = src->save_state;
 
 #ifdef EDITOR
 	out_copy.E_editor_state = src->E_editor_state;
@@ -620,7 +541,7 @@ void core::use_saved_state(MinE::engine_state_ *state) noexcept
 		return;
 	}
 
-	move_state(state, state->save_state.state);
+	create_copy_state(state->save_state.state, *state);
 	core::set_scene(state, state->scenes_state.current);
 
 	platform::set_time(state->pf_state.timer.tick_time);

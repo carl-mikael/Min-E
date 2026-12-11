@@ -153,16 +153,9 @@ constexpr GLenum get_gl_format(const renderer::e_texture_format format) noexcept
 
 } // namespace
 
-void renderer::move_scene(scene_ *dst, scene_ *src) noexcept
-{
-	*dst = *src;
-	// dst->commands = src->commands;
-	// dst->instance_offsets = src->instance_offsets;
-	// dst->model_matrices = src->model_matrices;
-	// dst->tex_map = src->tex_map;
-}
+void renderer::copy_scene(scene_ *dst, scene_ *src) noexcept { *dst = *src; }
 
-void renderer::move_state(state_ *dst, state_ *src) noexcept { *dst = *src; }
+void renderer::copy_state(state_ *dst, state_ *src) noexcept { *dst = *src; }
 
 void renderer::create_scene_copy(scene_ *src, scene_ &out_copy) noexcept
 {

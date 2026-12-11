@@ -10,13 +10,6 @@
 #include "bindInputs.h"
 #include "eImGui.h"
 
-// #define m_es(state) /*Get a ref to E_editor_state */                           \
-// 	(*static_cast<editor::editor_state_ *>(state->E_editor_state))
-
-// #define m_selected_entity(editor_state)                                        \
-// 	(*reinterpret_cast<ecs::entity *>(                                         \
-// 		(*static_cast<editor::editor_state_ *>(editor_state)).selected.mem))
-
 namespace
 {
 

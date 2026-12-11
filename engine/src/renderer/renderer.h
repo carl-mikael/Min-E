@@ -178,9 +178,9 @@ struct scene_data_
 	float_view instance_offsets;
 };
 
-void move_scene(scene_ *dst, scene_ *src) noexcept;
+void copy_scene(scene_ *dst, scene_ *src) noexcept;
 
-void move_state(state_ *dst, state_ *src) noexcept;
+void copy_state(state_ *dst, state_ *src) noexcept;
 
 void create_scene_copy(scene_ *src, scene_ &out_copy) noexcept;
 
