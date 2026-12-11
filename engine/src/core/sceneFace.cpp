@@ -581,28 +581,32 @@ void move_state(MinE::engine_state_ *dst, MinE::engine_state_ *src) noexcept
 void core::create_copy_state(MinE::engine_state_ *src,
                              MinE::engine_state_ &out_copy) noexcept
 {
-	out_copy = *src;
+	// out_copy = *src;
 	// LOG("Using platform copy state in create copy state");
 	platform::copy_state(&out_copy.pf_state, &src->pf_state);
 	// out_copy.pf_state = src->pf_state;
 
 	// LOG("Using am copy state in create copy state");
-	// am::copy_state(&out_copy.am_state, &src->am_state);
+	am::copy_state(&out_copy.am_state, &src->am_state);
 	// out_copy.am_state = src->am_state;
 
 	// out_copy.rend_state = src->rend_state;
-	// renderer::move_state(&out_copy.rend_state, &src->rend_state);
+	renderer::move_state(&out_copy.rend_state, &src->rend_state);
 
 	// out_copy.scenes_state = src->scenes_state;
 	core::create_scenes_state_copy(&src->scenes_state, out_copy.scenes_state);
 
-	// out_copy.save_state = MinE::save_state_{src->save_state.state, true};
+	out_copy.save_state = src->save_state;
 
 	// LOG("Copying game callbacks");
-	// out_copy.game_callbacks = src->game_callbacks;
+	out_copy.game_callbacks = src->game_callbacks;
 
 	// LOG("Calling user state copy func");
 	out_copy.user_state = src->game_callbacks->f_create_new_user_state(src);
+
+#ifdef EDITOR
+	out_copy.E_editor_state = src->E_editor_state;
+#endif
 }
 
 void core::save_state(MinE::engine_state_ *state) noexcept
