@@ -260,15 +260,19 @@ constexpr void translate_glfw_codes(const int32_t glfw_key,
 	}
 }
 
-inline constexpr void set_bit(state_idx &bits, state_idx inp_state) noexcept
+inline void set_bit(state_idx &bits, state_idx inp_state) noexcept
 {
-	bits |= (1 << inp_state);
+	bits |= (state_idx{1} << inp_state);
 }
 
 inline meta_key_hash get_hash(meta_key binding) noexcept
 {
-	return std::hash<state_idx>()(binding.action) ^
-	       (std::hash<state_idx>()((state_idx)binding.effect) << 1);
+	// From AI
+	const size_t hash_scramble_const = 0x9E3779B97F4A7C15ull;
+	size_t hash = binding.action * hash_scramble_const;
+	hash ^= (int32_t)binding.effect;
+	hash *= hash_scramble_const;
+	return hash ^ (hash >> 32);
 }
 
 bool legal_state_change(key_state current, key_state new_state) noexcept
@@ -336,7 +340,7 @@ void process_data(key_data kd) noexcept
 
 	case action_effect::Toggle:
 	{
-		a.value = (uint32_t)(!((bool)a.value));
+		a.value = (decltype(action::value))(!((bool)a.value));
 	}
 	break;
 
@@ -350,6 +354,8 @@ void process_data(key_data kd) noexcept
 	// Mark action/binding as dirty
 	// owner_to_dirt_actions[b.owner.id] |= (get_bit(b.action));
 	set_bit(h_owner_to_dirt_actions[b.owner.id], b.action);
+
+	LOG("Action: " << b.action);
 }
 
 } // namespace
@@ -401,9 +407,9 @@ dirty_actions_t input::get_dirty_actions(action_owner owner) noexcept
 	state_idx dirty_mask = h_owner_to_dirt_actions[owner.id];
 	dirty_actions_t dirty_actions{};
 
-	for (size_t i{0}; i < sizeof(state_idx) * 8; ++i)
+	for (size_t i{0}; i < (sizeof(state_idx) * 8); ++i)
 	{
-		const bool dirt_action = (dirty_mask & 1 << i) != 0;
+		const bool dirt_action = (dirty_mask & (state_idx{1} << i)) != 0;
 		if (!dirt_action)
 		{
 			continue;
@@ -430,7 +436,7 @@ bool input::is_dirty(state_idx action) noexcept
 {
 	for (const auto &pair : h_owner_to_dirt_actions)
 	{
-		if ((pair.second & (1 << action)) != 0)
+		if ((pair.second & (state_idx{1} << action)) != 0)
 		{
 			return true;
 		}

@@ -62,7 +62,7 @@ enum class action_effect : int8_t
 
 // Which state the binding should work on.
 // The 0 to nr of bits -1 is allowed. 0 to 31 for uint32_t.
-using state_idx = uint32_t;
+using state_idx = uint64_t;
 
 struct action_owner
 {
@@ -85,8 +85,12 @@ struct action_data_hashser
 {
 	size_t operator()(const action_data &ad) const
 	{
-		return std::hash<state_idx>()(ad.action) ^
-		       (std::hash<state_idx>()(ad.value) << 1);
+		// From AI
+		const size_t hash_scramble_const = 0x9E3779B97F4A7C15ull;
+		size_t hash = ad.action * hash_scramble_const;
+		hash ^= ad.value;
+		hash *= hash_scramble_const;
+		return hash ^ (hash >> 32);
 	}
 };
 
