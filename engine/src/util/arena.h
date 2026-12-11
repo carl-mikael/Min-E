@@ -16,7 +16,7 @@ inline constexpr size_t MIN_ARENA_CAPACITY{UINT16_MAX + 1};
 
 bool create_arena(const size_t capacity, arena &out_arena) noexcept;
 
-void copy_arena(arena *dst, arena *src) noexcept;
+void copy_arena(arena *dst, arena *src, const size_t bytes) noexcept;
 
 bool destroy_arena(arena &in_arena) noexcept;
 

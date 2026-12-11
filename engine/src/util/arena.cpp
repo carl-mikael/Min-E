@@ -87,11 +87,11 @@ bool mem::create_arena(const size_t capacity, arena &out_arena) noexcept
 	return true;
 }
 
-void mem::copy_arena(arena *dst, arena *src) noexcept
+void mem::copy_arena(arena *dst, arena *src, const size_t bytes) noexcept
 {
 	dst->base = src->base;
 	dst->capacity = src->capacity;
-	std::memcpy(dst->buffer, src->buffer, src->base);
+	std::memcpy(dst->buffer, src->buffer, bytes);
 }
 
 bool mem::destroy_arena(arena &in_arena) noexcept
@@ -125,6 +125,9 @@ bool mem::destroy_arena(arena &in_arena) noexcept
 #endif
 
 	GOODERT((result == 1), "Failed freeing mem");
+
+	in_arena.base = 0;
+	in_arena.capacity = 0;
 
 	if (result == 0)
 	{

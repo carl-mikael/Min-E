@@ -60,16 +60,18 @@ bool ecs::allocate_component_chill(storage &in_storage, const entity &in_entity,
 	arena_base_t component_idx = mem_base / component_size;
 
 	void *redirect_slot =
-		in_storage.bookkeeping.buffer + (sizeof(in_entity.id) * in_entity.id);
+		in_storage.bookkeeping.buffer + (sizeof(entity::id) * in_entity.id);
 
 	std::memcpy(redirect_slot, &component_idx, sizeof(component_idx));
 
 	// Set bookkeeping base to whatever the largest entity idx is. Right now the
 	// entity id is a counter, so I'll use it to know how many entities the
-	// storage contains. Nvm. Don't actually use this.
-	in_storage.bookkeeping.base =
-		MinEMath::max((uint32_t)in_storage.bookkeeping.base,
-	                  *reinterpret_cast<entity_id_t *>(redirect_slot));
+	// storage contains. Nvm. Don't actually use this. +1 because redirect_slot
+	// is idx and we store a counter. I'AM USING THIS IN COPY_STORAGE, TO KNOW
+	// HOW MUCH OF BOOKKEEPING TO COPY.
+	in_storage.bookkeeping.base = MinEMath::max(
+		(decltype(entity::id))in_storage.bookkeeping.base,
+		(*static_cast<decltype(entity::id) *>(redirect_slot)) + 1);
 
 	return true;
 }
@@ -81,7 +83,7 @@ bool ecs::create_storage(const size_t entity_capacity,
 	const size_t component_bytes = entity_capacity * component_size;
 	const size_t component_arena_bytes = get_arena_bytes(component_bytes);
 
-	const size_t bookkeeping_bytes = entity_capacity * sizeof(entity_id_t);
+	const size_t bookkeeping_bytes = entity_capacity * sizeof(entity::id);
 	const size_t bookkeeping_arena_bytes = get_arena_bytes(bookkeeping_bytes);
 
 	CHECK(mem::create_arena(component_arena_bytes, out_storage.components),
@@ -99,6 +101,7 @@ bool ecs::create_copy(storage *src, const size_t component_size,
 {
 	const size_t entity_cap = src->components.base / component_size;
 	const bool success = create_storage(entity_cap, component_size, out_copy);
+
 	GOODERT((success), "Failed creating storage when creating copy");
 	if (!success)
 	{
@@ -111,8 +114,10 @@ bool ecs::create_copy(storage *src, const size_t component_size,
 
 void ecs::copy_storage(storage *dst, storage *src) noexcept
 {
-	mem::copy_arena(&dst->bookkeeping, &src->bookkeeping);
-	mem::copy_arena(&dst->components, &src->components);
+	// See allocate_component_chill
+	const size_t bookkeeping_bytes = src->bookkeeping.base * sizeof(entity::id);
+	mem::copy_arena(&dst->bookkeeping, &src->bookkeeping, bookkeeping_bytes);
+	mem::copy_arena(&dst->components, &src->components, src->components.base);
 }
 
 bool ecs::destroy_storage(storage &in_storage) noexcept
