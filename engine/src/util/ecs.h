@@ -26,7 +26,6 @@ bool get_component_chill(const storage &in_storage, const entity &in_entity,
                          const size_t component_size,
                          void **component) noexcept;
 
-// Sets bookkeeping bytes to highest entity id + 1.
 bool allocate_component_chill(storage &in_storage, const entity &in_entity,
                               const size_t component_size,
                               void **out_mem) noexcept;
@@ -40,9 +39,6 @@ bool create_storage(const size_t entity_capacity, const size_t component_size,
 bool create_copy(storage *src, const size_t component_size,
                  storage &out_copy) noexcept;
 
-// Bookkeeping bytes copied = bookkeeping.base * size(entity::id). In
-// allocate_component_chill bookkeeping.base is set to the highest entity id
-// + 1. (converting from idx to counter)
 void copy_storage(storage *dst, storage *src) noexcept;
 
 bool destroy_storage(storage &in_storage) noexcept;

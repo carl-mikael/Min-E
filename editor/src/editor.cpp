@@ -399,14 +399,6 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		{
 			LOG("USE SAVED STATE");
 			core::use_saved_state(state);
-			// std::vector<ecs::entity_id_t> entities(
-			// 	state->scenes_state.scenes.data[0]
-			// 		.entities.transform_storage.bookkeeping.base /
-			// 	sizeof(ecs::entity_id_t));
-			// entities.front() = *reinterpret_cast<ecs::entity_id_t *>(
-			// 	&state->scenes_state.scenes.data[0]
-			// 		 .entities.transform_storage.bookkeeping.base);
-
 			select_entity(state, 0);
 		}
 		break;

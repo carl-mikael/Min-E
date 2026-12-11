@@ -64,14 +64,11 @@ bool ecs::allocate_component_chill(storage &in_storage, const entity &in_entity,
 
 	std::memcpy(redirect_slot, &component_idx, sizeof(component_idx));
 
-	// Set bookkeeping base to whatever the largest entity idx is. Right now the
-	// entity id is a counter, so I'll use it to know how many entities the
-	// storage contains. Nvm. Don't actually use this. +1 because redirect_slot
-	// is idx and we store a counter. I'AM USING THIS IN COPY_STORAGE, TO KNOW
-	// HOW MUCH OF BOOKKEEPING TO COPY.
 	in_storage.bookkeeping.base = MinEMath::max(
-		(decltype(entity::id))in_storage.bookkeeping.base,
-		(*static_cast<decltype(entity::id) *>(redirect_slot)) + 1);
+		(size_t)in_storage.bookkeeping.base,
+		(sizeof(entity::id) *
+	         (*static_cast<decltype(entity::id) *>(redirect_slot)) +
+	     1));
 
 	return true;
 }
@@ -114,9 +111,8 @@ bool ecs::create_copy(storage *src, const size_t component_size,
 
 void ecs::copy_storage(storage *dst, storage *src) noexcept
 {
-	// See allocate_component_chill
-	const size_t bookkeeping_bytes = src->bookkeeping.base * sizeof(entity::id);
-	mem::copy_arena(&dst->bookkeeping, &src->bookkeeping, bookkeeping_bytes);
+	mem::copy_arena(&dst->bookkeeping, &src->bookkeeping,
+	                src->bookkeeping.base);
 	mem::copy_arena(&dst->components, &src->components, src->components.base);
 }
 
