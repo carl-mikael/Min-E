@@ -70,7 +70,7 @@ void check_shaders(renderer::shader_data_ &shader_data) noexcept
 
 void check_objs(MinE::engine_state_ *state) noexcept
 {
-	for (auto &model : state->am_state->model_files)
+	for (auto &model : state->am_state.model_files)
 	{
 		auto lwt = std::filesystem::last_write_time(model.name);
 		if (lwt > m_get_last_write(model))
@@ -86,7 +86,7 @@ void reload_objects(MinE::engine_state_ *state) noexcept
 {
 	LOG("RELOADING objects!");
 	am::models_data models_data{};
-	am::reload_models(*state->am_state, models_data);
+	am::reload_models(state->am_state, models_data);
 	core::upload_models(state, &models_data);
 }
 
@@ -164,7 +164,7 @@ void MinE::reload_dirty_objs(MinE::engine_state_ *state) noexcept
 	check_objs(state);
 
 	bool any_model_is_dirty = false;
-	for (auto &model : state->am_state->model_files)
+	for (auto &model : state->am_state.model_files)
 	{
 		if (model.is_dirty)
 		{
@@ -183,11 +183,11 @@ void MinE::reload_dirty_objs(MinE::engine_state_ *state) noexcept
 
 void MinE::reload_dirty_textures(MinE::engine_state_ *state) noexcept
 {
-	check_textures(state->am_state);
+	check_textures(&state->am_state);
 
-	for (uint32_t i{0}; i < state->am_state->texture_files.size(); ++i)
+	for (uint32_t i{0}; i < state->am_state.texture_files.size(); ++i)
 	{
-		auto &tex_file = state->am_state->texture_files[i];
+		auto &tex_file = state->am_state.texture_files[i];
 		if (tex_file.is_dirty)
 		{
 			const unsigned char *tex_data;

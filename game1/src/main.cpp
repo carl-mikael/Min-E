@@ -104,7 +104,7 @@ void preloop(MinE::engine_state_ *state)
 
 	const auto &scene = core::get_current_scene(state->scenes_state);
 	const auto &am_scene =
-		am::get_scene(*state->am_state, {scene.am_handle.value});
+		am::get_scene(state->am_state, {scene.am_handle.value});
 	glm::vec3 player1_translation{};
 	std::memcpy(glm::value_ptr(player1_translation), am_scene.start_pos,
 	            sizeof(am_scene.start_pos));
@@ -363,7 +363,7 @@ void render(MinE::engine_state_ *state)
 
 void destroy(MinE::engine_state_ *) {}
 
-void *copy_game_state(MinE::engine_state_ *state)
+void *create_copy_of_game_state(MinE::engine_state_ *state)
 {
 	LOG("Creating new game state");
 	return new game1::game_state{m_gs(state)};
@@ -377,20 +377,26 @@ void destroy_game_state(MinE::engine_state_ *state)
 
 void move_game_state(void *dst, void *src)
 {
+	LOG("Move game state func");
 	(*reinterpret_cast<game1::game_state *>(dst)) =
 		(*reinterpret_cast<game1::game_state *>(src));
+
+	// delete reinterpret_cast<game1::game_state *>(*src);
+	// *src = nullptr;
+	// (*reinterpret_cast<game1::game_state *>(dst)) =
+	// 	(*reinterpret_cast<game1::game_state *>(src));
 }
 
 int main(int, char **)
 {
 	MinE::game_callbacks_ game_functions{};
-	game_functions.move_user_state_func = &move_game_state;
-	game_functions.user_state_copy_func = &copy_game_state;
-	game_functions.destroy_user_state_func = &destroy_game_state;
-	game_functions.preloop_func = &preloop;
-	game_functions.update_func = &update;
-	game_functions.render_func = &render;
-	game_functions.destroy_func = &destroy;
+	game_functions.f_move_user_state = &move_game_state;
+	game_functions.f_create_new_user_state = &create_copy_of_game_state;
+	game_functions.f_destroy_user_state = &destroy_game_state;
+	game_functions.f_preloop = &preloop;
+	game_functions.f_update = &update;
+	game_functions.f_render = &render;
+	game_functions.f_destroy = &destroy;
 
 	game1::game_state game_state{};
 	MinE::go(&game_functions, (void *)&game_state);

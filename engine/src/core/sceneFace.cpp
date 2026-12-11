@@ -4,6 +4,7 @@
 #include "../minE.h"
 #include "../renderer/renderer.h"
 #include "../util/ecs.h"
+#include <string>
 
 #ifdef EDITOR
 #include "../../editor/src/editor.h"
@@ -172,11 +173,11 @@ void core::add_scene(MinE::engine_state_ *state,
 	            << " capacity: " << state->scenes_state.scenes.max_scenes);
 
 	// Load scene
-	CHECK(am::load_scene(scene_input.scene_path, *state->am_state),
+	CHECK(am::load_scene(scene_input.scene_path, state->am_state),
 	      "Failed to load scene: " << scene_input.scene_path);
 
-	am::scene_data_ &scene_data = state->am_state->scenes.data.back();
-	am::model_handles_ &model_handles = state->am_state->model_handles;
+	am::scene_data_ &scene_data = state->am_state.scenes.data.back();
+	am::model_handles_ &model_handles = state->am_state.model_handles;
 
 	uint32_t new_scene_idx = state->scenes_state.scenes.size;
 	core::scene_ &scene = state->scenes_state.scenes.data[new_scene_idx];
@@ -191,7 +192,7 @@ void core::add_scene(MinE::engine_state_ *state,
 	// Get asset handle
 	scene.am_handle.value =
 		static_cast<decltype(core::am_scene_handle_::value)>(
-			state->am_state->scenes.data.size() - 1);
+			state->am_state.scenes.data.size() - 1);
 
 	// Increase size
 	++state->scenes_state.scenes.size;
@@ -235,7 +236,7 @@ void core::add_scene(MinE::engine_state_ *state,
 void core::set_scene(MinE::engine_state_ *state,
                      const char *scene_file) noexcept
 {
-	const auto scene_idx = am::get_scene_idx(*state->am_state, scene_file);
+	const auto scene_idx = am::get_scene_idx(state->am_state, scene_file);
 	const bool scene_not_loaded = (scene_idx == -1);
 
 	core::scene_handle_ scene{};
@@ -276,11 +277,11 @@ void core::reload_current_scene(MinE::engine_state_ *state) noexcept
 	// Reload asset
 	auto &scene = core::get_current_scene(state->scenes_state);
 	auto am_handle = am::scene_handle_{scene.am_handle.value};
-	auto &file = am::get_scene_file(*state->am_state, am_handle);
-	auto &scene_data = am::get_scene(*state->am_state, am_handle);
+	auto &file = am::get_scene_file(state->am_state, am_handle);
+	auto &scene_data = am::get_scene(state->am_state, am_handle);
 	am::reload_scene(scene_data, file);
 
-	am::model_handles_ &model_handles = state->am_state->model_handles;
+	am::model_handles_ &model_handles = state->am_state.model_handles;
 
 	reset_entity_state(scene.entities);
 
@@ -359,7 +360,7 @@ bool core::write_scene(const char *const in_scene_file,
 	// 0 (mesh_idx) (texture_idx) x/y/z
 
 	auto &scene = core::get_current_scene(state->scenes_state);
-	auto &am_scene = am::get_scene(*state->am_state,
+	auto &am_scene = am::get_scene(state->am_state,
 	                               am::scene_handle_{scene.am_handle.value});
 
 	file << "sid 0\n";
@@ -410,7 +411,7 @@ bool core::write_scene(const char *const in_scene_file,
 void core::upload_models(MinE::engine_state_ *state,
                          const am::models_data *models_data) noexcept
 {
-	for (auto &model : state->am_state->model_files)
+	for (auto &model : state->am_state.model_files)
 	{
 		model.is_dirty = false;
 	}
@@ -434,7 +435,7 @@ void core::upload_models_from_disk(MinE::engine_state_ *state,
                                    const uint32_t file_count) noexcept
 {
 	am::models_data models_data{};
-	am::load_models(files, file_count, models_data, *state->am_state);
+	am::load_models(files, file_count, models_data, state->am_state);
 	core::upload_models(state, &models_data);
 }
 
@@ -442,7 +443,7 @@ void core::load_textures(MinE::engine_state_ *state, const char *textures[],
                          const uint32_t texture_count) noexcept
 {
 	std::vector<const unsigned char *> texures_data(texture_count);
-	am::load_textures(*state->am_state, textures, texture_count,
+	am::load_textures(state->am_state, textures, texture_count,
 	                  &texures_data.front());
 
 	renderer::upload_textures(state->rend_state.tex_storage, 0,
@@ -527,6 +528,7 @@ void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
 
 void core::move_entity_state(entity_state_ *dst, entity_state_ *src) noexcept
 {
+	LOG("Moving entity state");
 	dst->capacity = src->capacity;
 	dst->count = src->count;
 
@@ -537,6 +539,7 @@ void core::move_entity_state(entity_state_ *dst, entity_state_ *src) noexcept
 
 void core::move_scenes(scenes_ *dst, scenes_ *src) noexcept
 {
+	LOG("Moving scenes");
 	dst->scenes.max_scenes = src->scenes.max_scenes;
 
 	// Copy all the scene data
@@ -548,124 +551,76 @@ void core::move_scenes(scenes_ *dst, scenes_ *src) noexcept
 
 		dst->scenes.data[i].am_handle = src->scenes.data[i].am_handle;
 
-		// @TODO COPY SCENE REND DATA
-		LOG("@TODO COPY SCENE REND DATA");
 		renderer::move_scene(&dst->scenes.data[i].rend_data,
 		                     &src->scenes.data[i].rend_data);
 	}
 
-	// LOG("Copying scenes data with size: " << src->scenes.size);
-	// std::memcpy(dst->scenes.data, src->scenes.data, src->scenes.size);
 	dst->current = src->current;
 	dst->scenes.size = src->scenes.size;
 }
 
 void move_state(MinE::engine_state_ *dst, MinE::engine_state_ *src) noexcept
 {
-	platform::copy_state(&dst->pf_state, &src->pf_state);
-	am::copy_state(dst->am_state, src->am_state);
-	LOG("Can't dereference a void pointer, so can't copy game state, @TODO: "
-	    "make user provide copy function for state");
+	// platform::copy_state(&dst->pf_state, &src->pf_state);
+	dst->pf_state = src->pf_state;
+
+	// am::copy_state(&dst->am_state, &src->am_state);
+	dst->am_state = src->am_state;
 
 	// renderer::move_state(&dst->rend_state, &src->rend_state);
+	dst->rend_state = src->rend_state;
 
-	core::move_scenes(&dst->scenes_state, &src->scenes_state);
+	// core::move_scenes(&dst->scenes_state, &src->scenes_state);
+	dst->scenes_state = src->scenes_state;
 
-	src->game_callbacks->move_user_state_func(dst->user_state, src->user_state);
-	// dst->user_state = src->user_state;
+	dst->save_state = src->save_state;
 
-	// LOG("Copying game callbacks");
-	// *dst->game_callbacks = *src->game_callbacks;
-
-#ifdef EDITOR
-	// LOG("Copying editor state");
-	// *dst->E_editor_state = *src->E_editor_state;
-#endif
-}
-
-void core::delete_state(MinE::engine_state_ *state) noexcept
-{
-	LOG("Deleting state");
-	if (state->saved_state != nullptr)
-	{
-		// @TODO delete what's init first
-		// LOG("THIS LEAKS IF YOU DON'T DELETE WHAT'S IN IT FIRST");
-		delete_state(state->saved_state);
-		delete state->saved_state;
-		state->saved_state = nullptr;
-	}
-
-	if (state->user_state != nullptr)
-	{
-		state->game_callbacks->destroy_user_state_func(state);
-		state->user_state = nullptr;
-	}
-	// platform::delete_state(&state->pf_state);
-	// am::delete_state(state->am_state);
-	// core::delete_scenes(&state->scenes_state);
-	// LOG("@TODO: CALL DELETE FUNCTIONS ON EVERYHNTNG THAT'S IN ENGINE
-	// STATET"); Only delete mem that's owned. It should del itself. delete
-	// state; state = nullptr;
+	src->game_callbacks->f_move_user_state(dst->user_state, &src->user_state);
 }
 
 void core::create_copy_state(MinE::engine_state_ *src,
                              MinE::engine_state_ &out_copy) noexcept
 {
-	LOG("Using platform copy state in create copy state");
+	out_copy = *src;
+	// LOG("Using platform copy state in create copy state");
 	platform::copy_state(&out_copy.pf_state, &src->pf_state);
+	// out_copy.pf_state = src->pf_state;
 
-	LOG("Using am copy state in create copy state");
-	am::copy_state(out_copy.am_state, src->am_state);
+	// LOG("Using am copy state in create copy state");
+	// am::copy_state(&out_copy.am_state, &src->am_state);
+	// out_copy.am_state = src->am_state;
 
-	LOG("Calling user state copy func");
-	out_copy.user_state = src->game_callbacks->user_state_copy_func(src);
+	// out_copy.rend_state = src->rend_state;
+	// renderer::move_state(&out_copy.rend_state, &src->rend_state);
 
+	// out_copy.scenes_state = src->scenes_state;
 	core::create_scenes_state_copy(&src->scenes_state, out_copy.scenes_state);
 
-	LOG("Copying game callbacks");
-	out_copy.game_callbacks = src->game_callbacks;
+	// out_copy.save_state = MinE::save_state_{src->save_state.state, true};
 
-#ifdef EDITOR
-	LOG("Copying editor state");
-	out_copy.E_editor_state = src->E_editor_state;
-#endif
+	// LOG("Copying game callbacks");
+	// out_copy.game_callbacks = src->game_callbacks;
+
+	// LOG("Calling user state copy func");
+	out_copy.user_state = src->game_callbacks->f_create_new_user_state(src);
 }
 
 void core::save_state(MinE::engine_state_ *state) noexcept
 {
-	if (state->saved_state != nullptr)
-	{
-		delete_state(state->saved_state);
-	}
-
-	state->saved_state = new MinE::engine_state_{*state};
-	create_copy_state(state, *state->saved_state);
-	// 	*state->saved_state->am_state = *state->am_state;
-	// 	LOG("Can't dereference a void pointer, so can't copy game state, @TODO:
-	// " 	    "make user provide copy function for state");
-
-	// 	LOG("Copying game callbacks");
-	// 	*state->saved_state->game_callbacks = *state->game_callbacks;
-
-	// #ifdef EDITOR
-	// 	LOG("Copying editor state");
-	// 	*state->saved_state->E_editor_state = *state->E_editor_state;
-	// #endif
+	create_copy_state(state, *state->save_state.state);
+	state->save_state.alive = true;
 }
 
 void core::use_saved_state(MinE::engine_state_ *state) noexcept
 {
-	// GOODERT((state->saved_state != nullptr), "Saved state is nullptr");
-	if (state->saved_state == nullptr)
+	if (!state->save_state.alive)
 	{
 		LOG("No saved state available, ignoring command");
 		return;
 	}
 
-	move_state(state, state->saved_state);
+	*state = *state->save_state.state;
 	core::set_scene(state, state->scenes_state.current);
-	LOG("NOT DELETING SAVED STATE");
-	// delete_state(state->saved_state);
 
 	platform::set_time(state->pf_state.timer.tick_time);
 }

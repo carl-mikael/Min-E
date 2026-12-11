@@ -21,14 +21,15 @@ namespace
 void engine_destroy(MinE::engine_state_ &state) noexcept
 {
 	// Destroy
-	state.game_callbacks->destroy_func(&state);
+	state.game_callbacks->f_destroy(&state);
 	// if (state.saved_state != nullptr)
 	// {
 	// 	delete state.saved_state;
 	// 	state.saved_state = nullptr;
 	// }
 	platform::terminate();
-	core::delete_state(state.saved_state);
+	delete state.save_state.state;
+	// core::delete_state(state.saved_state);
 }
 
 void engine_update(MinE::engine_state_ &state) noexcept
@@ -46,7 +47,7 @@ void engine_update(MinE::engine_state_ &state) noexcept
 #ifdef EDITOR
 		if (((editor::editor_state_ *)state.E_editor_state)->is_playing)
 		{
-			state.game_callbacks->update_func(&state);
+			state.game_callbacks->f_update(&state);
 		}
 #else
 		// If not editor, always update game
@@ -59,7 +60,7 @@ void engine_update(MinE::engine_state_ &state) noexcept
 		editor::update(&state);
 #endif
 		// Always Render
-		state.game_callbacks->render_func(&state);
+		state.game_callbacks->f_render(&state);
 
 #ifdef EDITOR
 		// End should be after your rendering and before swapping buffers.
@@ -75,15 +76,14 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 	editor::editor_state_ editor_state{};
 #endif
 
-	am::am_state_ am_state{};
 	engine_state_ state{
 		platform::state_{},
 
-		&am_state,
+		am::am_state_{},
 		renderer::state_{},
 		core::scenes_{},
 
-		nullptr,
+		save_state_{nullptr, false},
 
 		callbacks,
 		user_state,
@@ -93,13 +93,15 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 #endif
 	};
 
+	state.save_state.state = new engine_state_{};
+
 	CHECK(platform::init(800, 600, state.pf_state, input::key_callback),
 	      "Platform init failed");
 
 	MinE::init_render_state(state.rend_state);
 
 	LOG("Preloop");
-	state.game_callbacks->preloop_func(&state);
+	state.game_callbacks->f_preloop(&state);
 
 #ifdef EDITOR
 	LOG("Init Editor");

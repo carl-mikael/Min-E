@@ -156,7 +156,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 			// Create asset data
 			auto &am_scene =
-				am::get_scene(*state->am_state,
+				am::get_scene(state->am_state,
 			                  am::scene_handle_{current_scene.am_handle.value});
 
 			am::mesh_id_t model_idx{0};
@@ -172,7 +172,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 			// Get handle
 			const am::model_handle &model_handle =
-				state->am_state->model_handles.handles[model_idx];
+				state->am_state.model_handles.handles[model_idx];
 			float pos[3]{0, 0, 0};
 			core::create_entity(current_scene.entities, pos, &model_handle, 0);
 			auto &scene = core::get_current_scene(state->scenes_state);
@@ -255,7 +255,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			auto &scene = core::get_current_scene(state->scenes_state);
 			// state->am_state->scenes
 			am::scene_data_ &scene_data = am::get_scene(
-				*state->am_state, am::scene_handle_{scene.am_handle.value});
+				state->am_state, am::scene_handle_{scene.am_handle.value});
 
 			GOODERT(((size_t)editor_s.selected_entity <
 			         scene_data.objects_data.ids.size()),
@@ -269,7 +269,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			                             ? mesh_idx
 			                             : (int32_t)editor_s.current_mesh_idx;
 			const auto new_idx = (old_idx + dir);
-			auto &model_handles = am::get_model_handles(*state->am_state);
+			auto &model_handles = am::get_model_handles(state->am_state);
 			if (new_idx < 0 || new_idx >= model_handles.size())
 			{
 				LOG("Tried scrolling mesh uob");
@@ -321,7 +321,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			auto &scene = core::get_current_scene(state->scenes_state);
 			// state->am_state->scenes
 			am::scene_data_ &scene_data = am::get_scene(
-				*state->am_state, am::scene_handle_{scene.am_handle.value});
+				state->am_state, am::scene_handle_{scene.am_handle.value});
 
 			GOODERT((editor_s.selected_entity <
 			         (decltype(editor_state_::selected_entity))
@@ -339,7 +339,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 			const auto new_tex_idx = (old_idx + dir);
 			if (new_tex_idx < 0 ||
-			    new_tex_idx >= state->am_state->texture_files.size())
+			    new_tex_idx >= state->am_state.texture_files.size())
 			{
 				LOG("Tried scrolling texture uob");
 				break;

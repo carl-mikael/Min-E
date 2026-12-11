@@ -42,7 +42,7 @@ void editor::imgui_init(platform::window_data *window) noexcept
 	ImGui_ImplGlfw_InitForOpenGL(
 		window->platform_window,
 		true); // Second param install_callback=true will install
-		       // GLFW callbacks and chain to existing ones.
+	           // GLFW callbacks and chain to existing ones.
 	LOG("ImGui Impl opengl init");
 	ImGui_ImplOpenGL3_Init();
 }
@@ -113,7 +113,7 @@ void editor::imgui_update_begin(MinE::engine_state_ *state) noexcept
 			// Not updating draw commands right now
 			ImGui::DragScalarN("Mesh", ImGuiDataType_U32, &mesh_it.get(), 5);
 
-			const auto last_tex_idx = state->am_state->texture_files.size() - 1;
+			const auto last_tex_idx = state->am_state.texture_files.size() - 1;
 			ImGui::DragScalar("Texture", ImGuiDataType_U32, &texture_it.get(),
 			                  0.05f, 0, &last_tex_idx);
 		}
