@@ -22,15 +22,9 @@ void engine_destroy(MinE::engine_state_ &state) noexcept
 {
 	// Destroy
 	state.game_callbacks->f_destroy(&state);
-	// if (state.saved_state != nullptr)
-	// {
-	// 	delete state.saved_state;
-	// 	state.saved_state = nullptr;
-	// }
 	platform::terminate();
 	state.game_callbacks->f_destroy_user_state(state.save_state.state);
 	delete state.save_state.state;
-	// core::delete_state(state.saved_state);
 }
 
 void engine_update(MinE::engine_state_ &state) noexcept

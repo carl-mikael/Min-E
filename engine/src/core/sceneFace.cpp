@@ -512,6 +512,17 @@ void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
 	// Copy all the scene data
 	for (uint32_t i{0}; i < src->scenes.size; ++i)
 	{
+		const bool is_allocated =
+			(m_transform_storage(out_copy.scenes.data[i].entities)
+		         .components.capacity != 0);
+		if (is_allocated)
+		{
+			LOG("Copy has allocated mem, deleting it before creating new "
+			    "entity state");
+			delete_entity_state(&out_copy.scenes.data[i].entities);
+		}
+
+		LOG("Creating new entity state");
 		core::create_entity_state_copy(&src->scenes.data[i].entities,
 		                               out_copy.scenes.data[i].entities);
 
@@ -570,8 +581,8 @@ void move_state(MinE::engine_state_ *dst, MinE::engine_state_ *src) noexcept
 	// renderer::move_state(&dst->rend_state, &src->rend_state);
 	dst->rend_state = src->rend_state;
 
-	// core::move_scenes(&dst->scenes_state, &src->scenes_state);
-	dst->scenes_state = src->scenes_state;
+	core::move_scenes(&dst->scenes_state, &src->scenes_state);
+	// dst->scenes_state = src->scenes_state;
 
 	// dst->save_state = src->save_state;
 	src->game_callbacks->f_move_user_state(dst->user_state, src->user_state);
