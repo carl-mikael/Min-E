@@ -573,9 +573,8 @@ void move_state(MinE::engine_state_ *dst, MinE::engine_state_ *src) noexcept
 	// core::move_scenes(&dst->scenes_state, &src->scenes_state);
 	dst->scenes_state = src->scenes_state;
 
-	dst->save_state = src->save_state;
-
-	src->game_callbacks->f_move_user_state(dst->user_state, &src->user_state);
+	// dst->save_state = src->save_state;
+	src->game_callbacks->f_move_user_state(dst->user_state, src->user_state);
 }
 
 void core::create_copy_state(MinE::engine_state_ *src,
@@ -596,13 +595,16 @@ void core::create_copy_state(MinE::engine_state_ *src,
 	// out_copy.scenes_state = src->scenes_state;
 	core::create_scenes_state_copy(&src->scenes_state, out_copy.scenes_state);
 
-	out_copy.save_state = src->save_state;
+	// out_copy.user_state = src->save_state.state->user_state;
 
 	// LOG("Copying game callbacks");
 	out_copy.game_callbacks = src->game_callbacks;
 
 	// LOG("Calling user state copy func");
-	out_copy.user_state = src->game_callbacks->f_create_new_user_state(src);
+	// out_copy.user_state = src->game_callbacks->f_create_new_user_state(src);
+	src->game_callbacks->f_move_user_state(src->save_state.state->user_state,
+	                                       src->user_state);
+	// out_copy.save_state = src->save_state;
 
 #ifdef EDITOR
 	out_copy.E_editor_state = src->E_editor_state;
@@ -623,7 +625,7 @@ void core::use_saved_state(MinE::engine_state_ *state) noexcept
 		return;
 	}
 
-	*state = *state->save_state.state;
+	move_state(state, state->save_state.state);
 	core::set_scene(state, state->scenes_state.current);
 
 	platform::set_time(state->pf_state.timer.tick_time);

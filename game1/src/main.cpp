@@ -378,8 +378,8 @@ void destroy_game_state(MinE::engine_state_ *state)
 void move_game_state(void *dst, void *src)
 {
 	LOG("Move game state func");
-	(*reinterpret_cast<game1::game_state *>(dst)) =
-		(*reinterpret_cast<game1::game_state *>(src));
+	(*(static_cast<game1::game_state *>(dst))) =
+		(*(static_cast<game1::game_state *>(src)));
 
 	// delete reinterpret_cast<game1::game_state *>(*src);
 	// *src = nullptr;

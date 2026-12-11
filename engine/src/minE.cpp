@@ -28,6 +28,7 @@ void engine_destroy(MinE::engine_state_ &state) noexcept
 	// 	state.saved_state = nullptr;
 	// }
 	platform::terminate();
+	state.game_callbacks->f_destroy_user_state(state.save_state.state);
 	delete state.save_state.state;
 	// core::delete_state(state.saved_state);
 }
@@ -94,6 +95,8 @@ void MinE::go(game_callbacks_ *callbacks, void *user_state) noexcept
 	};
 
 	state.save_state.state = new engine_state_{};
+	state.save_state.state->user_state =
+		callbacks->f_create_new_user_state(&state);
 
 	CHECK(platform::init(800, 600, state.pf_state, input::key_callback),
 	      "Platform init failed");
