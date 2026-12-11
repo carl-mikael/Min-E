@@ -354,8 +354,6 @@ void process_data(key_data kd) noexcept
 	// Mark action/binding as dirty
 	// owner_to_dirt_actions[b.owner.id] |= (get_bit(b.action));
 	set_bit(h_owner_to_dirt_actions[b.owner.id], b.action);
-
-	LOG("Action: " << b.action);
 }
 
 } // namespace

@@ -10,7 +10,7 @@ namespace editor
 {
 enum class input_state : uint8_t
 {
-	Quit = 10, // For now game has 0 to 20
+	Quit = 31, // For now game has 0 to 30
 	ToggleSplitScreen,
 	ToggleLineMode,
 	MightyAction,
@@ -28,7 +28,8 @@ enum class input_state : uint8_t
 	ReloadScene,
 	SaveState,
 	LoadState,
-	ToggleEditorMode = 31
+	ToggleEditorMode = 63,
+	UOB = 64
 };
 
 void bind_inputs(input::action_owner *admin_p) noexcept;

@@ -12,7 +12,7 @@ enum class input_state : uint8_t
 	XAxis,
 	ToggleRecord,
 	TogglePlayback,
-	UOB = 10, // Editor uses 15+. This isn't very good ik.
+	UOB = 31, // Editor uses 31+
 };
 
 void bind_inputs(input::action_owner player1,

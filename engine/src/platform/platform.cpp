@@ -19,7 +19,6 @@ constinit vec2d h_mouse_pos{0, 0};
 constinit vec2d h_mouse_delta{0, 0};
 
 platform::f_input_callback h_input_callback;
-// platform::f_cursor_callback h_cursor_callback;
 } // namespace
 
 bool platform::init(int window_width, int window_height, state_ &out_state,

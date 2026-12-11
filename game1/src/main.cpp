@@ -251,7 +251,9 @@ void update(MinE::engine_state_ *state)
 			{
 				LOG("Stopping playback");
 				// Switch state
-				temp::inp_state = temp::e_state::Playback;
+				temp::inp_state = temp::e_state::Playing;
+
+				game_state.player1.movement_inp = game1::vec2i{0};
 			}
 			else
 			{
