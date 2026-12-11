@@ -138,7 +138,8 @@ void upload_models_from_disk(MinE::engine_state_ *state,
 void load_textures(MinE::engine_state_ *state, const char *textures[],
                    const uint32_t texture_count) noexcept;
 
-// Does not create a new underlying render state, it does a shallow copy.
+// Does not create a new underlying render state copy, it does a shallow copy
+// (it's the same vao).
 void create_copy_state(MinE::engine_state_ *state,
                        MinE::engine_state_ &out_copy) noexcept;
 
