@@ -36,18 +36,25 @@ struct game_state
 	uint64_t counter;
 };
 
-void preloop(MinE::engine_state_ *state) noexcept;
+extern "C"
+{
+	__declspec(dllexport) void preloop(MinE::engine_state_ *state) noexcept;
 
-void update(MinE::engine_state_ *state) noexcept;
+	__declspec(dllexport) void update(MinE::engine_state_ *state) noexcept;
 
-void render(MinE::engine_state_ *state) noexcept;
+	__declspec(dllexport) void render(MinE::engine_state_ *state) noexcept;
 
-void destroy(MinE::engine_state_ *) noexcept;
+	__declspec(dllexport) void destroy(MinE::engine_state_ *) noexcept;
 
-void *create_copy_of_game_state(MinE::engine_state_ *state) noexcept;
+	__declspec(dllexport) void *
+	create_copy_of_game_state(MinE::engine_state_ *state) noexcept;
 
-void destroy_game_state(MinE::engine_state_ *state) noexcept;
+	__declspec(dllexport) void
+	destroy_game_state(MinE::engine_state_ *state) noexcept;
 
-void copy_game_state(void *dst, void *src) noexcept;
+	__declspec(dllexport) void copy_game_state(void *dst, void *src) noexcept;
+
+	__declspec(dllexport) void run() noexcept;
+}
 
 } // namespace game1

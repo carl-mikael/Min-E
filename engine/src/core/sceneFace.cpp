@@ -409,7 +409,9 @@ void core::upload_models_from_disk(MinE::engine_state_ *state,
 {
 	am::models_data models_data{};
 	am::load_models(files, file_count, models_data, state->am_state);
+	LOG("Models loaded");
 	core::upload_models(state, &models_data);
+	LOG("Models UPloaded");
 }
 
 void core::load_textures(MinE::engine_state_ *state, const char *textures[],

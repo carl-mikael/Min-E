@@ -39,13 +39,13 @@ struct engine_state_
 
 struct game_callbacks_
 {
-	void (*f_copy_user_state)(void *dst, void *src);
-	void *(*f_create_new_user_state)(engine_state_ *state);
-	void (*f_destroy_user_state)(engine_state_ *state);
-	void (*f_preloop)(engine_state_ *state);
-	void (*f_update)(engine_state_ *state);
-	void (*f_render)(engine_state_ *state);
-	void (*f_destroy)(engine_state_ *state);
+	void (*f_copy_user_state)(void *dst, void *src) noexcept;
+	void *(*f_create_new_user_state)(engine_state_ *state) noexcept;
+	void (*f_destroy_user_state)(engine_state_ *state) noexcept;
+	void (*f_preloop)(engine_state_ *state) noexcept;
+	void (*f_update)(engine_state_ *state) noexcept;
+	void (*f_render)(engine_state_ *state) noexcept;
+	void (*f_destroy)(engine_state_ *state) noexcept;
 };
 
 void go(game_callbacks_ *callbacks, void *user_state) noexcept;

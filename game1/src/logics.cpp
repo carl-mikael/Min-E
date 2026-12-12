@@ -1,6 +1,5 @@
 #include "logics.h"
 
-#include "assetManager.h"
 #include "core/sceneFace.h"
 #include "input/gInput.h"
 #include "macros.h"
@@ -353,4 +352,19 @@ void game1::copy_game_state(void *dst, void *src) noexcept
 	LOG("Copying game state");
 	(*(static_cast<game1::game_state *>(dst))) =
 		(*(static_cast<game1::game_state *>(src)));
+}
+
+void game1::run() noexcept
+{
+	MinE::game_callbacks_ game_functions{};
+	game_functions.f_copy_user_state = &game1::copy_game_state;
+	game_functions.f_create_new_user_state = &game1::create_copy_of_game_state;
+	game_functions.f_destroy_user_state = &game1::destroy_game_state;
+	game_functions.f_preloop = &game1::preloop;
+	game_functions.f_update = &game1::update;
+	game_functions.f_render = &game1::render;
+	game_functions.f_destroy = &game1::destroy;
+
+	game1::game_state game_state{};
+	MinE::go(&game_functions, (void *)&game_state);
 }

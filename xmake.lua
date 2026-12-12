@@ -51,7 +51,8 @@ local glad_extensions = {
 -- OpenGL Loader
 local gl_api = "gl=" .. GL_MAJOR_VERSION .. "." .. GL_MINOR_VERSION
 
-add_requires("glfw", "glm", "assimp", "stb", "onecore")
+add_requires("glfw", "glad", "glm", "assimp", "stb", "onecore")
+
 add_requires("imgui v1.93.1-docking", { configs = {
     glfw = true,
     opengl3 = true,
@@ -75,6 +76,7 @@ target("Min-E")
     remove_files("engine/src/dirty.cpp")
 
     add_packages("glfw", "glad", "glm", "assimp", "stb", "onecore", "imgui")
+
     add_options("log", "custom-loader", "editor")
     add_defines("GLFW_INCLUDE_NONE")
 
@@ -92,11 +94,27 @@ target("Min-E")
         os.cp("$(projectdir)/engine/src/" .. GLSL_SEMANTICS, target:targetdir())
     end)
 
+target("GameDLL")
+    set_languages("c++20")
+    set_kind("shared")
+    add_deps("Min-E")
+    add_files("game1/**.cpp")
+    remove_files("game1/src/main.cpp")
+    add_includedirs("game1/src", { public = true })
+
+    add_packages("glm")
+
+-- set_rundir("$(projectdir)/game1")
+
+--     after_build( function (target)
+--         os.cp("$(projectdir)/game1/asset/", target:targetdir())
+--     end)
+
 target("Game")
     set_languages("c++20")
     set_kind("binary")
-    add_deps("Min-E")
-    add_files("game1/**.cpp")
+    add_deps("GameDLL")
+    add_files("game1/src/main.cpp")
 
     add_packages("glm")
 

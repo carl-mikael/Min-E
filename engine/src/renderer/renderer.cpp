@@ -559,6 +559,7 @@ void renderer::upload_models(state_ &state, const uint32_t vertices_offset,
                              const uint32_t indices_offset,
                              const uint_view_ &indices) noexcept
 {
+	LOG("About to upload vertices!");
 	// vertices
 	GOODERT((state.base_attributes.capacity > 0),
 	        "Base attributes havn't been init");
@@ -567,8 +568,11 @@ void renderer::upload_models(state_ &state, const uint32_t vertices_offset,
 	GOODERT(
 		((vertices_offset + vertices.bytes) <= state.base_attributes.capacity),
 		"Trying to upload vertices outside of capacity");
+
+	LOG("HERE");
 	glNamedBufferSubData(state.base_attributes.handle, vertices_offset,
 	                     vertices.bytes, vertices.data);
+
 	LOG("Uploaded vertices, bytes: " << vertices.bytes);
 
 	// indices
