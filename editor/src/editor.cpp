@@ -1,5 +1,5 @@
 #include "editor.h"
-#include "assetManager.h"
+#include "core/sceneFace.h"
 #include "input/input.h"
 #include "macros.h"
 #include "minE.h"
@@ -17,9 +17,9 @@ constexpr const char written_scene_path[] = "asset/scene/written.sid";
 
 bool select_entity(MinE::engine_state_ *state, const int32_t new_id) noexcept
 {
-	if (new_id < 0 ||
-	    new_id >= (int32_t)core::get_current_scene(state->scenes_state)
-	                  .entities.count)
+	core::scene_ scene{};
+	core::get_current_scene(state->scenes_state, scene);
+	if (new_id < 0 || new_id >= (int32_t)scene.entities.count)
 	{
 		LOG("Tried scrolling uob");
 		return false;
@@ -121,7 +121,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 				break;
 			}
 
-			core::set_scene(state, core::scene_handle_{new_scene_idx});
+			core::set_scene_from_handle(state,
+			                            core::scene_handle_{new_scene_idx});
 			select_entity(state, 0);
 		}
 		break;
@@ -130,7 +131,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		{
 			LOG("Using hardcoded file path for first scene");
 			constexpr char second_scene_file[] = "asset/scene/start_up.sid";
-			core::set_scene(state, second_scene_file);
+			core::set_scene_from_file(state, second_scene_file);
 			select_entity(state, 0);
 		}
 		break;
@@ -139,14 +140,15 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		{
 			LOG("Using hardcoded file path for second scene");
 			constexpr char second_scene_file[] = "asset/scene/scene2.sid";
-			core::set_scene(state, second_scene_file);
+			core::set_scene_from_file(state, second_scene_file);
 			select_entity(state, 0);
 		}
 		break;
 
 		case (input::state_idx)editor::input_state::AddEntity:
 		{
-			auto &current_scene = core::get_current_scene(state->scenes_state);
+			core::scene_ current_scene{};
+			core::get_current_scene(state->scenes_state, current_scene);
 
 			// Create asset data
 			auto &am_scene =
@@ -169,7 +171,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 				state->am_state.model_handles.handles[model_idx];
 			float pos[3]{0, 0, 0};
 			core::create_entity(current_scene.entities, pos, &model_handle, 0);
-			auto &scene = core::get_current_scene(state->scenes_state);
+			core::scene_ scene{};
+			core::get_current_scene(state->scenes_state, scene);
 			core::upload_scene_data(scene);
 
 			// Select newly created entity
@@ -179,7 +182,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 		case (input::state_idx)editor::input_state::RemoveEntity:
 		{
-			auto &scene = core::get_current_scene(state->scenes_state);
+			core::scene_ scene{};
+			core::get_current_scene(state->scenes_state, scene);
 			if (scene.entities.count == 0)
 			{
 				LOG("No entities left to remove");
@@ -246,7 +250,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			// Yea this shits about to explode any minute, just like everything
 			// else hahah, gl xd
 			// auto &entity = m_selected_entity(state->E_editor_state);
-			auto &scene = core::get_current_scene(state->scenes_state);
+			core::scene_ scene{};
+			core::get_current_scene(state->scenes_state, scene);
 			// state->am_state->scenes
 			am::scene_data_ &scene_data = am::get_scene(
 				state->am_state, am::scene_handle_{scene.am_handle.value});
@@ -312,7 +317,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			// Yea this shits about to explode any minute, just like everything
 			// else hahah, gl xd
 			// auto &entity = m_selected_entity(state->E_editor_state);
-			auto &scene = core::get_current_scene(state->scenes_state);
+			core::scene_ scene{};
+			core::get_current_scene(state->scenes_state, scene);
 			// state->am_state->scenes
 			am::scene_data_ &scene_data = am::get_scene(
 				state->am_state, am::scene_handle_{scene.am_handle.value});
@@ -369,7 +375,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 		case (input::state_idx)editor::input_state::LoadWrittenScene:
 		{
-			core::set_scene(state, written_scene_path);
+			core::set_scene_from_file(state, written_scene_path);
 			select_entity(state, 0);
 		}
 		break;

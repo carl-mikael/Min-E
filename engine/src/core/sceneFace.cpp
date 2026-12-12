@@ -214,8 +214,8 @@ void core::add_scene(MinE::engine_state_ *state,
 	out_handle = core::scene_handle_{new_scene_idx};
 }
 
-void core::set_scene(MinE::engine_state_ *state,
-                     const char *scene_file) noexcept
+void core::set_scene_from_file(MinE::engine_state_ *state,
+                               const char *scene_file) noexcept
 {
 	const auto scene_idx = am::get_scene_idx(state->am_state, scene_file);
 	const bool scene_not_loaded = (scene_idx == -1);
@@ -231,11 +231,11 @@ void core::set_scene(MinE::engine_state_ *state,
 		scene.index = static_cast<uint32_t>(scene_idx);
 	}
 
-	core::set_scene(state, scene);
+	core::set_scene_from_handle(state, scene);
 }
 
-void core::set_scene(MinE::engine_state_ *state,
-                     const scene_handle_ handle) noexcept
+void core::set_scene_from_handle(MinE::engine_state_ *state,
+                                 const scene_handle_ handle) noexcept
 {
 	// Set current scene to new scene
 	state->scenes_state.current = handle;
@@ -251,7 +251,8 @@ void core::set_scene(MinE::engine_state_ *state,
 void core::reload_current_scene(MinE::engine_state_ *state) noexcept
 {
 	// Reload asset
-	auto &scene = core::get_current_scene(state->scenes_state);
+	core::scene_ scene{};
+	core::get_current_scene(state->scenes_state, scene);
 	auto am_handle = am::scene_handle_{scene.am_handle.value};
 	auto &file = am::get_scene_file(state->am_state, am_handle);
 	auto &scene_data = am::get_scene(state->am_state, am_handle);
@@ -332,7 +333,8 @@ bool core::write_scene(const char *const in_scene_file,
 	// gp x/y/z
 	// 0 (mesh_idx) (texture_idx) x/y/z
 
-	auto &scene = core::get_current_scene(state->scenes_state);
+	core::scene_ scene{};
+	core::get_current_scene(state->scenes_state, scene);
 	auto &am_scene = am::get_scene(state->am_state,
 	                               am::scene_handle_{scene.am_handle.value});
 
@@ -379,6 +381,11 @@ bool core::write_scene(const char *const in_scene_file,
 	file.close();
 
 	return true;
+}
+
+void core::get_current_scene(scenes_ &scenes, scene_ &out_scene) noexcept
+{
+	out_scene = scenes.scenes.data[scenes.current.index];
 }
 
 void core::upload_models(MinE::engine_state_ *state,
@@ -544,7 +551,7 @@ void core::use_saved_state(MinE::engine_state_ *state) noexcept
 	}
 
 	create_copy_state(state->save_state.state, *state);
-	core::set_scene(state, state->scenes_state.current);
+	core::set_scene_from_handle(state, state->scenes_state.current);
 
 	platform::set_time(state->pf_state.timer.tick_time);
 }

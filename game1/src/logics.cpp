@@ -69,12 +69,13 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	core::scene_handle_ scene_handle{};
 	core::add_scene(state, scene_input, scene_handle);
 	// Set scene to first scene
-	core::set_scene(state, scene_handle);
+	core::set_scene_from_handle(state, scene_handle);
 
 	game_state.player1 = game1::player_{input::get_new_owner(), glm::mat4{1},
 	                                    glm::vec2{0}, 20.0f, 1.0f};
 
-	const auto &scene = core::get_current_scene(state->scenes_state);
+	core::scene_ scene{};
+	core::get_current_scene(state->scenes_state, scene);
 	const auto &am_scene =
 		am::get_scene(state->am_state, {scene.am_handle.value});
 	glm::vec3 player1_translation{};
@@ -281,7 +282,8 @@ void game1::update(MinE::engine_state_ *state) noexcept
 	// static constinit double counter{0};
 	++game_state.counter;
 
-	auto &scene = core::get_current_scene(state->scenes_state);
+	core::scene_ scene;
+	core::get_current_scene(state->scenes_state, scene);
 
 	auto comp_it{ecs::comp_begin<glm::mat4>(scene.entities.transform_storage)};
 
@@ -304,7 +306,8 @@ void game1::render(MinE::engine_state_ *state) noexcept
 {
 	game1::game_state &game_state = m_gs(state);
 
-	auto &scene = core::get_current_scene(state->scenes_state);
+	core::scene_ scene{};
+	core::get_current_scene(state->scenes_state, scene);
 
 	glm::mat4 view = glm::inverse(game_state.player1.transform);
 	renderer::upload_view(game_state.camera, glm::value_ptr(view));

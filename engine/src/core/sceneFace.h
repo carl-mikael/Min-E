@@ -112,8 +112,11 @@ void hide_entity(core::entity_state_ &entity_state,
 void add_scene(MinE::engine_state_ *state, const scene_input_ &scene_input,
                scene_handle_ &out_handle) noexcept;
 
-void set_scene(MinE::engine_state_ *state, const char *scene_file) noexcept;
-void set_scene(MinE::engine_state_ *state, const scene_handle_ scene) noexcept;
+void set_scene_from_file(MinE::engine_state_ *state,
+                         const char *scene_file) noexcept;
+
+void set_scene_from_handle(MinE::engine_state_ *state,
+                           const scene_handle_ scene) noexcept;
 
 void reload_current_scene(MinE::engine_state_ *state) noexcept;
 
@@ -122,11 +125,7 @@ void upload_scene_data(scene_ &scene) noexcept;
 bool write_scene(const char *const in_scene_file,
                  MinE::engine_state_ *state) noexcept;
 
-[[nodiscard]]
-inline scene_ &get_current_scene(scenes_ &scenes) noexcept
-{
-	return scenes.scenes.data[scenes.current.index];
-}
+void get_current_scene(scenes_ &scenes, scene_ &out_scene) noexcept;
 
 void upload_models(MinE::engine_state_ *state,
                    const am::models_data *models_data) noexcept;
@@ -138,8 +137,8 @@ void upload_models_from_disk(MinE::engine_state_ *state,
 void load_textures(MinE::engine_state_ *state, const char *textures[],
                    const uint32_t texture_count) noexcept;
 
-// Does not create a new underlying render state copy, it does a shallow copy
-// (it's the same vao).
+// Does not create a new underlying render state copy, it does a shallow
+// copy (it's the same vao).
 void create_copy_state(MinE::engine_state_ *state,
                        MinE::engine_state_ &out_copy) noexcept;
 

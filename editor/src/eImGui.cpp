@@ -57,7 +57,8 @@ void editor::imgui_update_begin(MinE::engine_state_ *state) noexcept
 	ImGui::NewFrame();
 
 	ImGui::Begin("Entities");
-	auto &scene = core::get_current_scene(state->scenes_state);
+	core::scene_ scene{};
+	core::get_current_scene(state->scenes_state, scene);
 	auto transform_it{
 		ecs::comp_begin<glm::mat4>(scene.entities.transform_storage)};
 	const auto end_comp_it{
