@@ -17,3 +17,7 @@ build/
 VaultEngineCourse/.obsidian/workspace*.json
 VaultEngineCourse/.obsidian/plugins/
 VaultEngineCourse/.obsidian/themes/
+
+# Game1
+game1/runtime/
+game1/deps/

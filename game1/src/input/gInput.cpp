@@ -37,4 +37,9 @@ void game1::bind_inputs(input::action_owner player1,
 	                       (state_idx)input_state::ToggleRecord,
 	                       action_effect::Toggle, key_state::Up};
 	bind(key::Y, toggle_record);
+
+	meta_key hot_reload_logic{no_record, (key_state_t)key_state::Pressed,
+	                          (state_idx)input_state::HotReloadLogic,
+	                          action_effect::Toggle, key_state::Up};
+	bind(key::P, hot_reload_logic);
 }

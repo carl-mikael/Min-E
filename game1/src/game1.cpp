@@ -1,4 +1,4 @@
-#include "logics.h"
+#include "game1.h"
 
 #include "core/sceneFace.h"
 #include "input/gInput.h"
@@ -15,15 +15,60 @@
 #include "glm/trigonometric.hpp"
 #include <cassert>
 #include <cstdint>
+#include <filesystem>
 #include <glm/glm.hpp>
 #include <iterator>
 #include <string>
+#include <system_error>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include <windows.h>
 
-#define m_gs(state) /*Get a ref to game_state */                               \
-	(*static_cast<game1::game_state *>(state->user_state))
+using logic_update_func = void (*)(MinE::engine_state_ *state) noexcept;
+
+namespace
+{
+
+logic_update_func f_logic_update;
+HMODULE game_logic_dll = nullptr;
+
+bool reload_logic_dll() noexcept
+{
+	if (game_logic_dll != nullptr)
+	{
+		FreeLibrary(game_logic_dll);
+		game_logic_dll = nullptr;
+	}
+
+	constexpr const char temp_dll_path[] = "runtime/"
+										   "game_logic_temp.dll";
+	constexpr const char game_logic_dll_path[] =
+		"deps/" STR_DEF(GAME_LOGIC_DLL_NAME) ".dll";
+
+	std::error_code ec;
+	std::filesystem::copy_file(
+		game_logic_dll_path, temp_dll_path,
+		std::filesystem::copy_options::overwrite_existing, ec);
+
+	if (ec.value() != 0)
+	{
+		LOG("ERROR trying to copy file: " << game_logic_dll_path
+		                                  << " to: " << temp_dll_path);
+		return false;
+	}
+
+	game_logic_dll = LoadLibraryA(temp_dll_path);
+	return true;
+}
+
+void reload_logic_functions() noexcept
+{
+	f_logic_update =
+		(logic_update_func)GetProcAddress(game_logic_dll, "logic_update");
+}
+
+} // namespace
 
 namespace temp
 {
@@ -44,7 +89,7 @@ uint32_t frame;
 
 void game1::preloop(MinE::engine_state_ *state) noexcept
 {
-	game1::game_state &game_state = m_gs(state);
+	game1::game_state_ &game_state = m_gs(state);
 
 	m_gs(state).no_record = input::get_new_owner();
 
@@ -84,11 +129,12 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	game_state.player1.transform =
 		glm::translate(game_state.player1.transform, player1_translation);
 
-	constexpr float near{0.1f}, far{100.0f};
+	constexpr float near_plane{0.1f}, far_plane{100.0f};
 	constexpr float fov{glm::radians(45.0f)};
 
 	glm::mat4 perspective = glm::perspective(
-		fov, platform::get_aspect(state->pf_state.window, false), near, far);
+		fov, platform::get_aspect(state->pf_state.window, false), near_plane,
+		far_plane);
 	game_state.camera = renderer::create_matrix_ubo();
 
 	renderer::upload_projection(game_state.camera, glm::value_ptr(perspective));
@@ -112,7 +158,7 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 
 void game1::update(MinE::engine_state_ *state) noexcept
 {
-	game1::game_state &game_state = m_gs(state);
+	game1::game_state_ &game_state = m_gs(state);
 
 	input::dirty_actions_t dirty_actions{};
 	switch (temp::inp_state)
@@ -235,6 +281,13 @@ void game1::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
+		case (input::state_idx)game1::input_state::HotReloadLogic:
+		{
+			LOG("Hot reloading logic!");
+			reload_logic();
+		}
+		break;
+
 		default:
 		{
 			LOG("Doesn't handle no record action: " << action_data.value);
@@ -277,34 +330,12 @@ void game1::update(MinE::engine_state_ *state) noexcept
 	}
 #pragma endregion
 
-#pragma region logic
-	// Static counter just for now
-	// static constinit double counter{0};
-	++game_state.counter;
-
-	core::scene_ scene;
-	core::get_current_scene(state->scenes_state, scene);
-
-	auto comp_it{ecs::comp_begin<glm::mat4>(scene.entities.transform_storage)};
-
-	const auto end_comp_it{
-		ecs::comp_end<glm::mat4>(scene.entities.transform_storage)};
-
-	for (; comp_it != end_comp_it; ++comp_it)
-	{
-		const float move =
-			0.02f * sin(static_cast<float>(game_state.counter) * 0.025f);
-		glm::vec3 comp_move =
-			glm::inverse(comp_it.get()) * glm::vec4{0, move, 0, 0};
-		comp_it.get() = glm::translate(comp_it.get(), comp_move);
-	}
-
-#pragma region logic
+	f_logic_update(state);
 }
 
 void game1::render(MinE::engine_state_ *state) noexcept
 {
-	game1::game_state &game_state = m_gs(state);
+	game1::game_state_ &game_state = m_gs(state);
 
 	core::scene_ scene{};
 	core::get_current_scene(state->scenes_state, scene);
@@ -341,7 +372,7 @@ void game1::destroy(MinE::engine_state_ *) noexcept {}
 void *game1::create_copy_of_game_state(MinE::engine_state_ *state) noexcept
 {
 	LOG("Creating new game state copy");
-	return new game1::game_state{m_gs(state)};
+	return new game1::game_state_{m_gs(state)};
 }
 
 void game1::destroy_game_state(MinE::engine_state_ *state) noexcept
@@ -353,12 +384,30 @@ void game1::destroy_game_state(MinE::engine_state_ *state) noexcept
 void game1::copy_game_state(void *dst, void *src) noexcept
 {
 	LOG("Copying game state");
-	(*(static_cast<game1::game_state *>(dst))) =
-		(*(static_cast<game1::game_state *>(src)));
+	(*(static_cast<game1::game_state_ *>(dst))) =
+		(*(static_cast<game1::game_state_ *>(src)));
+}
+
+bool game1::reload_logic() noexcept
+{
+	const bool success = reload_logic_dll();
+	if (!success)
+	{
+		return false;
+	}
+
+	reload_logic_functions();
+	return true;
 }
 
 void game1::run() noexcept
 {
+	const bool success = reload_logic();
+	if (!success)
+	{
+		return;
+	}
+
 	MinE::game_callbacks_ game_functions{};
 	game_functions.f_copy_user_state = &game1::copy_game_state;
 	game_functions.f_create_new_user_state = &game1::create_copy_of_game_state;
@@ -368,6 +417,6 @@ void game1::run() noexcept
 	game_functions.f_render = &game1::render;
 	game_functions.f_destroy = &game1::destroy;
 
-	game1::game_state game_state{};
+	game1::game_state_ game_state{};
 	MinE::go(&game_functions, (void *)&game_state);
 }

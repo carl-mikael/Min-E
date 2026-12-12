@@ -39,6 +39,7 @@ enum class key : key_t
 	Y,
 	E,
 	N,
+	P,
 };
 
 using key_state_t = uint8_t;

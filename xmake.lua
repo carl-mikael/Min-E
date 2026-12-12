@@ -94,27 +94,32 @@ target("Min-E")
         os.cp("$(projectdir)/engine/src/" .. GLSL_SEMANTICS, target:targetdir())
     end)
 
-target("GameDLL")
+local game_logic_dll_name = "GameLogic"
+
+target(game_logic_dll_name)
     set_languages("c++20")
     set_kind("shared")
     add_deps("Min-E")
-    add_files("game1/**.cpp")
+    add_files("game1/lib/**.cpp")
     remove_files("game1/src/main.cpp")
-    add_includedirs("game1/src", { public = true })
+    add_includedirs("game1/lib/", { public = true })
 
     add_packages("glm")
 
--- set_rundir("$(projectdir)/game1")
+    set_rundir("$(projectdir)/game1")
+    set_targetdir("$(projectdir)/game1/deps")
 
---     after_build( function (target)
---         os.cp("$(projectdir)/game1/asset/", target:targetdir())
---     end)
+    -- after_build( function (target)
+    --     os.cp("$(projectdir)/game1/", target:targetdir())
+    -- end)
 
 target("Game")
     set_languages("c++20")
     set_kind("binary")
-    add_deps("GameDLL")
-    add_files("game1/src/main.cpp")
+    add_deps("Min-E")
+    add_files("game1/src/**.cpp")
+
+    add_defines("GAME_LOGIC_DLL_NAME=" .. game_logic_dll_name)
 
     add_packages("glm")
 

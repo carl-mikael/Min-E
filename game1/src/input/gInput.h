@@ -12,6 +12,7 @@ enum class input_state : uint8_t
 	XAxis,
 	ToggleRecord,
 	TogglePlayback,
+	HotReloadLogic,
 	UOB = 31, // Editor uses 31+
 };
 
