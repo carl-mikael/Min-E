@@ -1,0 +1,53 @@
+#pragma once
+
+#include "input/input.h"
+#include "renderer/renderer.h"
+
+#include "glm/ext/matrix_float4x4.hpp"
+#include "glm/fwd.hpp"
+
+#include <cstdint>
+
+namespace MinE
+{
+struct engine_state_;
+}
+
+namespace game1
+{
+
+using vec2d = glm::vec<2, double>;
+using vec2i = glm::vec<2, int32_t>;
+
+struct player_
+{
+	input::action_owner inp_handle;
+	glm::mat4 transform;
+	vec2i movement_inp;
+	float movement_speed{20};
+	float yaw_speed{1};
+};
+
+struct game_state
+{
+	player_ player1;
+	renderer::camera_ camera;
+	input::action_owner no_record;
+	uint64_t counter;
+};
+
+void preloop(MinE::engine_state_ *state) noexcept;
+
+void update(MinE::engine_state_ *state) noexcept;
+
+void render(MinE::engine_state_ *state) noexcept;
+
+void destroy(MinE::engine_state_ *) noexcept;
+
+void *create_copy_of_game_state(MinE::engine_state_ *state) noexcept;
+
+void destroy_game_state(MinE::engine_state_ *state) noexcept;
+
+void copy_game_state(void *dst, void *src) noexcept;
+
+} // namespace game1
