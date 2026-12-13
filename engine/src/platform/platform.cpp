@@ -234,7 +234,7 @@ void platform::set_cursor_pos(platform::window_data window, const double x_pos,
 //     h_mouse_delta = {}
 // }
 
-void platform::get_mouse_delta(double &out_dx, double &out_dy) noexcept
+void platform::get_cursor_delta(double &out_dx, double &out_dy) noexcept
 {
 	out_dx = h_mouse_delta.x_pos;
 	out_dy = h_mouse_delta.y_pos;

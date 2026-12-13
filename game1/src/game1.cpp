@@ -83,6 +83,7 @@ enum class e_state : uint8_t
 e_state inp_state = e_state::Playing;
 // This schuuucks, a vector for each frame, containings that frame's inputs
 std::vector<input::dirty_actions_t> inp_record;
+std::vector<game1::vec2d> mouse_delta_record;
 uint32_t frame;
 
 } // namespace temp
@@ -159,6 +160,8 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 void game1::update(MinE::engine_state_ *state) noexcept
 {
 	game1::game_state_ &game_state = m_gs(state);
+	platform::get_cursor_pos(state->pf_state.window, game_state.mouse_pos.x,
+	                         game_state.mouse_pos.y);
 
 	input::dirty_actions_t dirty_actions{};
 	switch (temp::inp_state)
@@ -174,6 +177,9 @@ void game1::update(MinE::engine_state_ *state) noexcept
 	{
 		dirty_actions = input::get_dirty_actions(game_state.player1.inp_handle);
 		temp::inp_record.push_back(dirty_actions);
+		double mouse_dx, mouse_dy;
+		platform::get_cursor_delta(mouse_dx, mouse_dy);
+		temp::mouse_delta_record.push_back(vec2d{mouse_dx, mouse_dy});
 	}
 	break;
 
@@ -186,7 +192,13 @@ void game1::update(MinE::engine_state_ *state) noexcept
 			break;
 		}
 
-		dirty_actions = temp::inp_record[temp::frame++];
+		dirty_actions = temp::inp_record[temp::frame];
+		const auto mouse_delta = temp::mouse_delta_record[temp::frame];
+		game_state.mouse_pos += mouse_delta;
+		platform::set_cursor_pos(state->pf_state.window, game_state.mouse_pos.x,
+		                         game_state.mouse_pos.y);
+
+		++temp::frame;
 	}
 	break;
 
@@ -237,6 +249,7 @@ void game1::update(MinE::engine_state_ *state) noexcept
 				LOG("Started recording!");
 				// Reset state
 				temp::inp_record.clear();
+				temp::mouse_delta_record.clear();
 				temp::frame = 0;
 				// Change rec state
 				temp::inp_state = temp::e_state::Recording;
@@ -299,7 +312,7 @@ void game1::update(MinE::engine_state_ *state) noexcept
 
 #pragma region handle-input
 	game1::vec2d mouse_delta{};
-	platform::get_mouse_delta(mouse_delta.x, mouse_delta.y);
+	platform::get_cursor_delta(mouse_delta.x, mouse_delta.y);
 	if (mouse_delta != game1::vec2d(0))
 	{
 		const game1::vec2d rotation =

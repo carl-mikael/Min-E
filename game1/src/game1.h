@@ -37,6 +37,7 @@ struct game_state_
 	renderer::camera_ camera;
 	input::action_owner no_record;
 	uint64_t counter;
+	vec2d mouse_pos;
 };
 
 void preloop(MinE::engine_state_ *state) noexcept;

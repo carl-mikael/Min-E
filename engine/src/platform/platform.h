@@ -66,7 +66,7 @@ void get_cursor_pos(platform::window_data window, double &x_pos,
 void set_cursor_pos(platform::window_data window, const double x_pos,
                     const double y_pos) noexcept;
 
-void get_mouse_delta(double &out_dx, double &out_dy) noexcept;
+void get_cursor_delta(double &out_dx, double &out_dy) noexcept;
 
 void set_time(const double in_time) noexcept;
 
