@@ -53,7 +53,7 @@ struct game_state_
 			uint32_t current_frame;
 			uint32_t nr_of_frames;
 		} recording;
-	} input;
+	} *input; // keeping input state persistant between copies/engine state
 
 	player_ player1;
 	renderer::camera_ camera;

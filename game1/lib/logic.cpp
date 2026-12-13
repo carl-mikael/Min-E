@@ -26,7 +26,7 @@ void bounce_entities(MinE::engine_state_ *state) noexcept
 	for (; comp_it != end_comp_it; ++comp_it)
 	{
 		const float move =
-			0.10f * sin(static_cast<float>(game_state.counter) * 0.005f);
+			0.025f * sin(static_cast<float>(game_state.counter) * 0.005f);
 		glm::vec3 comp_move =
 			glm::inverse(comp_it.get()) * glm::vec4{0, move, 0, 0};
 		comp_it.get() = glm::translate(comp_it.get(), comp_move);

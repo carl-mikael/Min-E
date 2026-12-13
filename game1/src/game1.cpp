@@ -151,7 +151,7 @@ void game1::update(MinE::engine_state_ *state) noexcept
 	                         game_state.mouse_pos.y);
 
 	input::dirty_actions_t dirty_actions{};
-	switch (game_state.input.current_state)
+	switch (game_state.input->current_state)
 	{
 
 	case game_state_::input_::e_state::Playing:
@@ -163,46 +163,46 @@ void game1::update(MinE::engine_state_ *state) noexcept
 	case game_state_::input_::e_state::Recording:
 	{
 		dirty_actions = input::get_dirty_actions(game_state.player1.inp_handle);
-		game_state.input.recording.inputs.push_back(dirty_actions);
+		game_state.input->recording.inputs.push_back(dirty_actions);
 
 		double mouse_dx, mouse_dy;
 
 		platform::get_cursor_delta(mouse_dx, mouse_dy);
-		game_state.input.recording.mouse_deltas.push_back(
+		game_state.input->recording.mouse_deltas.push_back(
 			vec2d{mouse_dx, mouse_dy});
 
-		++game_state.input.recording.nr_of_frames;
+		++game_state.input->recording.nr_of_frames;
 	}
 	break;
 
 	case game_state_::input_::e_state::Playback:
 	{
-		if (game_state.input.recording.current_frame ==
-		    game_state.input.recording.nr_of_frames)
+		if (game_state.input->recording.current_frame ==
+		    game_state.input->recording.nr_of_frames)
 		{
 			LOG("No more inputs to play back, setting state to playing");
-			game_state.input.current_state =
+			game_state.input->current_state =
 				game_state_::input_::e_state::Playing;
 			break;
 		}
 
-		dirty_actions = game_state.input.recording
-		                    .inputs[game_state.input.recording.current_frame];
+		dirty_actions = game_state.input->recording
+		                    .inputs[game_state.input->recording.current_frame];
 		const auto mouse_delta =
-			game_state.input.recording
-				.mouse_deltas[game_state.input.recording.current_frame];
+			game_state.input->recording
+				.mouse_deltas[game_state.input->recording.current_frame];
 		game_state.mouse_pos += mouse_delta;
 		platform::set_cursor_pos(state->pf_state.window, game_state.mouse_pos.x,
 		                         game_state.mouse_pos.y);
 
-		++game_state.input.recording.current_frame;
+		++game_state.input->recording.current_frame;
 	}
 	break;
 
 	default:
 	{
 		LOG("Inp state not handled: "
-		    << (uint8_t)game_state.input.current_state);
+		    << (uint8_t)game_state.input->current_state);
 	}
 	break;
 	}
@@ -242,25 +242,26 @@ void game1::update(MinE::engine_state_ *state) noexcept
 		case (input::state_idx)game1::input_state::ToggleRecord:
 		{
 			// Start recording
-			if (game_state.input.current_state ==
+			if (game_state.input->current_state ==
 			    game_state_::input_::e_state::Playing)
 			{
 				LOG("Started recording!");
+				core::save_state(state);
 				// Reset state
-				game_state.input.recording.inputs.clear();
-				game_state.input.recording.mouse_deltas.clear();
-				game_state.input.recording.current_frame = 0;
-				game_state.input.recording.nr_of_frames = 0;
+				game_state.input->recording.inputs.clear();
+				game_state.input->recording.mouse_deltas.clear();
+				game_state.input->recording.current_frame = 0;
+				game_state.input->recording.nr_of_frames = 0;
 				// Change rec state
-				game_state.input.current_state =
+				game_state.input->current_state =
 					game_state_::input_::e_state::Recording;
 			}
 			// Stop recording
-			else if (game_state.input.current_state ==
+			else if (game_state.input->current_state ==
 			         game_state_::input_::e_state::Recording)
 			{
 				LOG("Stopped recording!");
-				game_state.input.current_state =
+				game_state.input->current_state =
 					game_state_::input_::e_state::Playing;
 			}
 			else
@@ -273,23 +274,24 @@ void game1::update(MinE::engine_state_ *state) noexcept
 		case (input::state_idx)game1::input_state::TogglePlayback:
 		{
 			// Start playback
-			if (game_state.input.current_state ==
+			if (game_state.input->current_state ==
 			    game_state_::input_::e_state::Playing)
 			{
 				LOG("Starting playback!");
+				core::use_saved_state(state);
 				// Start recordin from first recorded frame
-				game_state.input.recording.current_frame = 0;
+				game_state.input->recording.current_frame = 0;
 				// Switch state
-				game_state.input.current_state =
+				game_state.input->current_state =
 					game_state_::input_::e_state::Playback;
 			}
 			// Stop playback
-			else if (game_state.input.current_state ==
+			else if (game_state.input->current_state ==
 			         game_state_::input_::e_state::Playback)
 			{
 				LOG("Stopping playback");
 				// Switch state
-				game_state.input.current_state =
+				game_state.input->current_state =
 					game_state_::input_::e_state::Playing;
 
 				game_state.player1.movement_inp = game1::vec2i{0};
@@ -437,6 +439,8 @@ void game1::run() noexcept
 	game_functions.f_render = &game1::render;
 	game_functions.f_destroy = &game1::destroy;
 
+	game1::game_state_::input_ game_input{};
 	game1::game_state_ game_state{};
+	game_state.input = &game_input;
 	MinE::go(&game_functions, (void *)&game_state);
 }

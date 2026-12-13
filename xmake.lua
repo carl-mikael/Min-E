@@ -117,6 +117,7 @@ target("Game")
     set_languages("c++20")
     set_kind("binary")
     add_deps("Min-E")
+    add_deps(game_logic_dll_name)
     add_files("game1/src/**.cpp")
 
     add_defines("GAME_LOGIC_DLL_NAME=" .. game_logic_dll_name)
