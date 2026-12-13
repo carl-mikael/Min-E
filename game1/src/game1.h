@@ -33,6 +33,28 @@ struct player_
 
 struct game_state_
 {
+	struct input_
+	{
+		enum class e_state : uint8_t
+		{
+			Playing,
+			Recording,
+			Playback,
+		};
+
+		e_state current_state = e_state::Playing;
+		// This schuuucks, a vector for each frame, containings that frame's
+		// inputs
+
+		struct recording_
+		{
+			std::vector<input::dirty_actions_t> inputs;
+			std::vector<game1::vec2d> mouse_deltas;
+			uint32_t current_frame;
+			uint32_t nr_of_frames;
+		} recording;
+	} input;
+
 	player_ player1;
 	renderer::camera_ camera;
 	input::action_owner no_record;

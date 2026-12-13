@@ -33,13 +33,18 @@ namespace
 logic_update_func f_logic_update;
 HMODULE game_logic_dll = nullptr;
 
-bool reload_logic_dll() noexcept
+void free_game_logic_dll() noexcept
 {
 	if (game_logic_dll != nullptr)
 	{
 		FreeLibrary(game_logic_dll);
 		game_logic_dll = nullptr;
 	}
+}
+
+bool reload_logic_dll() noexcept
+{
+	free_game_logic_dll();
 
 	constexpr const char temp_dll_path[] = "runtime/"
 										   "game_logic_temp.dll";
@@ -69,24 +74,6 @@ void reload_logic_functions() noexcept
 }
 
 } // namespace
-
-namespace temp
-{
-
-enum class e_state : uint8_t
-{
-	Playing,
-	Recording,
-	Playback,
-};
-
-e_state inp_state = e_state::Playing;
-// This schuuucks, a vector for each frame, containings that frame's inputs
-std::vector<input::dirty_actions_t> inp_record;
-std::vector<game1::vec2d> mouse_delta_record;
-uint32_t frame;
-
-} // namespace temp
 
 void game1::preloop(MinE::engine_state_ *state) noexcept
 {
@@ -164,47 +151,58 @@ void game1::update(MinE::engine_state_ *state) noexcept
 	                         game_state.mouse_pos.y);
 
 	input::dirty_actions_t dirty_actions{};
-	switch (temp::inp_state)
+	switch (game_state.input.current_state)
 	{
 
-	case temp::e_state::Playing:
+	case game_state_::input_::e_state::Playing:
 	{
 		dirty_actions = input::get_dirty_actions(game_state.player1.inp_handle);
 	}
 	break;
 
-	case temp::e_state::Recording:
+	case game_state_::input_::e_state::Recording:
 	{
 		dirty_actions = input::get_dirty_actions(game_state.player1.inp_handle);
-		temp::inp_record.push_back(dirty_actions);
+		game_state.input.recording.inputs.push_back(dirty_actions);
+
 		double mouse_dx, mouse_dy;
+
 		platform::get_cursor_delta(mouse_dx, mouse_dy);
-		temp::mouse_delta_record.push_back(vec2d{mouse_dx, mouse_dy});
+		game_state.input.recording.mouse_deltas.push_back(
+			vec2d{mouse_dx, mouse_dy});
+
+		++game_state.input.recording.nr_of_frames;
 	}
 	break;
 
-	case temp::e_state::Playback:
+	case game_state_::input_::e_state::Playback:
 	{
-		if (temp::frame == temp::inp_record.size())
+		if (game_state.input.recording.current_frame ==
+		    game_state.input.recording.nr_of_frames)
 		{
 			LOG("No more inputs to play back, setting state to playing");
-			temp::inp_state = temp::e_state::Playing;
+			game_state.input.current_state =
+				game_state_::input_::e_state::Playing;
 			break;
 		}
 
-		dirty_actions = temp::inp_record[temp::frame];
-		const auto mouse_delta = temp::mouse_delta_record[temp::frame];
+		dirty_actions = game_state.input.recording
+		                    .inputs[game_state.input.recording.current_frame];
+		const auto mouse_delta =
+			game_state.input.recording
+				.mouse_deltas[game_state.input.recording.current_frame];
 		game_state.mouse_pos += mouse_delta;
 		platform::set_cursor_pos(state->pf_state.window, game_state.mouse_pos.x,
 		                         game_state.mouse_pos.y);
 
-		++temp::frame;
+		++game_state.input.recording.current_frame;
 	}
 	break;
 
 	default:
 	{
-		LOG("Inp state not handled: " << (uint8_t)temp::inp_state);
+		LOG("Inp state not handled: "
+		    << (uint8_t)game_state.input.current_state);
 	}
 	break;
 	}
@@ -244,21 +242,26 @@ void game1::update(MinE::engine_state_ *state) noexcept
 		case (input::state_idx)game1::input_state::ToggleRecord:
 		{
 			// Start recording
-			if (temp::inp_state == temp::e_state::Playing)
+			if (game_state.input.current_state ==
+			    game_state_::input_::e_state::Playing)
 			{
 				LOG("Started recording!");
 				// Reset state
-				temp::inp_record.clear();
-				temp::mouse_delta_record.clear();
-				temp::frame = 0;
+				game_state.input.recording.inputs.clear();
+				game_state.input.recording.mouse_deltas.clear();
+				game_state.input.recording.current_frame = 0;
+				game_state.input.recording.nr_of_frames = 0;
 				// Change rec state
-				temp::inp_state = temp::e_state::Recording;
+				game_state.input.current_state =
+					game_state_::input_::e_state::Recording;
 			}
 			// Stop recording
-			else if (temp::inp_state == temp::e_state::Recording)
+			else if (game_state.input.current_state ==
+			         game_state_::input_::e_state::Recording)
 			{
 				LOG("Stopped recording!");
-				temp::inp_state = temp::e_state::Playing;
+				game_state.input.current_state =
+					game_state_::input_::e_state::Playing;
 			}
 			else
 			{
@@ -270,20 +273,24 @@ void game1::update(MinE::engine_state_ *state) noexcept
 		case (input::state_idx)game1::input_state::TogglePlayback:
 		{
 			// Start playback
-			if (temp::inp_state == temp::e_state::Playing)
+			if (game_state.input.current_state ==
+			    game_state_::input_::e_state::Playing)
 			{
 				LOG("Starting playback!");
 				// Start recordin from first recorded frame
-				temp::frame = 0;
+				game_state.input.recording.current_frame = 0;
 				// Switch state
-				temp::inp_state = temp::e_state::Playback;
+				game_state.input.current_state =
+					game_state_::input_::e_state::Playback;
 			}
 			// Stop playback
-			else if (temp::inp_state == temp::e_state::Playback)
+			else if (game_state.input.current_state ==
+			         game_state_::input_::e_state::Playback)
 			{
 				LOG("Stopping playback");
 				// Switch state
-				temp::inp_state = temp::e_state::Playing;
+				game_state.input.current_state =
+					game_state_::input_::e_state::Playing;
 
 				game_state.player1.movement_inp = game1::vec2i{0};
 			}
@@ -380,7 +387,7 @@ void game1::render(MinE::engine_state_ *state) noexcept
 			.rend_data);
 }
 
-void game1::destroy(MinE::engine_state_ *) noexcept {}
+void game1::destroy(MinE::engine_state_ *) noexcept { free_game_logic_dll(); }
 
 void *game1::create_copy_of_game_state(MinE::engine_state_ *state) noexcept
 {
