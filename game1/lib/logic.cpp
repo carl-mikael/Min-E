@@ -61,6 +61,6 @@ void spin_entities(MinE::engine_state_ *state) noexcept
 
 void logic::logic_update(MinE::engine_state_ *state) noexcept
 {
-	bounce_entities(state);
+	// bounce_entities(state);
 	spin_entities(state);
 }
