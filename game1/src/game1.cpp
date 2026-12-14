@@ -30,15 +30,15 @@ using logic_update_func = void (*)(MinE::engine_state_ *state) noexcept;
 namespace
 {
 
-logic_update_func f_logic_update;
-HMODULE game_logic_dll = nullptr;
+logic_update_func hf_logic_update;
+HMODULE h_game_logic_dll = nullptr;
 
 void free_game_logic_dll() noexcept
 {
-	if (game_logic_dll != nullptr)
+	if (h_game_logic_dll != nullptr)
 	{
-		FreeLibrary(game_logic_dll);
-		game_logic_dll = nullptr;
+		FreeLibrary(h_game_logic_dll);
+		h_game_logic_dll = nullptr;
 	}
 }
 
@@ -63,14 +63,14 @@ bool reload_logic_dll() noexcept
 		return false;
 	}
 
-	game_logic_dll = LoadLibraryA(temp_dll_path);
+	h_game_logic_dll = LoadLibraryA(temp_dll_path);
 	return true;
 }
 
 void reload_logic_functions() noexcept
 {
-	f_logic_update =
-		(logic_update_func)GetProcAddress(game_logic_dll, "logic_update");
+	hf_logic_update =
+		(logic_update_func)GetProcAddress(h_game_logic_dll, "logic_update");
 }
 
 } // namespace
@@ -352,7 +352,7 @@ void game1::update(MinE::engine_state_ *state) noexcept
 	}
 #pragma endregion
 
-	f_logic_update(state);
+	hf_logic_update(state);
 }
 
 void game1::render(MinE::engine_state_ *state) noexcept
