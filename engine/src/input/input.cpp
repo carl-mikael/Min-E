@@ -37,7 +37,7 @@ std::unordered_map<key, key_data> h_keys{};
 // meta_key. Like 'W', and 'Up'.
 std::unordered_map<meta_key_hash, meta_key> h_bindings{};
 // The values of each action/state slot
-constinit action actions[sizeof(state_idx) * 8] = {{0}};
+constinit action h_actions[sizeof(state_idx) * 8] = {{0}};
 // Map of owner -> dirty actions/states
 std::unordered_map<state_idx, state_idx> h_owner_to_dirt_actions{};
 constinit uint32_t h_owner_counter{0};
@@ -328,7 +328,7 @@ void process_data(key_data kd) noexcept
 		return;
 	}
 
-	action &a = actions[b.action];
+	action &a = h_actions[b.action];
 
 	switch (b.effect)
 	{
@@ -366,7 +366,7 @@ void process_data(key_data kd) noexcept
 
 void input::bind(key k, meta_key b) noexcept
 {
-	CHECK((b.action >= 0 && b.action < (state_idx)std::size(actions)),
+	CHECK((b.action >= 0 && b.action < (state_idx)std::size(h_actions)),
 	      "Action is out of bounds you tried: " << b.action);
 
 	key_data kd{};
@@ -420,7 +420,7 @@ dirty_actions_t input::get_dirty_actions(action_owner owner) noexcept
 		}
 
 		// Action 0 is reserved
-		action_data ad{(state_idx)i, actions[i].value};
+		action_data ad{(state_idx)i, h_actions[i].value};
 		dirty_actions.insert(ad);
 	}
 
