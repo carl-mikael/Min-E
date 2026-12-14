@@ -142,6 +142,8 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	platform::set_cursor_pos(state->pf_state.window,
 	                         (double)state->pf_state.window.width / 2,
 	                         (double)state->pf_state.window.height / 2);
+
+	core::save_state(state);
 }
 
 void game1::update(MinE::engine_state_ *state) noexcept
