@@ -36,8 +36,8 @@ constexpr extremes_ get_extremes(const vertex *const vertices,
 
 constexpr sceneGraph::rect_ convert_to_rect(const extremes_ &extremes) noexcept
 {
-	sceneGraph::vec2_ center{(extremes.x_max + extremes.x_min) * 0.5f,
-	                         (extremes.y_max + extremes.y_min) * 0.5f};
+	const sceneGraph::vec2_ center{(extremes.x_max + extremes.x_min) * 0.5f,
+	                               (extremes.y_max + extremes.y_min) * 0.5f};
 
 	const float width = (extremes.x_max - extremes.x_min);
 	const float height = (extremes.y_max - extremes.y_min);
@@ -72,7 +72,7 @@ constexpr sceneGraph::rect_
 sceneGraph::get_aabb(const vertex *const vertices,
                      const uint32_t vertex_count) noexcept
 {
-	extremes_ extremes = get_extremes(vertices, vertex_count);
+	const extremes_ extremes = get_extremes(vertices, vertex_count);
 	return convert_to_rect(extremes);
 }
 
@@ -84,7 +84,7 @@ sceneGraph::get_combined_aabb(const rect_ *const abbs,
 
 	for (uint32_t r_idx{0}; r_idx < abbs_count; ++r_idx)
 	{
-		auto &rect = *(abbs + r_idx);
+		const auto &rect = *(abbs + r_idx);
 		const extremes_ rect_extremes = convert_to_extremes(rect);
 		build_extremes(extremes, rect_extremes);
 	}
