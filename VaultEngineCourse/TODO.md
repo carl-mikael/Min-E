@@ -25,8 +25,9 @@ kanban-plugin: board
 
 ## Next
 
-- [ ] func(vertices) -> AABB
-- [ ] func(AABBs) -> AABB
+- [ ] ability to create hierarchy
+	- [ ] From a world root object
+	- [ ] create child objects
 - [ ] make entity transform relative to parent
 - [ ] Parents AABBs should be created based on its children's AABBs
 - [ ] Frustum culling
@@ -38,6 +39,10 @@ kanban-plugin: board
 
 ## Done
 
+- [ ] func(vertices) -> AABB
+	- [ ] test
+- [ ] func(AABBs) -> AABB
+	- [ ] test
 
 
 ***
