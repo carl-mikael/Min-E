@@ -25,20 +25,31 @@ kanban-plugin: board
 
 ## Next
 
-- [ ] Ability to replay recorded input
-- [ ] Ability to save the current state of the program, then return to it at (roughly) any point
-- [ ] Implement code hot reloading of at least one function
-- [ ] Dirty flag pattern should be used to solve shader dependencies caused by hot reloading.
-	- What does this mean?
+- [ ] func(vertices) -> AABB
+- [ ] func(AABBs) -> AABB
+- [ ] make entity transform relative to parent
+- [ ] Parents AABBs should be created based on its children's AABBs
+- [ ] Frustum culling
 
 
 ## Now
 
-- [ ] Ability to start recording player input
 
 
 ## Done
 
+
+
+***
+
+## Archive
+
+- [ ] Ability to start recording player input
+- [ ] Dirty flag pattern should be used to solve shader dependencies caused by hot reloading.
+	- What does this mean?
+- [ ] Implement code hot reloading of at least one function
+- [ ] Ability to save the current state of the program, then return to it at (roughly) any point
+- [ ] Ability to replay recorded input
 - [ ] Obj files hot reloading
 	- [ ] Without reloading them all
 - [ ] shader hot reloading draft
@@ -47,12 +58,6 @@ kanban-plugin: board
 - [ ] Hot reloading should be triggered automatically
 - [ ] textures hot reloading
 - [ ] Reloading a shader that turns out to be invalid (in the linking stage), a reasonable error message should occur once, after which the dirt flag is cleared
-
-
-***
-
-## Archive
-
 - [ ] The editor should be at least slightly more efficient than editing the scene file itself
 - [ ] Multiple scenes, same vao.
 	Right now creating a new scene is a new vao, reuploading everything twice.

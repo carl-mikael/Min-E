@@ -3,3 +3,8 @@ new_input.cpp
 
 platform.cpp
 - function pointer for input callback
+- mouse pos & delta
+
+game.cpp
+- game_logic_dll
+- f_logic_update
