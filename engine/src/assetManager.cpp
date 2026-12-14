@@ -55,7 +55,7 @@ bool load_asset(const char *const file, am::models_data &out_models) noexcept
 
 		for (uint32_t i{0}; i < ai_mesh->mNumVertices; ++i)
 		{
-			am::vertex v{};
+			vertex v{};
 			v.pos[0] = ai_mesh->mVertices[i].x;
 			v.pos[1] = ai_mesh->mVertices[i].y;
 			v.pos[2] = ai_mesh->mVertices[i].z;
