@@ -124,9 +124,15 @@ DrawMap: Mesh Base Instance + current instance count -> Instance Idx
 
 **How to execute this?**
 Asset manager would need to save a Model Handle, for each model, it would be where its meshes begun, and how many it owns. I think it would be a handle to the mesh handles...
-- [ ] Rename stuff that's already named model but should be mesh to mesh
-- [ ] Store an array of textures
+- [x] Rename stuff that's already named model but should be mesh to mesh
 - [ ] Store an array mapping MeshIdx to TextureIdx
 - [ ] Store Model Handles
 - [ ] Create AABBs when loading assets
 - [ ] Store an array mapping MeshIdx to AABB
+
+**Ok but you stored drawcommands as the mesh component**
+Now when a model can be multiple meshes, what should an object store to represent the model it has? A ModelHandle?
+
+And since everything is already uploaded. To swap/update which models/textures stuff uses, it would be enough to just upload the mapping arrays. That's pretty cool.
+
+I'll have everything be instanced to begin with. I.e. if one golem explodes, all golem explodes.
