@@ -122,6 +122,11 @@ BoundingBoxes: MeshIdx -> AABB
 
 DrawMap: Mesh Base Instance + current instance count -> Instance Idx
 
-**And how would you build the Transforms?**
-When loading model data, save how many meshes each model use.
-The instance transform idx would be 
+**How to execute this?**
+Asset manager would need to save a Model Handle, for each model, it would be where its meshes begun, and how many it owns. I think it would be a handle to the mesh handles...
+- [ ] Rename stuff that's already named model but should be mesh to mesh
+- [ ] Store an array of textures
+- [ ] Store an array mapping MeshIdx to TextureIdx
+- [ ] Store Model Handles
+- [ ] Create AABBs when loading assets
+- [ ] Store an array mapping MeshIdx to AABB

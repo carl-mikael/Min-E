@@ -1,3 +1,3 @@
 - Would be cool to do the frustum culling on the gpu side.
 
-- I think I've misunderstood the keyword inline. I thought it worked similar to a macro, that the code expanded in place instead of doing a function call.
+- I think I've misunderstood the keyword inline. I thought it worked similar to a macro, that the code expanded in place instead of doing a function call. Idk, like, https://www.geeksforgeeks.org/cpp/inline-functions-cpp, says it does mean a suggestion to inline the body of the function. I think it's probably confusing because the compiler probably optimizes a lot of functions inline without having the keyword, and even if you do use it, it doesn't guarantee that becomes inline. Meaning that it's maybe more used for the linking.
