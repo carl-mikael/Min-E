@@ -43,7 +43,7 @@ void create_entity_state(core::entity_state_ &out_entity_state,
 
 void create_entities(core::entity_state_ &entity_state,
                      am::scene_data_ &scene_data,
-                     const am::mesh_handles_ &model_handles) noexcept
+                     const std::vector<am::mesh_handle_> &mesh_handles) noexcept
 {
 	const int entity_count{
 		static_cast<int>(scene_data.objects_data.ids.size())};
@@ -54,7 +54,7 @@ void create_entities(core::entity_state_ &entity_state,
 		const uint32_t model_handle_idx = scene_data.objects_data.ids[i];
 		core::create_entity(entity_state,
 		                    &(scene_data.objects_data.positions[i * 3]),
-		                    &model_handles.handles[model_handle_idx],
+		                    &mesh_handles[model_handle_idx],
 		                    tex_t{scene_data.objects_data.texture_map[i]});
 	}
 }
@@ -166,7 +166,7 @@ void core::add_scene(MinE::engine_state_ *state,
 	      "Failed to load scene: " << scene_input.scene_path);
 
 	am::scene_data_ &scene_data = state->am_state.scenes.data.back();
-	am::mesh_handles_ &model_handles = state->am_state.mesh_handles;
+	std::vector<am::mesh_handle_> &mesh_handles = state->am_state.mesh_handles;
 
 	uint32_t new_scene_idx = state->scenes_state.scenes.size;
 	core::scene_ &scene = state->scenes_state.scenes.data[new_scene_idx];
@@ -175,7 +175,7 @@ void core::add_scene(MinE::engine_state_ *state,
 	create_entity_state(scene.entities, scene_input.max_entities);
 
 	// Create entities
-	create_entities(scene.entities, scene_data, model_handles);
+	create_entities(scene.entities, scene_data, mesh_handles);
 
 	// Add to engine state
 	// Get asset handle
@@ -191,10 +191,6 @@ void core::add_scene(MinE::engine_state_ *state,
 	const uint32_t nr_instance_offsets =
 		(scene_input.max_entities + scene_input.max_instances);
 	const uint32_t instance_cap = nr_instance_offsets * sizeof(glm::vec3);
-
-	// Create offsets, only zeros
-	// std::vector<glm::vec3> instance_offsets(nr_instance_offsets,
-	// glm::vec3{0});
 
 	// Create and allocate GPU scene, matching the capacities of the entity
 	// storages.
@@ -248,24 +244,24 @@ void core::set_scene_from_handle(MinE::engine_state_ *state,
 	renderer::use_scene(state->rend_state, rend_scene);
 }
 
-void core::reload_current_scene(MinE::engine_state_ *state) noexcept
-{
-	// Reload asset
-	core::scene_ scene{};
-	core::get_current_scene(state->scenes_state, scene);
-	auto am_handle = am::scene_handle_{scene.am_handle.value};
-	auto &file = am::get_scene_file(state->am_state, am_handle);
-	auto &scene_data = am::get_scene(state->am_state, am_handle);
-	am::reload_scene(scene_data, file);
+// void core::reload_current_scene(MinE::engine_state_ *state) noexcept
+// {
+// 	// Reload asset
+// 	core::scene_ scene{};
+// 	core::get_current_scene(state->scenes_state, scene);
+// 	auto am_handle = am::scene_handle_{scene.am_handle.value};
+// 	auto &file = am::get_scene_file(state->am_state, am_handle);
+// 	auto &scene_data = am::get_scene(state->am_state, am_handle);
+// 	am::reload_scene(scene_data, file);
 
-	am::mesh_handles_ &model_handles = state->am_state.mesh_handles;
+// 	am::mesh_handles_ &model_handles = state->am_state.mesh_handles;
 
-	reset_entity_state(scene.entities);
+// 	reset_entity_state(scene.entities);
 
-	create_entities(scene.entities, scene_data, model_handles);
+// 	create_entities(scene.entities, scene_data, model_handles);
 
-	upload_scene_data(scene);
-}
+// 	upload_scene_data(scene);
+// }
 
 void core::upload_scene_data(scene_ &scene) noexcept
 {
@@ -389,21 +385,20 @@ void core::get_current_scene(scenes_ &scenes, scene_ &out_scene) noexcept
 }
 
 void core::upload_models(MinE::engine_state_ *state,
-                         const am::mesh_data_ *models_data) noexcept
+                         const am::mesh_data_ *mesh_data) noexcept
 {
-	for (auto &model : state->am_state.model_files)
+	for (auto &model_file : state->am_state.model_files)
 	{
-		model.is_dirty = false;
+		model_file.is_dirty = false;
 	}
 
 	renderer::float_view vertices{
 		.data =
-			(decltype(renderer::float_view::data))models_data->vertices.data(),
-		.bytes = models_data->vertices_bytes};
+			(decltype(renderer::float_view::data))mesh_data->vertices.data(),
+		.bytes = mesh_data->vertices_bytes};
 	renderer::uint_view_ indices{
-		.data =
-			(decltype(renderer::uint_view_::data))models_data->indices.data(),
-		.bytes = models_data->indices_bytes};
+		.data = (decltype(renderer::uint_view_::data))mesh_data->indices.data(),
+		.bytes = mesh_data->indices_bytes};
 
 	constexpr const uint32_t offsets = 0;
 	renderer::upload_models(state->rend_state, offsets, vertices, offsets,
@@ -415,8 +410,11 @@ void core::upload_models_from_disk(MinE::engine_state_ *state,
                                    const uint32_t file_count) noexcept
 {
 	am::mesh_data_ mesh_data{};
+	LOG("About to load models");
 	am::load_models(files, file_count, mesh_data, state->am_state);
+	LOG("Loaded models, about to upload them");
 	core::upload_models(state, &mesh_data);
+	LOG("Uploaded models, np");
 }
 
 void core::load_textures(MinE::engine_state_ *state, const char *textures[],
@@ -488,7 +486,7 @@ void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
 	{
 		const bool is_allocated =
 			(out_copy.scenes.data[i]
-		         .entities.transform_storage.components.capacity != 0);
+			     .entities.transform_storage.components.capacity != 0);
 		if (is_allocated)
 		{
 			LOG("Copy has allocated mem, deleting it before creating new "

@@ -33,11 +33,6 @@ struct mesh_handle_
 	uint32_t base_vertex;
 };
 
-struct mesh_handles_
-{
-	std::vector<mesh_handle_> handles;
-};
-
 using mesh_id_t = uint32_t;
 
 struct objects_data
@@ -83,9 +78,19 @@ struct scene_handle_
 	uint32_t value;
 };
 
+struct model_handle_
+{
+	uint32_t first_mesh_handle_idx;
+	// How many meshes that's part of this model
+	uint32_t mesh_count;
+};
+
 struct am_state_
 {
-	mesh_handles_ mesh_handles;
+	std::vector<mesh_handle_> mesh_handles;
+	std::vector<model_handle_> model_handles;
+	// MeshIdx to TextureIdx
+	std::vector<uint32_t> mesh_to_texture;
 	std::vector<file_> model_files;
 	scenes_data_ scenes;
 	std::vector<file_> texture_files;
@@ -107,12 +112,12 @@ bool load_models(const char *const in_model_files[], const uint32_t file_count,
                  mesh_data_ &out_mesh_data, am_state_ &am_state) noexcept;
 
 // Iterates over the saved model files and reuses the model handles.
-void reload_models(am_state_ &state, am::mesh_data_ &out_mesh_data) noexcept;
+// void reload_models(am_state_ &state, am::mesh_data_ &out_mesh_data) noexcept;
 
 // Load scene data from disk
 bool load_scene(const char *const in_scene_file, am_state_ &am_state) noexcept;
 
-bool reload_scene(scene_data_ &scene_data, const file_ &file) noexcept;
+// bool reload_scene(scene_data_ &scene_data, const file_ &file) noexcept;
 
 bool load_texture(const char *texture_path,
                   const unsigned char **out_data) noexcept;
@@ -143,10 +148,10 @@ inline constexpr file_ &get_scene_file(am_state_ &state,
 }
 
 [[nodiscard]]
-inline constexpr decltype(mesh_handles_::handles) &
+inline constexpr std::vector<mesh_handle_> &
 get_mesh_handles(am_state_ &state) noexcept
 {
-	return state.mesh_handles.handles;
+	return state.mesh_handles;
 }
 
 } // namespace am

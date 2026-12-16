@@ -104,8 +104,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			editor_s.is_playing = !editor_s.is_playing;
 			platform::set_cursor_mode(state->pf_state.window,
 			                          editor_s.is_playing
-			                              ? platform::cursor_mode::Hidden
-			                              : platform::cursor_mode::Normal);
+										  ? platform::cursor_mode::Hidden
+										  : platform::cursor_mode::Normal);
 		}
 		break;
 
@@ -153,7 +153,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			// Create asset data
 			auto &am_scene =
 				am::get_scene(state->am_state,
-			                  am::scene_handle_{current_scene.am_handle.value});
+				              am::scene_handle_{current_scene.am_handle.value});
 
 			am::mesh_id_t model_idx{0};
 			am_scene.objects_data.ids.push_back(model_idx);
@@ -168,7 +168,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 
 			// Get handle
 			const am::mesh_handle_ &model_handle =
-				state->am_state.mesh_handles.handles[model_idx];
+				state->am_state.mesh_handles[model_idx];
 			float pos[3]{0, 0, 0};
 			core::create_entity(current_scene.entities, pos, &model_handle, 0);
 			core::scene_ scene{};
@@ -334,8 +334,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			// Resetting this to -1 when switching to a new entity
 			const uint32_t old_idx =
 				(editor_s.current_texture_idx == -1)
-					? texture_idx
-					: (int32_t)editor_s.current_texture_idx;
+			        ? texture_idx
+			        : (int32_t)editor_s.current_texture_idx;
 
 			const auto new_tex_idx = (old_idx + dir);
 			if (new_tex_idx < 0 ||
@@ -380,12 +380,12 @@ void editor::update(MinE::engine_state_ *state) noexcept
 		}
 		break;
 
-		case (input::state_idx)editor::input_state::ReloadScene:
-		{
-			core::reload_current_scene(state);
-			select_entity(state, 0);
-		}
-		break;
+			// case (input::state_idx)editor::input_state::ReloadScene:
+			// {
+			// 	core::reload_current_scene(state);
+			// 	select_entity(state, 0);
+			// }
+			// break;
 
 		case (input::state_idx)editor::input_state::SaveState:
 		{

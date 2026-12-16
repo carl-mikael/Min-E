@@ -82,13 +82,13 @@ void check_objs(MinE::engine_state_ *state) noexcept
 	}
 }
 
-void reload_objects(MinE::engine_state_ *state) noexcept
-{
-	LOG("RELOADING objects!");
-	am::mesh_data_ models_data{};
-	am::reload_models(state->am_state, models_data);
-	core::upload_models(state, &models_data);
-}
+// void reload_objects(MinE::engine_state_ *state) noexcept
+// {
+// 	LOG("RELOADING objects!");
+// 	am::mesh_data_ models_data{};
+// 	am::reload_models(state->am_state, models_data);
+// 	core::upload_models(state, &models_data);
+// }
 
 void check_textures(am::am_state_ *am_state) noexcept
 {
@@ -155,31 +155,31 @@ void MinE::reload_dirty_shaders(renderer::shader_data_ &shader_data) noexcept
 	}
 }
 
-// I'm storing all vertices, and all indices, in contiguouse buffers. One for
-// vertices and one for indices..
-// So to make a simple draft of hotreloading models, I'll reload all of them
-// when any of them are dirty.
-void MinE::reload_dirty_objs(MinE::engine_state_ *state) noexcept
-{
-	check_objs(state);
+// // I'm storing all vertices, and all indices, in contiguouse buffers. One for
+// // vertices and one for indices..
+// // So to make a simple draft of hotreloading models, I'll reload all of them
+// // when any of them are dirty.
+// void MinE::reload_dirty_objs(MinE::engine_state_ *state) noexcept
+// {
+// 	check_objs(state);
 
-	bool any_model_is_dirty = false;
-	for (auto &model : state->am_state.model_files)
-	{
-		if (model.is_dirty)
-		{
-			any_model_is_dirty = true;
-			break;
-		}
-	}
+// 	bool any_model_is_dirty = false;
+// 	for (auto &model : state->am_state.model_files)
+// 	{
+// 		if (model.is_dirty)
+// 		{
+// 			any_model_is_dirty = true;
+// 			break;
+// 		}
+// 	}
 
-	if (!any_model_is_dirty)
-	{
-		return;
-	}
+// 	if (!any_model_is_dirty)
+// 	{
+// 		return;
+// 	}
 
-	reload_objects(state);
-}
+// 	reload_objects(state);
+// }
 
 void MinE::reload_dirty_textures(MinE::engine_state_ *state) noexcept
 {

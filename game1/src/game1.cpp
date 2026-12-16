@@ -143,6 +143,17 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	                         (double)state->pf_state.window.width / 2,
 	                         (double)state->pf_state.window.height / 2);
 
+	renderer::command_view_ commands_view{
+		reinterpret_cast<renderer::draw_command *>(
+			scene.entities.mesh_storage.components.buffer),
+		scene.entities.mesh_storage.components.base};
+	renderer::set_draw_commands(commands_view, scene.rend_data.commands);
+
+	renderer::set_texture_map_data(
+		scene.rend_data.tex_map, scene.entities.texture_storage.components.base,
+		reinterpret_cast<uint32_t *>(
+			scene.entities.texture_storage.components.buffer));
+
 	core::save_state(state);
 }
 
@@ -348,7 +359,7 @@ void game1::update(MinE::engine_state_ *state) noexcept
 
 		movement *=
 			static_cast<float>(game_state.player1.movement_speed *
-		                       platform::delta_time(state->pf_state.timer));
+			                   platform::delta_time(state->pf_state.timer));
 		game_state.player1.transform =
 			glm::translate(game_state.player1.transform, movement);
 	}
@@ -373,17 +384,6 @@ void game1::render(MinE::engine_state_ *state) noexcept
 		.bytes = scene.entities.transform_storage.components.base,
 	};
 	renderer::set_model_matrices(model_view, scene.rend_data.model_matrices);
-
-	renderer::command_view_ commands_view{
-		reinterpret_cast<renderer::draw_command *>(
-			scene.entities.mesh_storage.components.buffer),
-		scene.entities.mesh_storage.components.base};
-	renderer::set_draw_commands(commands_view, scene.rend_data.commands);
-
-	renderer::set_texture_map_data(
-		scene.rend_data.tex_map, scene.entities.texture_storage.components.base,
-		reinterpret_cast<uint32_t *>(
-			scene.entities.texture_storage.components.buffer));
 
 	// Moved clear color and clear in here
 	renderer::draw_scene(

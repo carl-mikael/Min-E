@@ -34,7 +34,7 @@ void engine_update(MinE::engine_state_ &state) noexcept
 		// Only check/do hot reload in editor build
 #ifdef EDITOR
 		MinE::reload_dirty_shaders(state.rend_state.shader_data);
-		MinE::reload_dirty_objs(&state);
+		// MinE::reload_dirty_objs(&state);
 		MinE::reload_dirty_textures(&state);
 #endif
 
