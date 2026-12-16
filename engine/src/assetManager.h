@@ -14,13 +14,7 @@ namespace am
 // inline constexpr const char scenes_path[] = "asset/scene";
 // inline constexpr const char scene_ending[] = ".sid";
 
-struct model_data_sizes
-{
-	size_t vertices_size;
-	size_t indices_size;
-};
-
-struct models_data
+struct mesh_data_
 {
 	// @TODO: AGHHHHHHHH, create arena for asset manager. Don't use std::vector.
 	// Replace std::vector.
@@ -28,19 +22,20 @@ struct models_data
 	std::vector<uint32_t> indices;
 	// keep forgetting to get this and just using vertices.size(). So I'm adding
 	// it here.
-	model_data_sizes bytes;
+	size_t vertices_bytes;
+	size_t indices_bytes;
 };
 
-struct model_handle
+struct mesh_handle_
 {
 	uint32_t index_count;
 	uint32_t first_index;
 	uint32_t base_vertex;
 };
 
-struct model_handles_
+struct mesh_handles_
 {
-	std::vector<model_handle> handles;
+	std::vector<mesh_handle_> handles;
 };
 
 using mesh_id_t = uint32_t;
@@ -90,7 +85,7 @@ struct scene_handle_
 
 struct am_state_
 {
-	model_handles_ model_handles;
+	mesh_handles_ mesh_handles;
 	std::vector<file_> model_files;
 	scenes_data_ scenes;
 	std::vector<file_> texture_files;
@@ -105,21 +100,14 @@ inline constexpr const float *get_data(const vertex &vert) noexcept
 	return vert.pos;
 }
 
-inline constexpr const model_data_sizes
-get_bytes(const models_data &md) noexcept
-{
-	return {.vertices_size = md.vertices.size() * sizeof(md.vertices[0]),
-	        .indices_size = md.indices.size() * sizeof(md.indices[0])};
-}
-
 // Load model assets from disk. Creates a new am::file_ in
 // am::am_state_::model_files per model file, and a new am::model_handle in
-// am::am_state_::model_handles::handles
+// am::am_state_::mesh_handles::handles
 bool load_models(const char *const in_model_files[], const uint32_t file_count,
-                 models_data &out_models, am_state_ &am_state) noexcept;
+                 mesh_data_ &out_mesh_data, am_state_ &am_state) noexcept;
 
 // Iterates over the saved model files and reuses the model handles.
-void reload_models(am_state_ &state, am::models_data &out_models_data) noexcept;
+void reload_models(am_state_ &state, am::mesh_data_ &out_mesh_data) noexcept;
 
 // Load scene data from disk
 bool load_scene(const char *const in_scene_file, am_state_ &am_state) noexcept;
@@ -155,17 +143,10 @@ inline constexpr file_ &get_scene_file(am_state_ &state,
 }
 
 [[nodiscard]]
-inline constexpr decltype(model_handles_::handles) &
-get_model_handles(am_state_ &state) noexcept
+inline constexpr decltype(mesh_handles_::handles) &
+get_mesh_handles(am_state_ &state) noexcept
 {
-	return state.model_handles.handles;
+	return state.mesh_handles.handles;
 }
-
-// [[nodiscard]]
-// inline constexpr decltype() &
-// get_model_data(am_state_ &state, const model_handle model_handle) noexcept
-// {
-//     return state.
-// }
 
 } // namespace am

@@ -16,7 +16,7 @@
 
 namespace // Helpers
 {
-bool load_asset(const char *const file, am::models_data &out_models) noexcept
+bool load_asset(const char *const file, am::mesh_data_ &out_mesh_data) noexcept
 {
 	LOG("Integrated loader, loading: " << file);
 	Assimp::Importer importer;
@@ -45,13 +45,13 @@ bool load_asset(const char *const file, am::models_data &out_models) noexcept
 		aiMesh *ai_mesh = scene_node->mMeshes[mesh_idx];
 
 		// Need this before resize so we know where to copy the new mem to
-		size_t vertex_offset = out_models.vertices.size();
-		size_t index_offset = out_models.indices.size();
+		size_t vertex_offset = out_mesh_data.vertices.size();
+		size_t index_offset = out_mesh_data.indices.size();
 
-		out_models.vertices.resize(out_models.vertices.size() +
-		                           (size_t)ai_mesh->mNumVertices);
-		out_models.indices.resize(out_models.indices.size() +
-		                          ai_mesh->mNumFaces * 3);
+		out_mesh_data.vertices.resize(out_mesh_data.vertices.size() +
+		                              (size_t)ai_mesh->mNumVertices);
+		out_mesh_data.indices.resize(out_mesh_data.indices.size() +
+		                             ai_mesh->mNumFaces * 3);
 
 		for (uint32_t i{0}; i < ai_mesh->mNumVertices; ++i)
 		{
@@ -64,7 +64,7 @@ bool load_asset(const char *const file, am::models_data &out_models) noexcept
 			v.normal[2] = ai_mesh->mNormals[i].z;
 			v.uv[0] = ai_mesh->mTextureCoords[0][i].x;
 			v.uv[1] = ai_mesh->mTextureCoords[0][i].y;
-			out_models.vertices[vertex_offset + i] = v;
+			out_mesh_data.vertices[vertex_offset + i] = v;
 		}
 
 		for (uint32_t face_idx{0}; face_idx < ai_mesh->mNumFaces; ++face_idx)
@@ -72,7 +72,7 @@ bool load_asset(const char *const file, am::models_data &out_models) noexcept
 			for (int index{0}; index < 3; ++index)
 			{
 				aiFace face = ai_mesh->mFaces[face_idx];
-				out_models.indices[index_offset + face_idx * 3 + index] =
+				out_mesh_data.indices[index_offset + face_idx * 3 + index] =
 					model_base_index + face.mIndices[index];
 			}
 		}
@@ -174,18 +174,26 @@ void parse_scene(std::ifstream &file_stream,
 
 // Parses file from disk, appending vertices and indices to models_data, writes
 // model_handle to handles[idx]. Creates handle based on models_data.
-void load_model_file(const char *const file, am::models_data &out_models,
-                     uint32_t model_handle_idx,
-                     std::vector<am::model_handle> &handles) noexcept
+void load_model_file(const char *const file, am::mesh_data_ &out_mesh_data,
+                     uint32_t mesh_handle_idx,
+                     std::vector<am::mesh_handle_> &handles) noexcept
 {
-	am::model_handle &mh = handles[model_handle_idx];
-	mh.first_index = static_cast<uint32_t>(out_models.indices.size());
-	mh.base_vertex = static_cast<uint32_t>(out_models.vertices.size());
+	am::mesh_handle_ &mh = handles[mesh_handle_idx];
+	mh.first_index = static_cast<uint32_t>(out_mesh_data.indices.size());
+	mh.base_vertex = static_cast<uint32_t>(out_mesh_data.vertices.size());
 
-	load_asset(file, out_models);
+	load_asset(file, out_mesh_data);
 
 	mh.index_count =
-		static_cast<uint32_t>(out_models.indices.size() - mh.first_index);
+		static_cast<uint32_t>(out_mesh_data.indices.size() - mh.first_index);
+}
+
+constexpr void set_bytes(am::mesh_data_ &mesh_data) noexcept
+{
+	mesh_data.vertices_bytes =
+		mesh_data.vertices.size() * sizeof(mesh_data.vertices[0]);
+	mesh_data.indices_bytes =
+		mesh_data.indices.size() * sizeof(mesh_data.indices[0]);
 }
 
 } // namespace
@@ -203,10 +211,10 @@ void am::copy_state(am_state_ *dst, am_state_ *src) noexcept
 }
 
 bool am::load_models(const char *const files[], const uint32_t file_count,
-                     models_data &out_models, am_state_ &am_state) noexcept
+                     mesh_data_ &out_mesh_data, am_state_ &am_state) noexcept
 {
 	size_t handle_count = static_cast<size_t>(file_count);
-	std::vector<model_handle> handles(handle_count);
+	std::vector<mesh_handle_> handles(handle_count);
 	std::vector<file_> model_files(handle_count);
 
 	for (uint32_t i{0}; i < file_count; ++i)
@@ -216,14 +224,14 @@ bool am::load_models(const char *const files[], const uint32_t file_count,
 		model_file.len = (uint32_t)std::string_view{file}.length();
 		std::memcpy(model_file.name, file, model_file.len);
 		LOG("loading model from file: " << model_file.name);
-		load_model_file(file, out_models, i, handles);
+		load_model_file(file, out_mesh_data, i, handles);
 	}
 
-	const size_t base = am_state.model_handles.handles.size();
+	const size_t base = am_state.mesh_handles.handles.size();
 
-	am_state.model_handles.handles.insert(
-		am_state.model_handles.handles.begin() + base, handles.begin(),
-		handles.end());
+	am_state.mesh_handles.handles.insert(am_state.mesh_handles.handles.begin() +
+	                                         base,
+	                                     handles.begin(), handles.end());
 
 	// Assuming there's one handle per file
 	GOODERT((am_state.model_files.size() == am_state.model_files.size()),
@@ -232,26 +240,22 @@ bool am::load_models(const char *const files[], const uint32_t file_count,
 	am_state.model_files.insert(am_state.model_files.begin() + base,
 	                            model_files.begin(), model_files.end());
 
-	// Kept forgetting this when uploading data to GPU so added it to struct so
-	// I would see it and remember.
-	out_models.bytes = get_bytes(out_models);
+	set_bytes(out_mesh_data);
 
 	return true;
 }
 
 void am::reload_models(am_state_ &state,
-                       am::models_data &out_models_data) noexcept
+                       am::mesh_data_ &out_models_data) noexcept
 {
 	for (uint32_t i{0}; i < state.model_files.size(); ++i)
 	{
 		const am::file_ &model_file = state.model_files[i];
 		load_model_file(model_file.name, out_models_data, i,
-		                state.model_handles.handles);
+		                state.mesh_handles.handles);
 	}
 
-	// Kept forgetting this when uploading data to GPU so added it to struct so
-	// I would see it and remember.
-	out_models_data.bytes = am::get_bytes(out_models_data);
+	set_bytes(out_models_data);
 }
 
 bool am::load_scene(const char *const file, am_state_ &am_state) noexcept

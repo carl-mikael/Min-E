@@ -7,9 +7,9 @@
 
 namespace am
 {
-struct model_handle;
+struct mesh_handle_;
 struct objects_data;
-struct models_data;
+struct mesh_data_;
 } // namespace am
 
 namespace MinE
@@ -99,11 +99,11 @@ void create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept;
 
 // Hopefully returns prvalue
 [[nodiscard]]
-mesh_comp create_mesh_comp(const am::model_handle *model_handle) noexcept;
+mesh_comp create_mesh_comp(const am::mesh_handle_ *model_handle) noexcept;
 
 // Create and add entity to current entity state
 void create_entity(core::entity_state_ &entity_state, const float pos[3],
-                   const am::model_handle *model_handle,
+                   const am::mesh_handle_ *model_handle,
                    const uint32_t texture_idx) noexcept;
 
 void hide_entity(core::entity_state_ &entity_state,
@@ -128,7 +128,7 @@ bool write_scene(const char *const in_scene_file,
 void get_current_scene(scenes_ &scenes, scene_ &out_scene) noexcept;
 
 void upload_models(MinE::engine_state_ *state,
-                   const am::models_data *models_data) noexcept;
+                   const am::mesh_data_ *models_data) noexcept;
 
 void upload_models_from_disk(MinE::engine_state_ *state,
                              const char *const files[],

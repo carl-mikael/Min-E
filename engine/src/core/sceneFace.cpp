@@ -43,7 +43,7 @@ void create_entity_state(core::entity_state_ &out_entity_state,
 
 void create_entities(core::entity_state_ &entity_state,
                      am::scene_data_ &scene_data,
-                     const am::model_handles_ &model_handles) noexcept
+                     const am::mesh_handles_ &model_handles) noexcept
 {
 	const int entity_count{
 		static_cast<int>(scene_data.objects_data.ids.size())};
@@ -78,7 +78,7 @@ void reset_entity_state(core::entity_state_ &entity_state) noexcept
 // Hopefully returns prvalue
 [[nodiscard]]
 core::mesh_comp
-core::create_mesh_comp(const am::model_handle *model_handle) noexcept
+core::create_mesh_comp(const am::mesh_handle_ *model_handle) noexcept
 {
 	core::mesh_comp mesh{};
 	GOODERT((sizeof(core::mesh_comp) == sizeof(renderer::draw_command)),
@@ -92,7 +92,7 @@ core::create_mesh_comp(const am::model_handle *model_handle) noexcept
 }
 
 void core::create_entity(core::entity_state_ &entity_state, const float pos[3],
-                         const am::model_handle *model_handle,
+                         const am::mesh_handle_ *model_handle,
                          const tex_t texture_idx) noexcept
 {
 	LOG("Add entity");
@@ -166,7 +166,7 @@ void core::add_scene(MinE::engine_state_ *state,
 	      "Failed to load scene: " << scene_input.scene_path);
 
 	am::scene_data_ &scene_data = state->am_state.scenes.data.back();
-	am::model_handles_ &model_handles = state->am_state.model_handles;
+	am::mesh_handles_ &model_handles = state->am_state.mesh_handles;
 
 	uint32_t new_scene_idx = state->scenes_state.scenes.size;
 	core::scene_ &scene = state->scenes_state.scenes.data[new_scene_idx];
@@ -258,7 +258,7 @@ void core::reload_current_scene(MinE::engine_state_ *state) noexcept
 	auto &scene_data = am::get_scene(state->am_state, am_handle);
 	am::reload_scene(scene_data, file);
 
-	am::model_handles_ &model_handles = state->am_state.model_handles;
+	am::mesh_handles_ &model_handles = state->am_state.mesh_handles;
 
 	reset_entity_state(scene.entities);
 
@@ -389,7 +389,7 @@ void core::get_current_scene(scenes_ &scenes, scene_ &out_scene) noexcept
 }
 
 void core::upload_models(MinE::engine_state_ *state,
-                         const am::models_data *models_data) noexcept
+                         const am::mesh_data_ *models_data) noexcept
 {
 	for (auto &model : state->am_state.model_files)
 	{
@@ -399,11 +399,11 @@ void core::upload_models(MinE::engine_state_ *state,
 	renderer::float_view vertices{
 		.data =
 			(decltype(renderer::float_view::data))models_data->vertices.data(),
-		.bytes = models_data->bytes.vertices_size};
+		.bytes = models_data->vertices_bytes};
 	renderer::uint_view_ indices{
 		.data =
 			(decltype(renderer::uint_view_::data))models_data->indices.data(),
-		.bytes = models_data->bytes.indices_size};
+		.bytes = models_data->indices_bytes};
 
 	constexpr const uint32_t offsets = 0;
 	renderer::upload_models(state->rend_state, offsets, vertices, offsets,
@@ -414,9 +414,9 @@ void core::upload_models_from_disk(MinE::engine_state_ *state,
                                    const char *const files[],
                                    const uint32_t file_count) noexcept
 {
-	am::models_data models_data{};
-	am::load_models(files, file_count, models_data, state->am_state);
-	core::upload_models(state, &models_data);
+	am::mesh_data_ mesh_data{};
+	am::load_models(files, file_count, mesh_data, state->am_state);
+	core::upload_models(state, &mesh_data);
 }
 
 void core::load_textures(MinE::engine_state_ *state, const char *textures[],

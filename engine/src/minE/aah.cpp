@@ -85,7 +85,7 @@ void check_objs(MinE::engine_state_ *state) noexcept
 void reload_objects(MinE::engine_state_ *state) noexcept
 {
 	LOG("RELOADING objects!");
-	am::models_data models_data{};
+	am::mesh_data_ models_data{};
 	am::reload_models(state->am_state, models_data);
 	core::upload_models(state, &models_data);
 }

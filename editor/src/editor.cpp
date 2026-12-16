@@ -167,8 +167,8 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			am_scene.objects_data.texture_map.push_back(0);
 
 			// Get handle
-			const am::model_handle &model_handle =
-				state->am_state.model_handles.handles[model_idx];
+			const am::mesh_handle_ &model_handle =
+				state->am_state.mesh_handles.handles[model_idx];
 			float pos[3]{0, 0, 0};
 			core::create_entity(current_scene.entities, pos, &model_handle, 0);
 			core::scene_ scene{};
@@ -268,7 +268,7 @@ void editor::update(MinE::engine_state_ *state) noexcept
 			                             ? mesh_idx
 			                             : (int32_t)editor_s.current_mesh_idx;
 			const auto new_idx = (old_idx + dir);
-			auto &model_handles = am::get_model_handles(state->am_state);
+			auto &model_handles = am::get_mesh_handles(state->am_state);
 			if (new_idx < 0 || new_idx >= model_handles.size())
 			{
 				LOG("Tried scrolling mesh uob");
