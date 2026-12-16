@@ -1,3 +1,5 @@
+- I learned that it's possible to cast function pointers. It makes sense, just hadn't realized it.
+
 - Learned that a dll is a dynamically linked library. And that we can load it in runtime, get function pointers, and that way have hot reloading in cpp. That functions has to be marked \_\_declscpec(dllexport) to be exported, and to query it by name place it in extern "C", so the name isn't changed. 
 
 - Capacity is a bad name, as it doesn't describe the measurement used, like bytes, or count. Same with size. Used them as I've seen them in others code like std::vector.

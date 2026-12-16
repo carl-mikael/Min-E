@@ -21,16 +21,20 @@ kanban-plugin: board
 	- [ ] Track how much is allocated
 - [ ] [[Editor]]
 - [ ] Should prob handle removing comps/marking them dirty, in ECS... And if you mark them as dirty you should prob be able to reuse them... aaand you should handle walking entities, so the editor doesn't select dirty ones
-
-
-## Next
-
 - [ ] ability to create hierarchy
 	- [ ] From a world root object
 	- [ ] create child objects
 - [ ] make entity transform relative to parent
 - [ ] Parents AABBs should be created based on its children's AABBs
 - [ ] Frustum culling
+- [ ] func(AABBs) -> AABB
+	- [ ] test
+- [ ] func(vertices) -> AABB
+	- [ ] test
+
+
+## Next
+
 
 
 ## Now
@@ -39,10 +43,6 @@ kanban-plugin: board
 
 ## Done
 
-- [ ] func(vertices) -> AABB
-	- [ ] test
-- [ ] func(AABBs) -> AABB
-	- [ ] test
 
 
 ***
