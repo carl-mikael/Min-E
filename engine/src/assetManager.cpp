@@ -201,7 +201,8 @@ void load_model_file(const char *const file, am::mesh_data_ &out_mesh_data,
 	// mh.base_vertex = static_cast<uint32_t>(out_mesh_data.vertices.size());
 
 	am::model_handle_ model_handle{};
-	model_handle.first_mesh_handle_idx = (mesh_handles.size() - 1);
+	// We have not yet pushed this model, so it gets idx = size
+	model_handle.first_mesh_handle_idx = mesh_handles.size();
 
 	load_asset(file, out_mesh_data, mesh_handles, model_handle);
 
