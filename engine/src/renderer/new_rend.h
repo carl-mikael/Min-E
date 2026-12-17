@@ -53,6 +53,16 @@ struct world_
 	storage_ textures;
 };
 
+// Allocate all storages. Upload static data.
+void create_world(const meshes_t nr_unique_meshes,
+                  const meshes_t nr_mesh_instances,
+                  const uint32_t nr_model_instances,
+                  const meshes_t *transform_map_indices,
+                  const rect_ *bounding_boxes,
+                  const draw_command_ *draw_commands,
+                  const uint32_t nr_of_texture, const unsigned char *tex_data,
+                  world_ &out_world) noexcept;
+
 // nr_of_meshes = total number of meshes to be drawn (cube, cube, trunk, leaves)
 // nr_of_unique_meshes = number of different meshes (cube, trunk, leaves)
 // nr_of_models = number of models to draw (cube, cube, tree)
@@ -89,12 +99,13 @@ void allocate_draw_map_storage(const meshes_t nr_of_meshes,
 void bind_draw_map(const storage_ &storage) noexcept;
 
 void create_bounding_box_storage(const meshes_t nr_of_unique_meshes,
-                                 rect_ *aabbs, storage_ &out_storage) noexcept;
+                                 const rect_ *aabbs,
+                                 storage_ &out_storage) noexcept;
 
 void bind_bounding_box_storage(const storage_ &storage) noexcept;
 
 void create_draw_command_storage(const meshes_t nr_of_unique_meshes,
-                                 draw_command_ *draw_commands,
+                                 const draw_command_ *draw_commands,
                                  storage_ &out_storage) noexcept;
 
 void bind_draw_commands_storage(const storage_ &storage) noexcept;
@@ -107,8 +118,8 @@ void set_transform_data(const storage_ &storage, float *mat4s) noexcept;
 void bind_transform_storage(const storage_ &storage) noexcept;
 
 // Uses: format = RGBA8, width = 1024, height = 1024
-void create_texture_storage(const meshes_t nr_of_textures,
-                            const unsigned char *tex_data_arr,
+void create_texture_storage(const uint32_t nr_of_textures,
+                            const unsigned char *tex_data,
                             storage_ &out_storage) noexcept;
 
 void bind_texture_storage(const storage_ &storage) noexcept;

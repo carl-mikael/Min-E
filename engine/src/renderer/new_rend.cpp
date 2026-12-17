@@ -4,6 +4,7 @@
 #include "glslSemantics.h"
 
 #include "glm/ext/matrix_float4x4.hpp"
+#include "new_rend.h"
 #include <cstdint>
 #include <glad/glad.h>
 
@@ -46,6 +47,26 @@ void allocate_new_storage(const uint32_t elements,
 }
 
 } // namespace
+
+void rend::create_world(
+	const meshes_t nr_unique_meshes, const meshes_t nr_mesh_instances,
+	const uint32_t nr_model_instances, const meshes_t *transform_map_indices,
+	const rect_ *bounding_boxes, const draw_command_ *draw_commands,
+	const uint32_t nr_of_texture, const unsigned char *tex_data,
+	world_ &out_world) noexcept
+{
+	allocate_texture_map_storage(nr_mesh_instances, out_world.texture_map);
+	create_transform_map_storage(nr_mesh_instances, transform_map_indices,
+	                             out_world.transform_map);
+	allocate_mesh_map_storage(nr_mesh_instances, out_world.mesh_map);
+	allocate_draw_map_storage(nr_mesh_instances, out_world.draw_map);
+	create_bounding_box_storage(nr_unique_meshes, bounding_boxes,
+	                            out_world.bounding_boxes);
+	create_draw_command_storage(nr_unique_meshes, draw_commands,
+	                            out_world.draw_commands);
+	allocate_transform_storage(nr_model_instances, out_world.transforms);
+	create_texture_storage(nr_of_texture, tex_data, out_world.textures);
+}
 
 void rend::allocate_texture_map_storage(const meshes_t nr_of_meshes,
                                         storage_ &out_storage) noexcept
@@ -105,7 +126,7 @@ void rend::bind_draw_map(const storage_ &storage) noexcept
 }
 
 void rend::create_bounding_box_storage(const meshes_t nr_of_unique_meshes,
-                                       rect_ *aabbs,
+                                       const rect_ *aabbs,
                                        storage_ &out_storage) noexcept
 {
 	create_new_storage(aabbs, nr_of_unique_meshes, out_storage);
@@ -117,7 +138,7 @@ void rend::bind_bounding_box_storage(const storage_ &storage) noexcept
 }
 
 void rend::create_draw_command_storage(const meshes_t nr_of_unique_meshes,
-                                       draw_command_ *draw_commands,
+                                       const draw_command_ *draw_commands,
                                        storage_ &out_storage) noexcept
 {
 	create_new_storage(draw_commands, nr_of_unique_meshes, out_storage);
@@ -144,7 +165,7 @@ void rend::bind_transform_storage(const storage_ &storage) noexcept
 	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TRANSFORMS, storage.handle);
 }
 
-void rend::create_texture_storage(const meshes_t nr_of_textures,
+void rend::create_texture_storage(const uint32_t nr_of_textures,
                                   const unsigned char *tex_data_arr,
                                   storage_ &out_storage) noexcept
 {
