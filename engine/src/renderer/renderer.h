@@ -154,10 +154,9 @@ struct state_
 	handle_ handle; // Vao
 	slot_ slots;    // render state's slot state, which one's taken
 	vertex_attr_data_ base_attributes; // pos/normal/uv
-	vertex_attr_data_
-		instance_offsets_attribute; // instance offsets attr, vec3 offsets
 	indices_ indices;
 	texture3D_ tex_storage; // all uploaded textures
+	// Mapping meshes to their model's transform
 	shader_data_ shader_data;
 };
 
@@ -260,9 +259,9 @@ void use_transforms(const transforms_ &transforms_handle) noexcept;
 bool add_instance_offset_attr(const handle_ &handle_, slot_ &slots_used,
                               slot_ &out_instance_offsets_slot) noexcept;
 
-void use_instance_offsets(
-	const state_ &state,
-	const instance_offsets_ &instance_offsets_handle) noexcept;
+// void use_instance_offsets(
+// 	const state_ &state,
+// 	const instance_offsets_ &instance_offsets_handle) noexcept;
 
 // For now this also "sets"/"creates" the rend_state. I.e. it sets the vao,
 // vbo, ebo, slots...

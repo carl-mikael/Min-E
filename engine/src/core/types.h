@@ -10,3 +10,15 @@ struct vertex
 	float normal[3];
 	float uv[2];
 };
+
+struct vec2_
+{
+	float x, y;
+};
+
+struct rect_
+{
+	vec2_ center;
+	float width;
+	float height;
+};

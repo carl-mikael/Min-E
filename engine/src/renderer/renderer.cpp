@@ -3,6 +3,7 @@
 #include "../macros.h"
 #include "../util/math.h"
 #include "../util/util.h"
+
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -549,14 +550,14 @@ bool renderer::create_instance_offsets(const uint32_t capacity,
 // This one should probably not take these args, but it works for now. Would
 // rather have this one only take what it needs and add another func called
 // "use_scene" which would bind all the things needed to render that scene
-void renderer::use_instance_offsets(
-	const state_ &state,
-	const instance_offsets_ &instance_offsets_handle) noexcept
-{
-	glVertexArrayVertexBuffer(
-		state.handle.id, state.instance_offsets_attribute.slot.used,
-		instance_offsets_handle.handle, 0, 3 * sizeof(float));
-}
+// void renderer::use_instance_offsets(
+// 	const state_ &state,
+// 	const instance_offsets_ &instance_offsets_handle) noexcept
+// {
+// 	glVertexArrayVertexBuffer(
+// 		state.handle.id, state.instance_offsets_attribute.slot.used,
+// 		instance_offsets_handle.handle, 0, 3 * sizeof(float));
+// }
 
 void renderer::upload_transforms(state_ &state, const uint32_t vertices_offset,
                                  const float_view &vertices,
@@ -665,10 +666,10 @@ void renderer::create_state(state_ &out_state) noexcept
 	// -- TEMP END
 
 	//-- TEMP BEGIN: creating/adding instance offsets attrib
-	LOG("WARNING! TEMP! - Adding instance offset attrib when adding scene");
-	renderer::add_instance_offset_attr(
-		out_state.handle, out_state.slots,
-		out_state.instance_offsets_attribute.slot);
+	// LOG("WARNING! TEMP! - Adding instance offset attrib when adding scene");
+	// renderer::add_instance_offset_attr(
+	// 	out_state.handle, out_state.slots,
+	// 	out_state.instance_offsets_attribute.slot);
 	//-- TEMP END
 
 	LOG("Binding vertex array here btw");
@@ -714,5 +715,5 @@ void renderer::use_scene(state_ &rend_state, scene_ &scene) noexcept
 	renderer::use_texture_map(scene.tex_map);
 	renderer::use_transforms(scene.transforms);
 	renderer::use_draw_commands(scene.commands);
-	renderer::use_instance_offsets(rend_state, scene.instance_offsets);
+	// renderer::use_instance_offsets(rend_state, scene.instance_offsets);
 }

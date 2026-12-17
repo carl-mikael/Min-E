@@ -1,5 +1,7 @@
 #include "game1.h"
 
+#include "renderer/new_rend.h"
+
 #include "core/sceneFace.h"
 #include "input/gInput.h"
 #include "macros.h"
