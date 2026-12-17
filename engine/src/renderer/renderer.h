@@ -88,7 +88,7 @@ struct commands_
 	uint32_t size;
 };
 
-struct model_matrices_
+struct transforms_
 {
 	uint32_t handle;
 	uint32_t capacity;
@@ -123,7 +123,7 @@ struct vertex_attr_data_
 struct scene_
 {
 	texture_map_ tex_map;
-	model_matrices_ model_matrices;
+	transforms_ transforms;
 	instance_offsets_ instance_offsets;
 	commands_ commands;
 };
@@ -164,7 +164,7 @@ struct state_
 // Every cap is in bytes
 struct scene_input_
 {
-	uint32_t model_matrices_cap;
+	uint32_t transforms_cap;
 	uint32_t commands_cap;
 	uint32_t texture_cap;
 	uint32_t instance_offsets_cap;
@@ -173,7 +173,7 @@ struct scene_input_
 struct scene_data_
 {
 	uint_view_ tex;
-	float_view model_matrices;
+	float_view transforms;
 	command_view_ commands;
 	float_view instance_offsets;
 };
@@ -236,8 +236,8 @@ void add_draw_commands(const command_view_ &commands,
 
 void use_draw_commands(const commands_ &handle_) noexcept;
 
-void create_model_matrices(const uint32_t capacity,
-                           model_matrices_ &out_handle) noexcept;
+void create_transforms(const uint32_t capacity,
+                       transforms_ &out_handle) noexcept;
 
 void create_draw_commands(const uint32_t capacity,
                           commands_ &out_commands) noexcept;
@@ -251,13 +251,11 @@ void add_instance_offsets(const float_view &offsets,
 bool create_instance_offsets(const uint32_t capacity,
                              instance_offsets_ &out_handle) noexcept;
 
-void set_model_matrices(const float_view &models,
-                        model_matrices_ &handle) noexcept;
+void set_transforms(const float_view &transforms, transforms_ &handle) noexcept;
 
-void add_model_matrices(const float_view &models,
-                        model_matrices_ &handle) noexcept;
+void add_transforms(const float_view &transforms, transforms_ &handle) noexcept;
 
-void use_matrices(const model_matrices_ &models_handle) noexcept;
+void use_transforms(const transforms_ &transforms_handle) noexcept;
 
 bool add_instance_offset_attr(const handle_ &handle_, slot_ &slots_used,
                               slot_ &out_instance_offsets_slot) noexcept;
@@ -268,9 +266,10 @@ void use_instance_offsets(
 
 // For now this also "sets"/"creates" the rend_state. I.e. it sets the vao,
 // vbo, ebo, slots...
-void upload_models(state_ &state, const uint32_t vertices_offset,
-                   const float_view &vertices, const uint32_t indices_offset,
-                   const uint_view_ &indices) noexcept;
+void upload_transforms(state_ &state, const uint32_t vertices_offset,
+                       const float_view &vertices,
+                       const uint32_t indices_offset,
+                       const uint_view_ &indices) noexcept;
 
 void draw_scene(const scene_ &scene) noexcept;
 

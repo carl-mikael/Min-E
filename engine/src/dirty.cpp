@@ -1073,7 +1073,7 @@ models upload_models()
 	glCreateBuffers(1, &models_handle);
 	glNamedBufferStorage(models_handle, UBO_MAX_SIZE, nullptr,
 	                     GL_DYNAMIC_STORAGE_BIT);
-	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_MODELS, models_handle);
+	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TRANSFORMS, models_handle);
 
 	glNamedBufferSubData(models_handle, 0, models.size() * sizeof(models[0]),
 	                     models.data());

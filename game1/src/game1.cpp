@@ -359,7 +359,7 @@ void game1::update(MinE::engine_state_ *state) noexcept
 
 		movement *=
 			static_cast<float>(game_state.player1.movement_speed *
-			                   platform::delta_time(state->pf_state.timer));
+		                       platform::delta_time(state->pf_state.timer));
 		game_state.player1.transform =
 			glm::translate(game_state.player1.transform, movement);
 	}
@@ -383,7 +383,7 @@ void game1::render(MinE::engine_state_ *state) noexcept
 			scene.entities.transform_storage.components.buffer),
 		.bytes = scene.entities.transform_storage.components.base,
 	};
-	renderer::set_model_matrices(model_view, scene.rend_data.model_matrices);
+	renderer::set_transforms(model_view, scene.rend_data.transforms);
 
 	// Moved clear color and clear in here
 	renderer::draw_scene(

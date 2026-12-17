@@ -23,8 +23,12 @@
 //  as different references towards the tot.
 // Binding point
 #define BLOCK_CAMERA 0
-#define BLOCK_MODELS 1
+#define BLOCK_TRANSFORMS 1
 #define BLOCK_TEXTURE_MAP 2
+#define BLOCK_TRANSFORM_MAP 3
+#define BLOCK_MESH_MAP 4
+#define BLOCK_DRAW_MAP 5
+#define BLOCK_BOUNDING_BOXES 6
 
 // 16 guaranteed texture slots per stage
 #define TEX2D 0

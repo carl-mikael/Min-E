@@ -165,17 +165,20 @@ void core::add_scene(MinE::engine_state_ *state,
 	CHECK(am::load_scene(scene_input.scene_path, state->am_state),
 	      "Failed to load scene: " << scene_input.scene_path);
 
-	am::scene_data_ &scene_data = state->am_state.scenes.data.back();
-	std::vector<am::mesh_handle_> &mesh_handles = state->am_state.mesh_handles;
-
-	uint32_t new_scene_idx = state->scenes_state.scenes.size;
+	const uint32_t new_scene_idx = state->scenes_state.scenes.size;
 	core::scene_ &scene = state->scenes_state.scenes.data[new_scene_idx];
 
 	// Create entity state
 	create_entity_state(scene.entities, scene_input.max_entities);
 
 	// Create entities
-	create_entities(scene.entities, scene_data, mesh_handles);
+	{
+		am::scene_data_ &scene_data = state->am_state.scenes.data.back();
+		std::vector<am::mesh_handle_> &mesh_handles =
+			state->am_state.mesh_handles;
+
+		create_entities(scene.entities, scene_data, mesh_handles);
+	}
 
 	// Add to engine state
 	// Get asset handle
@@ -401,8 +404,8 @@ void core::upload_models(MinE::engine_state_ *state,
 		.bytes = mesh_data->indices_bytes};
 
 	constexpr const uint32_t offsets = 0;
-	renderer::upload_models(state->rend_state, offsets, vertices, offsets,
-	                        indices);
+	renderer::upload_transforms(state->rend_state, offsets, vertices, offsets,
+	                            indices);
 }
 
 void core::upload_models_from_disk(MinE::engine_state_ *state,
@@ -486,7 +489,7 @@ void core::create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept
 	{
 		const bool is_allocated =
 			(out_copy.scenes.data[i]
-			     .entities.transform_storage.components.capacity != 0);
+		         .entities.transform_storage.components.capacity != 0);
 		if (is_allocated)
 		{
 			LOG("Copy has allocated mem, deleting it before creating new "
