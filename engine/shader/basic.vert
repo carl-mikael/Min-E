@@ -9,7 +9,7 @@ layout(location = ATTR_NORMAL) in vec3 vnormal;
 layout(location = ATTR_UV) in vec2 auv;
 layout(location = ATTR_INST_OFFSET) in vec3 vinstance_offset;
 
-layout(std140, binding = BLOCK_MATRICES) uniform Camera {
+layout(std140, binding = BLOCK_CAMERA) uniform Camera {
     mat4 projection;
     mat4 view;
 };

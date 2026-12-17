@@ -43,9 +43,9 @@ struct texture3D_
 	int width;
 	int height;
 	e_texture_format format;
-	// Nr of layers
-	uint32_t capacity;
-	uint32_t size;
+	// I think of each texture as a layer
+	uint32_t max_layer;
+	uint32_t layers_used;
 };
 
 struct float_view

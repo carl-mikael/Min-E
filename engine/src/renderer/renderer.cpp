@@ -259,7 +259,7 @@ renderer::camera_ renderer::create_matrix_ubo() noexcept
 	camera_ camera{.handle = ubo};
 	glNamedBufferStorage(ubo, 2 * M44Size, nullptr, GL_DYNAMIC_STORAGE_BIT);
 
-	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_MATRICES, ubo);
+	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_CAMERA, ubo);
 	return camera;
 }
 
@@ -346,8 +346,8 @@ void renderer::create_texture3D(const int width, const int height,
 	out_tex3d.width = width;
 	out_tex3d.height = height;
 	out_tex3d.format = format;
-	out_tex3d.size = 0;
-	out_tex3d.capacity = layers;
+	out_tex3d.layers_used = 0;
+	out_tex3d.max_layer = layers;
 
 	set_texture_params(out_tex3d.handle);
 
@@ -362,7 +362,7 @@ bool renderer::upload_texture(texture3D_ &tex3d, const uint32_t index,
                               const unsigned char *tex_data) noexcept
 {
 	// Layer is like index to a 2D texture in the 3D texture storage.
-	const bool index_in_range = index >= 0 && index < tex3d.capacity;
+	const bool index_in_range = index >= 0 && index < tex3d.max_layer;
 	GOODERT((index_in_range),
 	        "The layer is out of range of the storage, layer: " << index);
 	if (!index_in_range)
@@ -376,7 +376,7 @@ bool renderer::upload_texture(texture3D_ &tex3d, const uint32_t index,
 	glTextureSubImage3D(tex3d.handle, 0, 0, 0, index, tex3d.width, tex3d.height,
 	                    depth, GL_RGB, GL_UNSIGNED_BYTE, tex_data);
 
-	tex3d.size = MinEMath::max(index, tex3d.size);
+	tex3d.layers_used = MinEMath::max(index, tex3d.layers_used);
 
 	return true;
 }

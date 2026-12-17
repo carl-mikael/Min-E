@@ -22,7 +22,7 @@
 //  3. The same block reference in different shaders of the same program count
 //  as different references towards the tot.
 // Binding point
-#define BLOCK_MATRICES 0
+#define BLOCK_CAMERA 0
 #define BLOCK_MODELS 1
 #define BLOCK_TEXTURE_MAP 2
 
