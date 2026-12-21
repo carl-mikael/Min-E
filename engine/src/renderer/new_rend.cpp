@@ -4,6 +4,7 @@
 #include "glslSemantics.h"
 
 #include "glm/ext/matrix_float4x4.hpp"
+#include "macros.h"
 #include "new_rend.h"
 #include <cstdint>
 #include <glad/glad.h>
@@ -46,26 +47,110 @@ void allocate_new_storage(const uint32_t elements,
 	                     nullptr, (int32_t)e_storage_flag::open);
 }
 
+void create_vertex_storage(GLuint vao, const vertex *vertices,
+                           const uint32_t vertex_count,
+                           rend::storage_ &out_storage) noexcept
+{
+	create_new_storage(vertices, vertex_count, out_storage);
+
+	constexpr GLintptr position_offset = 0;
+	constexpr GLsizei stride = 8 * sizeof(float);
+
+	constexpr uint32_t vertices_slot = 0;
+	glVertexArrayVertexBuffer(vao, vertices_slot, out_storage.handle,
+	                          position_offset, stride);
+
+	glEnableVertexArrayAttrib(vao, ATTR_POS);
+	glVertexArrayAttribFormat(vao, ATTR_POS, 3, GL_FLOAT, GL_FALSE, 0);
+	glVertexArrayAttribBinding(vao, ATTR_POS, vertices_slot);
+
+	glEnableVertexArrayAttrib(vao, ATTR_NORMAL);
+	glVertexArrayAttribFormat(vao, ATTR_NORMAL, 3, GL_FLOAT, GL_FALSE,
+	                          3 * sizeof(float));
+	glVertexArrayAttribBinding(vao, ATTR_NORMAL, vertices_slot);
+
+	glEnableVertexArrayAttrib(vao, ATTR_UV);
+	glVertexArrayAttribFormat(vao, ATTR_UV, 2, GL_FLOAT, GL_FALSE,
+	                          6 * sizeof(float));
+	glVertexArrayAttribBinding(vao, ATTR_UV, vertices_slot);
+}
+
 } // namespace
 
+void rend::create_camera_storage(storage_ &out_camera) noexcept
+{
+	allocate_new_storage<float>(16 * 2, out_camera);
+}
+
+void rend::upload_projection(const storage_ &camera, const float *m44) noexcept
+{
+	glNamedBufferSubData(camera.handle, 0, 64, m44);
+}
+
+void rend::upload_view(const storage_ &camera, const float *m44) noexcept
+{
+	glNamedBufferSubData(camera.handle, 64, 64, m44);
+}
+
 void rend::create_world(
+	const vertex *vertices, const uint32_t vertex_count,
+	const uint32_t *indices, const uint32_t index_count,
 	const meshes_t nr_unique_meshes, const meshes_t nr_mesh_instances,
 	const uint32_t nr_model_instances, const meshes_t *transform_map_indices,
 	const rect_ *bounding_boxes, const draw_command_ *draw_commands,
-	const uint32_t nr_of_texture, const unsigned char *tex_data,
+	const uint32_t nr_of_texture, const unsigned char *tex_data_arr[],
 	world_ &out_world) noexcept
 {
+	// Vao
+	glGenVertexArrays(1, &out_world.vao_handle);
+	GLuint &vao = out_world.vao_handle;
+	glBindVertexArray(vao);
+
+	// Vertex & indices
+	create_vertex_storage(vao, vertices, vertex_count, out_world.vertices);
+	create_new_storage(indices, index_count, out_world.indices);
+
+	// Camera
+	create_camera_storage(out_world.camera);
+
+	//
 	allocate_texture_map_storage(nr_mesh_instances, out_world.texture_map);
+
 	create_transform_map_storage(nr_mesh_instances, transform_map_indices,
 	                             out_world.transform_map);
+
 	allocate_mesh_map_storage(nr_mesh_instances, out_world.mesh_map);
+
 	allocate_draw_map_storage(nr_mesh_instances, out_world.draw_map);
+
 	create_bounding_box_storage(nr_unique_meshes, bounding_boxes,
 	                            out_world.bounding_boxes);
+
 	create_draw_command_storage(nr_unique_meshes, draw_commands,
 	                            out_world.draw_commands);
+
+	LOG("Models: " << nr_model_instances);
 	allocate_transform_storage(nr_model_instances, out_world.transforms);
-	create_texture_storage(nr_of_texture, tex_data, out_world.textures);
+	LOG("Transform storage bytes: " << out_world.transforms.bytes_allocated);
+
+	create_texture_storage(nr_of_texture, tex_data_arr, out_world.textures);
+
+	glBindVertexArray(0);
+}
+
+void rend::use_world(const world_ &world) noexcept
+{
+	glBindVertexArray(world.vao_handle);
+	glVertexArrayElementBuffer(world.vao_handle, world.indices.handle);
+
+	bind_texture_map(world.texture_map);
+	bind_transform_map(world.transform_map);
+	bind_mesh_map(world.mesh_map);
+	bind_draw_map(world.draw_map);
+	bind_bounding_box_storage(world.bounding_boxes);
+	bind_draw_commands_storage(world.draw_commands);
+	bind_transform_storage(world.transforms);
+	bind_texture_storage(world.textures);
 }
 
 void rend::allocate_texture_map_storage(const meshes_t nr_of_meshes,
@@ -166,7 +251,7 @@ void rend::bind_transform_storage(const storage_ &storage) noexcept
 }
 
 void rend::create_texture_storage(const uint32_t nr_of_textures,
-                                  const unsigned char *tex_data_arr,
+                                  const unsigned char **tex_data_arr,
                                   storage_ &out_storage) noexcept
 {
 	glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &out_storage.handle);
@@ -185,9 +270,12 @@ void rend::create_texture_storage(const uint32_t nr_of_textures,
 	glTextureStorage3D(out_storage.handle, mipmaps, pixel_data, texture_size,
 	                   texture_size, nr_of_textures);
 
-	glTextureSubImage3D(out_storage.handle, 0, 0, 0, 0, texture_size,
-	                    texture_size, nr_of_textures, GL_RGB, GL_UNSIGNED_BYTE,
-	                    tex_data_arr);
+	for (uint32_t i{0}; i < nr_of_textures; ++i)
+	{
+		glTextureSubImage3D(out_storage.handle, 0, 0, 0, i, texture_size,
+		                    texture_size, 1, GL_RGB, GL_UNSIGNED_BYTE,
+		                    tex_data_arr[i]);
+	}
 
 	// This should only be useful as information on how much as been allocated
 	// to the GPU
@@ -199,7 +287,7 @@ void rend::bind_texture_storage(const storage_ &storage) noexcept
 	glBindTextureUnit(TEX3D, storage.handle);
 }
 
-void rend::draw(const storage_ &draw_commands) noexcept
+void rend::draw(const world_ &world) noexcept
 {
 	// BEFORE CALLING THIS FUNCTION
 	// - [ ] update dirty transforms mappings
@@ -216,9 +304,13 @@ void rend::draw(const storage_ &draw_commands) noexcept
 
 	const uint32_t draw_command_bytes = sizeof(rend::draw_command_);
 	const uint32_t nr_of_draw_commands =
-		(draw_commands.bytes_allocated / draw_command_bytes);
+		(world.draw_commands.bytes_allocated / draw_command_bytes);
+
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	// A draw call for every unique mesh, no matter if it's visible or not
 	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, (void *)0,
 	                            nr_of_draw_commands, draw_command_bytes);
+
+	// glBindVertexArray(0);
 }

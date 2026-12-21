@@ -31,6 +31,13 @@ struct storage_
 // "New" scene_
 struct world_
 {
+	uint32_t vao_handle;
+
+	storage_ vertices;
+	storage_ indices;
+
+	storage_ camera;
+
 	// InstanceIdx -> textureIdx
 	storage_ texture_map;
 	// InstanceIdx -> transformIdx(/ModelIdx)
@@ -53,15 +60,21 @@ struct world_
 	storage_ textures;
 };
 
+void create_camera_storage(storage_ &out_camera) noexcept;
+void upload_projection(const storage_ &camera, const float *m44) noexcept;
+void upload_view(const storage_ &camera, const float *m44) noexcept;
+
 // Allocate all storages. Upload static data.
-void create_world(const meshes_t nr_unique_meshes,
-                  const meshes_t nr_mesh_instances,
-                  const uint32_t nr_model_instances,
-                  const meshes_t *transform_map_indices,
-                  const rect_ *bounding_boxes,
-                  const draw_command_ *draw_commands,
-                  const uint32_t nr_of_texture, const unsigned char *tex_data,
-                  world_ &out_world) noexcept;
+void create_world(
+	const vertex *vertices, const uint32_t vertex_count,
+	const uint32_t *indices, const uint32_t index_count,
+	const meshes_t nr_unique_meshes, const meshes_t nr_mesh_instances,
+	const uint32_t nr_model_instances, const meshes_t *transform_map_indices,
+	const rect_ *bounding_boxes, const draw_command_ *draw_commands,
+	const uint32_t nr_of_texture, const unsigned char *tex_data_arr[],
+	world_ &out_world) noexcept;
+
+void use_world(const world_ &world) noexcept;
 
 // nr_of_meshes = total number of meshes to be drawn (cube, cube, trunk, leaves)
 // nr_of_unique_meshes = number of different meshes (cube, trunk, leaves)
@@ -119,12 +132,12 @@ void bind_transform_storage(const storage_ &storage) noexcept;
 
 // Uses: format = RGBA8, width = 1024, height = 1024
 void create_texture_storage(const uint32_t nr_of_textures,
-                            const unsigned char *tex_data,
+                            const unsigned char **tex_data_arr,
                             storage_ &out_storage) noexcept;
 
 void bind_texture_storage(const storage_ &storage) noexcept;
 
-void draw(const storage_ &draw_commands) noexcept;
+void draw(const world_ &world) noexcept;
 
 } // namespace rend
 

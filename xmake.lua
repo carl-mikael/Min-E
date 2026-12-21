@@ -113,6 +113,21 @@ target(game_logic_dll_name)
     --     os.cp("$(projectdir)/game1/", target:targetdir())
     -- end)
 
+target("game2")
+    set_languages("c++20")
+    set_kind("binary")
+    add_deps("Min-E")
+    add_files("game2/src/**.cpp")
+
+    add_packages("glm")
+
+set_rundir("$(projectdir)/game2")
+
+    after_build( function (target)
+        os.cp("$(projectdir)/game2/asset/", target:targetdir())
+    end)
+
+
 target("Game")
     set_languages("c++20")
     set_kind("binary")
