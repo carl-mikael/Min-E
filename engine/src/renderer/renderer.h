@@ -66,7 +66,7 @@ struct handle_
 	uint32_t id;
 };
 
-struct draw_command
+struct draw_command_
 {
 	uint32_t index_count;
 	uint32_t instance_count;
@@ -77,7 +77,7 @@ struct draw_command
 
 struct command_view_
 {
-	const draw_command *data;
+	const draw_command_ *data;
 	const size_t bytes;
 };
 
@@ -89,6 +89,13 @@ struct commands_
 };
 
 struct transforms_
+{
+	uint32_t handle;
+	uint32_t capacity;
+	uint32_t size;
+};
+
+struct transform_map_
 {
 	uint32_t handle;
 	uint32_t capacity;
@@ -123,8 +130,8 @@ struct vertex_attr_data_
 struct scene_
 {
 	texture_map_ tex_map;
+	transform_map_ transform_map;
 	transforms_ transforms;
-	instance_offsets_ instance_offsets;
 	commands_ commands;
 };
 
@@ -166,15 +173,14 @@ struct scene_input_
 	uint32_t transforms_cap;
 	uint32_t commands_cap;
 	uint32_t texture_cap;
-	uint32_t instance_offsets_cap;
 };
 
 struct scene_data_
 {
 	uint_view_ tex;
+	uint_view_ transform_map;
 	float_view transforms;
 	command_view_ commands;
-	float_view instance_offsets;
 };
 
 void copy_scene(scene_ *dst, scene_ *src) noexcept;
@@ -198,10 +204,15 @@ void upload_view(camera_ camera, const float *m44) noexcept;
 [[nodiscard]]
 camera_ create_matrix_ubo() noexcept;
 
+void create_transform_map(const size_t nr_bytes, const uint32_t *indices,
+                          transform_map_ &out_tex_map) noexcept;
+
 void create_texture_map(const uint32_t layers,
-                        texture_map_ &out_tex_map) noexcept;
+                        texture_map_ &out_transform_map) noexcept;
 
 void use_texture_map(const texture_map_ &in_tex_map) noexcept;
+
+void use_transform_map(const transform_map_ &transform_map) noexcept;
 
 void set_texture_map_data(texture_map_ &tex_map, const size_t bytes,
                           const uint32_t *data) noexcept;
@@ -265,10 +276,9 @@ bool add_instance_offset_attr(const handle_ &handle_, slot_ &slots_used,
 
 // For now this also "sets"/"creates" the rend_state. I.e. it sets the vao,
 // vbo, ebo, slots...
-void upload_transforms(state_ &state, const uint32_t vertices_offset,
-                       const float_view &vertices,
-                       const uint32_t indices_offset,
-                       const uint_view_ &indices) noexcept;
+void upload_meshes(state_ &state, const uint32_t vertices_offset,
+                   const float_view &vertices, const uint32_t indices_offset,
+                   const uint_view_ &indices) noexcept;
 
 void draw_scene(const scene_ &scene) noexcept;
 
@@ -282,6 +292,6 @@ void use_shader(const shader_program shader_prog) noexcept;
 
 void delete_shader(shader_program shader_prog) noexcept;
 
-void use_scene(state_ &rend_state, scene_ &scene) noexcept;
+void use_scene(scene_ &scene) noexcept;
 
 } // namespace renderer

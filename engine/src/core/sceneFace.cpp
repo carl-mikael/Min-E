@@ -4,6 +4,7 @@
 #include "../minE.h"
 #include "../renderer/renderer.h"
 #include "../util/ecs.h"
+#include "sceneGraph/sceneGraph.h"
 
 #ifdef EDITOR
 #include "../../editor/src/editor.h"
@@ -81,13 +82,13 @@ core::mesh_comp
 core::create_mesh_comp(const am::mesh_handle_ *model_handle) noexcept
 {
 	core::mesh_comp mesh{};
-	GOODERT((sizeof(core::mesh_comp) == sizeof(renderer::draw_command)),
+	GOODERT((sizeof(core::mesh_comp) == sizeof(renderer::draw_command_)),
 	        "Needs to match size");
-	GOODERT((alignof(core::mesh_comp) == alignof(renderer::draw_command)),
+	GOODERT((alignof(core::mesh_comp) == alignof(renderer::draw_command_)),
 	        "Needs to match size");
-	new (mesh.value) renderer::draw_command{model_handle->index_count, 1,
-	                                        model_handle->first_index,
-	                                        model_handle->base_vertex, 0};
+	new (mesh.value) renderer::draw_command_{model_handle->index_count, 1,
+	                                         model_handle->first_index,
+	                                         model_handle->base_vertex, 0};
 	return mesh;
 }
 
@@ -137,7 +138,7 @@ void core::hide_entity(core::entity_state_ &entity_state,
 	      "Couldn't get transform comp");
 	*transform = glm::mat4{0};
 
-	renderer::draw_command *mesh{};
+	renderer::draw_command_ *mesh{};
 	CHECK(ecs::get_component_chill(entity_state.mesh_storage, *entity,
 	                               sizeof(core::mesh_comp), (void **)&mesh),
 	      "Failed getting mesh comp");
@@ -202,8 +203,7 @@ void core::add_scene(MinE::engine_state_ *state,
 			scene.entities.transform_storage.components.capacity),
 		static_cast<uint32_t>(scene.entities.mesh_storage.components.capacity),
 		static_cast<uint32_t>(
-			scene.entities.texture_storage.components.capacity),
-		instance_cap};
+			scene.entities.texture_storage.components.capacity)};
 	renderer::scene_ &new_rend_scene = scene.rend_data;
 	renderer::create_scene(rend_scene_inp, new_rend_scene);
 
@@ -244,7 +244,7 @@ void core::set_scene_from_handle(MinE::engine_state_ *state,
 		state->scenes_state.scenes.data[state->scenes_state.current.index];
 
 	renderer::scene_ &rend_scene = current_scene.rend_data;
-	renderer::use_scene(state->rend_state, rend_scene);
+	renderer::use_scene(rend_scene);
 }
 
 // void core::reload_current_scene(MinE::engine_state_ *state) noexcept
@@ -270,9 +270,7 @@ void core::upload_scene_data(scene_ &scene) noexcept
 {
 	// -- Get entity storages
 	ecs::storage &transform_storage = scene.entities.transform_storage;
-
 	ecs::storage &mesh_storage = scene.entities.mesh_storage;
-
 	ecs::storage &texture_storage = scene.entities.texture_storage;
 
 	// -- Create rend scene info for upload: Begin
@@ -280,29 +278,23 @@ void core::upload_scene_data(scene_ &scene) noexcept
 		reinterpret_cast<tex_t *>(texture_storage.components.buffer),
 		texture_storage.components.capacity};
 
+	std::vector<uint32_t> transform_map{0, 1, 1, 2, 2};
+	renderer::uint_view_ transform_map_view{
+		&transform_map.front(),
+		transform_map.size() * sizeof(uint32_t),
+	};
+
 	renderer::float_view models_matrices_view{
 		.data = (float *)transform_storage.components.buffer,
 		.bytes = transform_storage.components.base};
 
 	renderer::command_view_ commands_view{
-		reinterpret_cast<renderer::draw_command *>(
+		reinterpret_cast<renderer::draw_command_ *>(
 			mesh_storage.components.buffer),
 		mesh_storage.components.base};
 
-	// TEMP BEGIN: Reupload inst offsets. This should be saved somewhere
-	// instead.
-	LOG("ERROR! TEMP: uploading instance offsets");
-	const size_t nr_instance_offsets =
-		(mesh_storage.bookkeeping.capacity / sizeof(decltype(ecs::entity::id)));
-	const size_t instance_cap = nr_instance_offsets * sizeof(glm::vec3);
-	// Create offsets, only zeros
-	std::vector<glm::vec3> instance_offsets(nr_instance_offsets, glm::vec3{0});
-	renderer::float_view instance_offsets_view{
-		glm::value_ptr(instance_offsets.front()), instance_cap};
-	// TEMP END
-
-	renderer::scene_data_ rend_scene_data{tex_view, models_matrices_view,
-	                                      commands_view, instance_offsets_view};
+	renderer::scene_data_ rend_scene_data{tex_view, transform_map_view,
+	                                      models_matrices_view, commands_view};
 
 	// -- Upload the data
 	renderer::upload_scene(rend_scene_data, scene.rend_data);
@@ -354,7 +346,7 @@ bool core::write_scene(const char *const in_scene_file,
 		                         sizeof(core::transform_comp),
 		                         (void **)&transform);
 
-		renderer::draw_command *mesh{};
+		renderer::draw_command_ *mesh{};
 		ecs::get_component_chill(scene.entities.mesh_storage, entity,
 		                         sizeof(core::mesh_comp), (void **)&mesh);
 
@@ -404,8 +396,8 @@ void core::upload_models(MinE::engine_state_ *state,
 		.bytes = mesh_data->indices_bytes};
 
 	constexpr const uint32_t offsets = 0;
-	renderer::upload_transforms(state->rend_state, offsets, vertices, offsets,
-	                            indices);
+	renderer::upload_meshes(state->rend_state, offsets, vertices, offsets,
+	                        indices);
 }
 
 void core::upload_models_from_disk(MinE::engine_state_ *state,
@@ -415,13 +407,43 @@ void core::upload_models_from_disk(MinE::engine_state_ *state,
 	am::mesh_data_ mesh_data{};
 	LOG("About to load models");
 	am::load_models(files, file_count, mesh_data, state->am_state);
+
+	std::vector<rect_> bounding_boxes(state->am_state.mesh_handles.size());
+	for (uint32_t i{0}; i < state->am_state.mesh_handles.size(); ++i)
+	{
+		const auto &mesh_handle = state->am_state.mesh_handles[i];
+		bounding_boxes[i] =
+			sceneGraph::get_aabb(&mesh_data.vertices[mesh_handle.base_vertex],
+		                         mesh_handle.vertex_count);
+	}
+
+	// Problems with calling rend::create_world here
+	// 1. Objects haven't been placed/created in the world as this is where we
+	// are loading them.
+	//
+	// What do we need from here?
+	// 1. aabbs.
+
+	// Do we want to upload models right away after?
+	//
+
+	// Transform array, e per model
+	// Transform Map, mesh to model transform
+	// Nr Unique meshes
+	// Nr Mesh instances
+	// Nr Model instances
+	const size_t model_instances = state->am_state.model_handles.size();
+	const size_t unique_meshes = state->am_state.mesh_handles.size();
+
+	// const size_t mesh_instances = state->am_state.
+
 	LOG("Loaded models, about to upload them");
 	core::upload_models(state, &mesh_data);
 	LOG("Uploaded models, np");
 }
 
-void core::load_textures(MinE::engine_state_ *state, const char *textures[],
-                         const uint32_t texture_count) noexcept
+void core::upload_textures(MinE::engine_state_ *state, const char *textures[],
+                           const uint32_t texture_count) noexcept
 {
 	std::vector<const unsigned char *> texures_data(texture_count);
 	am::load_textures(state->am_state, textures, texture_count,
@@ -431,6 +453,85 @@ void core::load_textures(MinE::engine_state_ *state, const char *textures[],
 	                          &texures_data.front(), texture_count);
 
 	am::free_textures(&texures_data.front(), texture_count);
+}
+
+void core::upload_assets(MinE::engine_state_ *state,
+                         const char *const model_files[],
+                         const uint32_t model_count,
+                         const char *const textures[],
+                         const uint32_t texture_count) noexcept
+{
+	// Models
+	am::mesh_data_ mesh_data{};
+	LOG("About to load models");
+	am::load_models(model_files, model_count, mesh_data, state->am_state);
+
+	LOG("Loaded models, about to upload them");
+	core::upload_models(state, &mesh_data);
+	LOG("Uploaded models, np");
+
+	// Textures. Free at end of function
+	std::vector<const unsigned char *> texures_data(texture_count);
+	am::load_textures(state->am_state, textures, texture_count,
+	                  &texures_data.front());
+
+	renderer::upload_textures(state->rend_state.tex_storage, 0,
+	                          &texures_data.front(), texture_count);
+
+	// --- Rend
+	const size_t nr_unique_meshes = state->am_state.mesh_handles.size();
+	LOG("Unique meshes: " << nr_unique_meshes);
+
+	std::vector<rect_> bounding_boxes(nr_unique_meshes);
+	std::vector<uint32_t> transform_map(nr_unique_meshes);
+	std::vector<renderer::draw_command_> draw_commands(nr_unique_meshes);
+
+	size_t model_handle_idx = 0;
+	size_t model_mesh_count = 0;
+	for (uint32_t i{0}; i < state->am_state.mesh_handles.size(); ++i)
+	{
+		const auto &mesh_handle = state->am_state.mesh_handles[i];
+
+		// Bounding box
+		bounding_boxes[i] =
+			sceneGraph::get_aabb(&mesh_data.vertices[mesh_handle.base_vertex],
+		                         mesh_handle.vertex_count);
+
+		// Transform map
+		const am::model_handle_ &model_handle =
+			state->am_state.model_handles[model_handle_idx];
+
+		transform_map[i] = model_handle_idx;
+
+		++model_mesh_count;
+		if (model_mesh_count >= model_handle.mesh_count)
+		{
+			model_mesh_count = 0;
+			++model_handle_idx;
+		}
+
+		// Draw commands
+		draw_commands[i] = {mesh_handle.index_count, 1, mesh_handle.first_index,
+		                    mesh_handle.base_vertex, i};
+
+		LOG("eoloop");
+	}
+
+	const size_t model_instances = state->am_state.model_handles.size();
+
+	LOG("Create world");
+	// rend::create_world(&mesh_data.vertices.front(),
+	// mesh_data.vertices.size(),
+	//                    &mesh_data.indices.front(), mesh_data.indices.size(),
+	//                    nr_unique_meshes, nr_unique_meshes, model_instances,
+	//                    &transform_map.front(), &bounding_boxes.front(),
+	//                    &draw_commands.front(), texture_count,
+	//                    &texures_data.front(), out_world);
+
+	LOG("Free textures");
+	am::free_textures(&texures_data.front(), texture_count);
+
+	LOG("Upload assets done");
 }
 
 void core::delete_scenes(scenes_ *scenes) noexcept

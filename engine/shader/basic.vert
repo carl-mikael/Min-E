@@ -14,7 +14,13 @@ layout(std140, binding = BLOCK_CAMERA) uniform Camera {
 };
 
 layout(std140, binding = BLOCK_TRANSFORMS) uniform Transforms {
-    mat4 transforms[UBO_MAX_SIZE / MAT4_SIZE];
+    // Just a number out my ass. @TODO: Build the number needed at runtime
+    mat4 transforms[UBO_MAX_SIZE / MAT4_SIZE / 2];
+};
+
+layout(std140, binding = BLOCK_TRANSFORM_MAP) uniform TransformMap {
+    // Just a number out my ass. @TODO: Build the number needed at runtime
+    uvec4 transform_map[UBO_MAX_SIZE / MAT4_SIZE];
 };
 
 layout(std140, binding = BLOCK_TEXTURE_MAP) uniform TextureMap {
@@ -23,10 +29,15 @@ layout(std140, binding = BLOCK_TEXTURE_MAP) uniform TextureMap {
 
 void main()
 {
-    // gl_Position = projection * view * model * pos;
-    gl_Position = projection * view * transforms[gl_DrawID] * vec4(vpos, 1.0);
-    world_pos = vec3(transforms[gl_DrawID] * vec4(vpos, 1.0));
+    uint transform_idx = transform_map[gl_DrawID >> 2][gl_DrawID % 4];
+    mat4 transform = transforms[transform_idx];
+    gl_Position = projection * view * transform * vec4(vpos, 1.0);
+
+    // Used for light dir
+    world_pos = vec3(transform * vec4(vpos, 1.0));
+
     normal = vnormal;
     uv = auv;
+
     texture_idx = (texture_map[gl_DrawID >> 2][gl_DrawID % 4]);
 }

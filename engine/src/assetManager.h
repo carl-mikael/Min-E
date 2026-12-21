@@ -31,6 +31,7 @@ struct mesh_handle_
 	uint32_t index_count;
 	uint32_t first_index;
 	uint32_t base_vertex;
+	uint32_t vertex_count;
 };
 
 using mesh_id_t = uint32_t;
@@ -89,6 +90,7 @@ struct am_state_
 {
 	std::vector<mesh_handle_> mesh_handles;
 	std::vector<model_handle_> model_handles;
+	std::vector<rect_> bounding_boxes;
 	// MeshIdx to TextureIdx
 	std::vector<uint32_t> mesh_to_texture;
 	std::vector<file_> model_files;

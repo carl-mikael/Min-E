@@ -1,7 +1,5 @@
 #include "game1.h"
 
-#include "renderer/new_rend.h"
-
 #include "core/sceneFace.h"
 #include "input/gInput.h"
 #include "macros.h"
@@ -97,7 +95,7 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 		"asset/model/bamboo.jpg",
 		"asset/model/panel.jpg",
 	};
-	core::load_textures(state, textures, std::size(textures));
+	core::upload_textures(state, textures, std::size(textures));
 
 	core::scene_input_ scene_input{"asset/scene/written.sid", 100, 0};
 
@@ -146,7 +144,7 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	                         (double)state->pf_state.window.height / 2);
 
 	renderer::command_view_ commands_view{
-		reinterpret_cast<renderer::draw_command *>(
+		reinterpret_cast<renderer::draw_command_ *>(
 			scene.entities.mesh_storage.components.buffer),
 		scene.entities.mesh_storage.components.base};
 	renderer::set_draw_commands(commands_view, scene.rend_data.commands);

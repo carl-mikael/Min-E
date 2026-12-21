@@ -68,15 +68,15 @@ constexpr void build_extremes(extremes_ &extremes,
 
 } // namespace
 
-constexpr rect_ sceneGraph::get_aabb(const vertex *const vertices,
-                                     const uint32_t vertex_count) noexcept
+rect_ sceneGraph::get_aabb(const vertex *const vertices,
+                           const uint32_t vertex_count) noexcept
 {
 	const extremes_ extremes = get_extremes(vertices, vertex_count);
 	return convert_to_rect(extremes);
 }
 
-constexpr rect_ sceneGraph::get_combined_aabb(const rect_ *const abbs,
-                                              uint32_t abbs_count) noexcept
+rect_ sceneGraph::get_combined_aabb(const rect_ *const abbs,
+                                    uint32_t abbs_count) noexcept
 {
 	extremes_ extremes{};
 

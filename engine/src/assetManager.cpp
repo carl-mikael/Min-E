@@ -43,7 +43,6 @@ bool load_asset(const char *const file, am::mesh_data_ &out_mesh_data,
 		return false;
 	}
 
-	// int model_base_index{0};
 	for (uint32_t mesh_idx{0}; mesh_idx < scene_node->mNumMeshes; ++mesh_idx)
 	{
 		am::mesh_handle_ mesh_handle{};
@@ -88,14 +87,11 @@ bool load_asset(const char *const file, am::mesh_data_ &out_mesh_data,
 			}
 		}
 
-		// If it has multiple meshes we need to count to offset the index value
-		// model_base_index += ai_mesh->mNumVertices;
-
 		mesh_handle.index_count =
 			out_mesh_data.indices.size() - mesh_handle.first_index;
-
+		mesh_handle.vertex_count =
+			out_mesh_data.vertices.size() - mesh_handle.base_vertex;
 		mesh_handles.push_back(mesh_handle);
-
 		++model_handle.mesh_count;
 	}
 
@@ -196,10 +192,6 @@ void load_model_file(const char *const file, am::mesh_data_ &out_mesh_data,
                      std::vector<am::mesh_handle_> &mesh_handles,
                      std::vector<am::model_handle_> &model_handles) noexcept
 {
-	// am::mesh_handle_ &mh = mesh_handles[mesh_handle_idx];
-	// mh.first_index = static_cast<uint32_t>(out_mesh_data.indices.size());
-	// mh.base_vertex = static_cast<uint32_t>(out_mesh_data.vertices.size());
-
 	am::model_handle_ model_handle{};
 	// We have not yet pushed this model, so it gets idx = size
 	model_handle.first_mesh_handle_idx = mesh_handles.size();
@@ -207,9 +199,6 @@ void load_model_file(const char *const file, am::mesh_data_ &out_mesh_data,
 	load_asset(file, out_mesh_data, mesh_handles, model_handle);
 
 	model_handles.push_back(model_handle);
-
-	// mh.index_count =
-	// 	static_cast<uint32_t>(out_mesh_data.indices.size() - mh.first_index);
 }
 
 constexpr void set_bytes(am::mesh_data_ &mesh_data) noexcept

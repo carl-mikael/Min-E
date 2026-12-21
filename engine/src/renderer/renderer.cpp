@@ -162,20 +162,15 @@ void renderer::create_scene_copy(scene_ *src, scene_ &out_copy) noexcept
 {
 	// out_copy = *src;
 	scene_input_ copy_inp{src->transforms.capacity, src->commands.capacity,
-	                      src->tex_map.capacity,
-	                      src->instance_offsets.capacity};
+	                      src->tex_map.capacity};
 	create_scene(copy_inp, out_copy);
 
 	out_copy.commands.size = src->commands.size;
-	out_copy.instance_offsets.size = src->commands.size;
 	out_copy.transforms.size = src->transforms.size;
 	out_copy.tex_map.size = src->tex_map.size;
 
 	glCopyNamedBufferSubData(src->commands.handle, out_copy.commands.handle, 0,
 	                         0, src->commands.size);
-	glCopyNamedBufferSubData(src->instance_offsets.handle,
-	                         out_copy.instance_offsets.handle, 0, 0,
-	                         src->instance_offsets.size);
 	glCopyNamedBufferSubData(src->transforms.handle, out_copy.transforms.handle,
 	                         0, 0, src->transforms.size);
 	glCopyNamedBufferSubData(src->tex_map.handle, out_copy.tex_map.handle, 0, 0,
@@ -187,10 +182,6 @@ void renderer::delete_scene(scene_ *scene) noexcept
 	glDeleteBuffers(1, &scene->commands.handle);
 	scene->commands.capacity = 0;
 	scene->commands.size = 0;
-
-	glDeleteBuffers(1, &scene->instance_offsets.handle);
-	scene->instance_offsets.capacity = 0;
-	scene->instance_offsets.size = 0;
 
 	glDeleteBuffers(1, &scene->transforms.handle);
 	scene->transforms.capacity = 0;
@@ -263,6 +254,19 @@ renderer::camera_ renderer::create_matrix_ubo() noexcept
 	return camera;
 }
 
+void renderer::create_transform_map(const size_t nr_bytes,
+                                    const uint32_t *indices,
+                                    transform_map_ &out_transform_map) noexcept
+{
+	glCreateBuffers(1, &out_transform_map.handle);
+	glNamedBufferStorage(out_transform_map.handle, nr_bytes, indices, 0);
+
+	out_transform_map.size = nr_bytes;
+	// The capacity of this storage, but could be different from what the shader
+	// can receive
+	out_transform_map.capacity = nr_bytes;
+}
+
 void renderer::create_texture_map(const uint32_t layers,
                                   texture_map_ &out_tex_map) noexcept
 {
@@ -278,6 +282,12 @@ void renderer::create_texture_map(const uint32_t layers,
 void renderer::use_texture_map(const texture_map_ &in_tex_map) noexcept
 {
 	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TEXTURE_MAP, in_tex_map.handle);
+}
+
+void renderer::use_transform_map(const transform_map_ &transform_map) noexcept
+{
+	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_TRANSFORM_MAP,
+	                 transform_map.handle);
 }
 
 void renderer::set_texture_map_data(texture_map_ &tex_map, const size_t bytes,
@@ -559,10 +569,10 @@ bool renderer::create_instance_offsets(const uint32_t capacity,
 // 		instance_offsets_handle.handle, 0, 3 * sizeof(float));
 // }
 
-void renderer::upload_transforms(state_ &state, const uint32_t vertices_offset,
-                                 const float_view &vertices,
-                                 const uint32_t indices_offset,
-                                 const uint_view_ &indices) noexcept
+void renderer::upload_meshes(state_ &state, const uint32_t vertices_offset,
+                             const float_view &vertices,
+                             const uint32_t indices_offset,
+                             const uint_view_ &indices) noexcept
 {
 	LOG("About to upload vertices!");
 	// vertices
@@ -597,9 +607,9 @@ void renderer::draw_scene(const scene_ &scene) noexcept
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	const int32_t nr_commands =
-		scene.commands.size / sizeof(renderer::draw_command);
+		scene.commands.size / sizeof(renderer::draw_command_);
 	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, (void *)0,
-	                            nr_commands, sizeof(renderer::draw_command));
+	                            nr_commands, sizeof(renderer::draw_command_));
 }
 
 void renderer::create_state(state_ &out_state) noexcept
@@ -686,8 +696,6 @@ void renderer::create_scene(const scene_input_ &scene_input,
 	create_texture_map(scene_input.texture_cap, out_scene.tex_map);
 	create_transforms(scene_input.transforms_cap, out_scene.transforms);
 	create_draw_commands(scene_input.commands_cap, out_scene.commands);
-	create_instance_offsets(scene_input.instance_offsets_cap,
-	                        out_scene.instance_offsets);
 }
 
 void renderer::upload_scene(const scene_data_ &scene_data,
@@ -695,9 +703,10 @@ void renderer::upload_scene(const scene_data_ &scene_data,
 {
 	set_texture_map_data(scene.tex_map, scene_data.tex.bytes,
 	                     scene_data.tex.data);
+	create_transform_map(scene_data.transform_map.bytes,
+	                     scene_data.transform_map.data, scene.transform_map);
 	set_transforms(scene_data.transforms, scene.transforms);
 	set_draw_commands(scene_data.commands, scene.commands);
-	set_instance_offsets(scene_data.instance_offsets, scene.instance_offsets);
 }
 
 void renderer::use_shader(const shader_program shader_prog) noexcept
@@ -710,10 +719,10 @@ void renderer::delete_shader(shader_program shader_prog) noexcept
 	glDeleteProgram(shader_prog.program);
 }
 
-void renderer::use_scene(state_ &rend_state, scene_ &scene) noexcept
+void renderer::use_scene(scene_ &scene) noexcept
 {
 	renderer::use_texture_map(scene.tex_map);
+	renderer::use_transform_map(scene.transform_map);
 	renderer::use_transforms(scene.transforms);
 	renderer::use_draw_commands(scene.commands);
-	// renderer::use_instance_offsets(rend_state, scene.instance_offsets);
 }
