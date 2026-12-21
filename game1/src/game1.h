@@ -1,6 +1,7 @@
 #pragma once
 
 #include "input/input.h"
+#include "renderer/new_rend.h"
 #include "renderer/renderer.h"
 
 #include "glm/ext/matrix_float4x4.hpp"
@@ -55,6 +56,7 @@ struct game_state_
 		} recording;
 	} *input; // keeping input state persistant between copies/engine state
 
+	rend::world_ storages;
 	player_ player1;
 	renderer::camera_ camera;
 	input::action_owner no_record;

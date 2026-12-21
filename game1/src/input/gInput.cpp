@@ -42,4 +42,9 @@ void game1::bind_inputs(input::action_owner player1,
 	                          (state_idx)input_state::HotReloadLogic,
 	                          action_effect::Toggle, key_state::Up};
 	bind(key::P, hot_reload_logic);
+
+	meta_key exit{no_record, (key_state_t)key_state::Pressed,
+	              (state_idx)input_state::Exit, action_effect::Toggle,
+	              key_state::Up};
+	bind(key::ESC, exit);
 }

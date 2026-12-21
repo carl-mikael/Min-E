@@ -1,10 +1,12 @@
 #include "game1.h"
 
 #include "core/sceneFace.h"
+#include "glm/ext/matrix_float4x4.hpp"
 #include "input/gInput.h"
 #include "macros.h"
 #include "minE.h"
 #include "platform/platform.h"
+#include "renderer/new_rend.h"
 #include "renderer/renderer.h"
 #include "util/ecs.h"
 
@@ -81,7 +83,7 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 
 	m_gs(state).no_record = input::get_new_owner();
 
-#pragma region new_shit
+#pragma region gpu_driven_start
 	const char *models[]{
 		"asset/model/cube.obj",
 		"asset/model/tree.obj",
@@ -97,25 +99,91 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	};
 	core::upload_textures(state, textures, std::size(textures));
 
-	core::scene_input_ scene_input{"asset/scene/written.sid", 100, 0};
+	struct objects_
+	{
+		std::vector<glm::mat4> transforms{};
+		std::vector<uint32_t> model_indices{};
+	} objects;
+	constexpr uint32_t object_count = std::size(models);
+	objects.transforms = std::vector<glm::mat4>(object_count);
+	objects.model_indices = std::vector<uint32_t>(object_count);
 
-	core::scene_handle_ scene_handle{};
-	core::add_scene(state, scene_input, scene_handle);
-	// Set scene to first scene
-	core::set_scene_from_handle(state, scene_handle);
+	for (uint32_t i{0}; i < object_count; ++i)
+	{
+		objects.transforms[i] = glm::translate(
+			glm::mat4{1}, glm::vec3{3.0f * (float)i - 8.0f, 0.0f, 0.0f});
+
+		objects.model_indices[i] = i;
+	}
+
+	// use objects to create instances, which are meshes
+
+	struct instances_
+	{
+		std::vector<uint32_t> texture_map{};
+		std::vector<uint32_t> transform_map{};
+		std::vector<uint32_t> mesh_map{};
+	} instances{};
+
+	std::vector<rend::draw_command_> draw_commands{};
+	uint32_t mesh_count{0};
+	for (uint32_t i{0}; i < object_count; ++i)
+	{
+		const auto &model_handle = state->am_state.model_handles[i];
+		for (uint32_t j{0}; j < model_handle.mesh_count; ++j)
+		{
+			// Draw command
+			const auto &mesh_handle =
+				state->am_state
+					.mesh_handles[model_handle.first_mesh_handle_idx + j];
+			rend::draw_command_ draw_command{mesh_handle.index_count, 1,
+			                                 mesh_handle.first_index,
+			                                 mesh_handle.base_vertex, 0};
+
+			draw_commands.push_back(draw_command);
+
+			// Texture
+			instances.texture_map.push_back(i);
+
+			// Transform map
+			instances.transform_map.push_back(i);
+
+			// Mesh map
+			instances.mesh_map.push_back(mesh_count);
+			++mesh_count;
+		}
+	}
+
+	rend::world_ &storages = game_state.storages;
+	const uint32_t nr_of_unique_meshes = draw_commands.size();
+	const uint32_t nr_of_meshes = draw_commands.size();
+	const uint32_t nr_of_models_in_the_world = std::size(models);
+	rend::allocate_texture_map_storage(nr_of_meshes, storages.texture_map);
+	rend::set_texture_map_data(storages.texture_map,
+	                           instances.texture_map.data());
+	rend::bind_texture_map(storages.texture_map);
+
+	rend::create_transform_map_storage(
+		nr_of_meshes, instances.transform_map.data(), storages.transform_map);
+	rend::bind_transform_map(storages.transform_map);
+
+	rend::allocate_mesh_map_storage(nr_of_meshes, storages.mesh_map);
+	rend::set_mesh_map_data(storages.mesh_map, instances.mesh_map.data());
+	rend::bind_mesh_map(storages.mesh_map);
+
+	rend::create_draw_command_storage(nr_of_unique_meshes, draw_commands.data(),
+	                                  storages.draw_commands);
+	rend::bind_draw_commands_storage(storages.draw_commands);
+
+	rend::allocate_transform_storage(nr_of_models_in_the_world,
+	                                 storages.transforms);
+	rend::set_transform_data(storages.transforms,
+	                         glm::value_ptr(objects.transforms.front()));
+	rend::bind_transform_storage(storages.transforms);
+#pragma endregion
 
 	game_state.player1 = game1::player_{input::get_new_owner(), glm::mat4{1},
 	                                    glm::vec2{0}, 20.0f, 1.0f};
-
-	core::scene_ scene{};
-	core::get_current_scene(state->scenes_state, scene);
-	const auto &am_scene =
-		am::get_scene(state->am_state, {scene.am_handle.value});
-	glm::vec3 player1_translation{};
-	std::memcpy(glm::value_ptr(player1_translation), am_scene.start_pos,
-	            sizeof(am_scene.start_pos));
-	game_state.player1.transform =
-		glm::translate(game_state.player1.transform, player1_translation);
 
 	constexpr float near_plane{0.1f}, far_plane{100.0f};
 	constexpr float fov{glm::radians(45.0f)};
@@ -131,7 +199,6 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	                             glm::vec3{0, 1, 0});
 
 	renderer::upload_view(game_state.camera, glm::value_ptr(view));
-#pragma endregion
 
 	platform::set_cursor_mode(state->pf_state.window,
 	                          platform::cursor_mode::Hidden);
@@ -143,16 +210,16 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	                         (double)state->pf_state.window.width / 2,
 	                         (double)state->pf_state.window.height / 2);
 
-	renderer::command_view_ commands_view{
-		reinterpret_cast<renderer::draw_command_ *>(
-			scene.entities.mesh_storage.components.buffer),
-		scene.entities.mesh_storage.components.base};
-	renderer::set_draw_commands(commands_view, scene.rend_data.commands);
+	// renderer::command_view_ commands_view{
+	// 	reinterpret_cast<renderer::draw_command_ *>(
+	// 		scene.entities.mesh_storage.components.buffer),
+	// 	scene.entities.mesh_storage.components.base};
+	// renderer::set_draw_commands(commands_view, scene.rend_data.commands);
 
-	renderer::set_texture_map_data(
-		scene.rend_data.tex_map, scene.entities.texture_storage.components.base,
-		reinterpret_cast<uint32_t *>(
-			scene.entities.texture_storage.components.buffer));
+	// renderer::set_texture_map_data(
+	// 	scene.rend_data.tex_map, scene.entities.texture_storage.components.base,
+	// 	reinterpret_cast<uint32_t *>(
+	// 		scene.entities.texture_storage.components.buffer));
 
 	core::save_state(state);
 }
@@ -251,6 +318,12 @@ void game1::update(MinE::engine_state_ *state) noexcept
 	{
 		switch (action_data.action)
 		{
+
+		case (input::state_idx)game1::input_state::Exit:
+		{
+			platform::qclose(state->pf_state.window);
+		}
+		break;
 
 		case (input::state_idx)game1::input_state::ToggleRecord:
 		{
@@ -372,23 +445,25 @@ void game1::render(MinE::engine_state_ *state) noexcept
 {
 	game1::game_state_ &game_state = m_gs(state);
 
-	core::scene_ scene{};
-	core::get_current_scene(state->scenes_state, scene);
+	// core::scene_ scene{};
+	// core::get_current_scene(state->scenes_state, scene);
 
-	glm::mat4 view = glm::inverse(game_state.player1.transform);
-	renderer::upload_view(game_state.camera, glm::value_ptr(view));
+	// glm::mat4 view = glm::inverse(game_state.player1.transform);
+	// renderer::upload_view(game_state.camera, glm::value_ptr(view));
 
-	renderer::float_view model_view{
-		.data = reinterpret_cast<float *>(
-			scene.entities.transform_storage.components.buffer),
-		.bytes = scene.entities.transform_storage.components.base,
-	};
-	renderer::set_transforms(model_view, scene.rend_data.transforms);
+	// renderer::float_view model_view{
+	// 	.data = reinterpret_cast<float *>(
+	// 		scene.entities.transform_storage.components.buffer),
+	// 	.bytes = scene.entities.transform_storage.components.base,
+	// };
+	// renderer::set_transforms(model_view, scene.rend_data.transforms);
 
-	// Moved clear color and clear in here
-	renderer::draw_scene(
-		state->scenes_state.scenes.data[state->scenes_state.current.index]
-			.rend_data);
+	// // Moved clear color and clear in here
+	// renderer::draw_scene(
+	// 	state->scenes_state.scenes.data[state->scenes_state.current.index]
+	// 		.rend_data);
+
+	rend::draw(game_state.storages);
 }
 
 void game1::destroy(MinE::engine_state_ *) noexcept { free_game_logic_dll(); }

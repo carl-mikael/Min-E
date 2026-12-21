@@ -17,7 +17,7 @@ enum class e_storage_flag : int32_t
 	None = -1,
 	// CPU can't change the data in the storage after uploading it
 	closed = 0,
-	// CPU can call glBufferSubData
+	// CPU can call glNamedBufferSubData
 	open = GL_DYNAMIC_STORAGE_BIT,
 };
 
@@ -92,66 +92,66 @@ void rend::upload_view(const storage_ &camera, const float *m44) noexcept
 	glNamedBufferSubData(camera.handle, 64, 64, m44);
 }
 
-void rend::create_world(
-	const vertex *vertices, const uint32_t vertex_count,
-	const uint32_t *indices, const uint32_t index_count,
-	const meshes_t nr_unique_meshes, const meshes_t nr_mesh_instances,
-	const uint32_t nr_model_instances, const meshes_t *transform_map_indices,
-	const rect_ *bounding_boxes, const draw_command_ *draw_commands,
-	const uint32_t nr_of_texture, const unsigned char *tex_data_arr[],
-	world_ &out_world) noexcept
-{
-	// Vao
-	glGenVertexArrays(1, &out_world.vao_handle);
-	GLuint &vao = out_world.vao_handle;
-	glBindVertexArray(vao);
+// void rend::create_world(
+// 	const vertex *vertices, const uint32_t vertex_count,
+// 	const uint32_t *indices, const uint32_t index_count,
+// 	const meshes_t nr_unique_meshes, const meshes_t nr_mesh_instances,
+// 	const uint32_t nr_model_instances, const meshes_t *transform_map_indices,
+// 	const rect_ *bounding_boxes, const draw_command_ *draw_commands,
+// 	const uint32_t nr_of_texture, const unsigned char *tex_data_arr[],
+// 	world_ &out_world) noexcept
+// {
+// 	// Vao
+// 	glGenVertexArrays(1, &out_world.vao_handle);
+// 	GLuint &vao = out_world.vao_handle;
+// 	glBindVertexArray(vao);
 
-	// Vertex & indices
-	create_vertex_storage(vao, vertices, vertex_count, out_world.vertices);
-	create_new_storage(indices, index_count, out_world.indices);
+// 	// Vertex & indices
+// 	create_vertex_storage(vao, vertices, vertex_count, out_world.vertices);
+// 	create_new_storage(indices, index_count, out_world.indices);
 
-	// Camera
-	create_camera_storage(out_world.camera);
+// 	// Camera
+// 	create_camera_storage(out_world.camera);
 
-	//
-	allocate_texture_map_storage(nr_mesh_instances, out_world.texture_map);
+// 	//
+// 	allocate_texture_map_storage(nr_mesh_instances, out_world.texture_map);
 
-	create_transform_map_storage(nr_mesh_instances, transform_map_indices,
-	                             out_world.transform_map);
+// 	create_transform_map_storage(nr_mesh_instances, transform_map_indices,
+// 	                             out_world.transform_map);
 
-	allocate_mesh_map_storage(nr_mesh_instances, out_world.mesh_map);
+// 	allocate_mesh_map_storage(nr_mesh_instances, out_world.mesh_map);
 
-	allocate_draw_map_storage(nr_mesh_instances, out_world.draw_map);
+// 	allocate_draw_map_storage(nr_mesh_instances, out_world.draw_map);
 
-	create_bounding_box_storage(nr_unique_meshes, bounding_boxes,
-	                            out_world.bounding_boxes);
+// 	create_bounding_box_storage(nr_unique_meshes, bounding_boxes,
+// 	                            out_world.bounding_boxes);
 
-	create_draw_command_storage(nr_unique_meshes, draw_commands,
-	                            out_world.draw_commands);
+// 	create_draw_command_storage(nr_unique_meshes, draw_commands,
+// 	                            out_world.draw_commands);
 
-	LOG("Models: " << nr_model_instances);
-	allocate_transform_storage(nr_model_instances, out_world.transforms);
-	LOG("Transform storage bytes: " << out_world.transforms.bytes_allocated);
+// 	LOG("Models: " << nr_model_instances);
+// 	allocate_transform_storage(nr_model_instances, out_world.transforms);
+// 	LOG("Transform storage bytes: " << out_world.transforms.bytes_allocated);
 
-	create_texture_storage(nr_of_texture, tex_data_arr, out_world.textures);
+// 	create_texture_storage(nr_of_texture, tex_data_arr, out_world.textures);
 
-	glBindVertexArray(0);
-}
+// 	glBindVertexArray(0);
+// }
 
-void rend::use_world(const world_ &world) noexcept
-{
-	glBindVertexArray(world.vao_handle);
-	glVertexArrayElementBuffer(world.vao_handle, world.indices.handle);
+// void rend::use_world(const world_ &world) noexcept
+// {
+// 	glBindVertexArray(world.vao_handle);
+// 	glVertexArrayElementBuffer(world.vao_handle, world.indices.handle);
 
-	bind_texture_map(world.texture_map);
-	bind_transform_map(world.transform_map);
-	bind_mesh_map(world.mesh_map);
-	bind_draw_map(world.draw_map);
-	bind_bounding_box_storage(world.bounding_boxes);
-	bind_draw_commands_storage(world.draw_commands);
-	bind_transform_storage(world.transforms);
-	bind_texture_storage(world.textures);
-}
+// 	bind_texture_map(world.texture_map);
+// 	bind_transform_map(world.transform_map);
+// 	bind_mesh_map(world.mesh_map);
+// 	bind_draw_map(world.draw_map);
+// 	bind_bounding_box_storage(world.bounding_boxes);
+// 	bind_draw_commands_storage(world.draw_commands);
+// 	bind_transform_storage(world.transforms);
+// 	bind_texture_storage(world.textures);
+// }
 
 void rend::allocate_texture_map_storage(const meshes_t nr_of_meshes,
                                         storage_ &out_storage) noexcept
@@ -162,7 +162,7 @@ void rend::allocate_texture_map_storage(const meshes_t nr_of_meshes,
 void rend::set_texture_map_data(const storage_ &storage,
                                 const meshes_t *indices) noexcept
 {
-	glBufferSubData(storage.handle, 0, storage.bytes_allocated, indices);
+	glNamedBufferSubData(storage.handle, 0, storage.bytes_allocated, indices);
 }
 
 void rend::bind_texture_map(const storage_ &storage) noexcept
@@ -191,7 +191,7 @@ void rend::allocate_mesh_map_storage(const meshes_t nr_of_meshes,
 void rend::set_mesh_map_data(const storage_ &storage,
                              const meshes_t *indices) noexcept
 {
-	glBufferSubData(storage.handle, 0, storage.bytes_allocated, indices);
+	glNamedBufferSubData(storage.handle, 0, storage.bytes_allocated, indices);
 }
 
 void rend::bind_mesh_map(const storage_ &storage) noexcept
@@ -242,7 +242,7 @@ void rend::allocate_transform_storage(const uint32_t nr_of_models,
 
 void rend::set_transform_data(const storage_ &storage, float *mat4s) noexcept
 {
-	glBufferSubData(storage.handle, 0, storage.bytes_allocated, mat4s);
+	glNamedBufferSubData(storage.handle, 0, storage.bytes_allocated, mat4s);
 }
 
 void rend::bind_transform_storage(const storage_ &storage) noexcept

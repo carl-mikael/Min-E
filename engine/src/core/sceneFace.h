@@ -7,7 +7,7 @@
 
 namespace am
 {
-struct mesh_handle_;
+struct model_handle_;
 struct objects_data;
 struct mesh_data_;
 } // namespace am
@@ -26,11 +26,16 @@ struct transform_comp
 	alignas(16) unsigned char value[64];
 };
 
-struct mesh_comp
+struct model_comp
 {
-	// renderer::draw_command. Might make it redirect instead.
-	alignas(4) unsigned char value[20];
+	uint32_t value;
 };
+
+// struct mesh_comp
+// {
+// 	// renderer::draw_command. Might make it redirect instead.
+// 	alignas(4) unsigned char value[20];
+// };
 
 struct texture_comp
 {
@@ -98,12 +103,12 @@ void create_entity_state_copy(entity_state_ *src,
 void create_scenes_state_copy(scenes_ *src, scenes_ &out_copy) noexcept;
 
 // Hopefully returns prvalue
-[[nodiscard]]
-mesh_comp create_mesh_comp(const am::mesh_handle_ *model_handle) noexcept;
+// [[nodiscard]]
+// mesh_comp create_mesh_comp(const am::mesh_handle_ *mesh_handle) noexcept;
 
 // Create and add entity to current entity state
 void create_entity(core::entity_state_ &entity_state, const float pos[3],
-                   const am::mesh_handle_ *model_handle,
+                   const uint32_t model_idx,
                    const uint32_t texture_idx) noexcept;
 
 void hide_entity(core::entity_state_ &entity_state,
@@ -127,8 +132,8 @@ bool write_scene(const char *const in_scene_file,
 
 void get_current_scene(scenes_ &scenes, scene_ &out_scene) noexcept;
 
-void upload_models(MinE::engine_state_ *state,
-                   const am::mesh_data_ *models_data) noexcept;
+void upload_mesh_data(MinE::engine_state_ *state,
+                      const am::mesh_data_ *mesh_data) noexcept;
 
 void upload_models_from_disk(MinE::engine_state_ *state,
                              const char *const files[],

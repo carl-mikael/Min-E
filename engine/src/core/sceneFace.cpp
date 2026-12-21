@@ -33,7 +33,7 @@ void create_entity_state(core::entity_state_ &out_entity_state,
 	                          out_entity_state.transform_storage),
 	      "Failed to create transform_storage");
 
-	CHECK(ecs::create_storage(max_entities, sizeof(core::mesh_comp),
+	CHECK(ecs::create_storage(max_entities, sizeof(core::model_comp),
 	                          out_entity_state.mesh_storage),
 	      "Failed to create mesh_storage");
 
@@ -43,8 +43,7 @@ void create_entity_state(core::entity_state_ &out_entity_state,
 }
 
 void create_entities(core::entity_state_ &entity_state,
-                     am::scene_data_ &scene_data,
-                     const std::vector<am::mesh_handle_> &mesh_handles) noexcept
+                     am::scene_data_ &scene_data) noexcept
 {
 	const int entity_count{
 		static_cast<int>(scene_data.objects_data.ids.size())};
@@ -53,10 +52,9 @@ void create_entities(core::entity_state_ &entity_state,
 	for (int i{0}; i < entity_count; ++i)
 	{
 		const uint32_t model_handle_idx = scene_data.objects_data.ids[i];
-		core::create_entity(entity_state,
-		                    &(scene_data.objects_data.positions[i * 3]),
-		                    &mesh_handles[model_handle_idx],
-		                    tex_t{scene_data.objects_data.texture_map[i]});
+		core::create_entity(
+			entity_state, &(scene_data.objects_data.positions[i * 3]),
+			model_handle_idx, tex_t{scene_data.objects_data.texture_map[i]});
 	}
 }
 
@@ -77,23 +75,23 @@ void reset_entity_state(core::entity_state_ &entity_state) noexcept
 } // namespace
 
 // Hopefully returns prvalue
-[[nodiscard]]
-core::mesh_comp
-core::create_mesh_comp(const am::mesh_handle_ *model_handle) noexcept
-{
-	core::mesh_comp mesh{};
-	GOODERT((sizeof(core::mesh_comp) == sizeof(renderer::draw_command_)),
-	        "Needs to match size");
-	GOODERT((alignof(core::mesh_comp) == alignof(renderer::draw_command_)),
-	        "Needs to match size");
-	new (mesh.value) renderer::draw_command_{model_handle->index_count, 1,
-	                                         model_handle->first_index,
-	                                         model_handle->base_vertex, 0};
-	return mesh;
-}
+// [[nodiscard]]
+// core::mesh_comp
+// core::create_mesh_comp(const am::mesh_handle_ *mesh_handle) noexcept
+// {
+// 	core::mesh_comp mesh{};
+// 	GOODERT((sizeof(core::mesh_comp) == sizeof(renderer::draw_command_)),
+// 	        "Needs to match size");
+// 	GOODERT((alignof(core::mesh_comp) == alignof(renderer::draw_command_)),
+// 	        "Needs to match size");
+// 	new (mesh.value) renderer::draw_command_{mesh_handle->index_count, 1,
+// 	                                         mesh_handle->first_index,
+// 	                                         mesh_handle->base_vertex, 0};
+// 	return mesh;
+// }
 
 void core::create_entity(core::entity_state_ &entity_state, const float pos[3],
-                         const am::mesh_handle_ *model_handle,
+                         const uint32_t model_idx,
                          const tex_t texture_idx) noexcept
 {
 	LOG("Add entity");
@@ -112,45 +110,42 @@ void core::create_entity(core::entity_state_ &entity_state, const float pos[3],
 	*reinterpret_cast<glm::mat4 *>(transform->value) =
 		glm::translate(glm::mat4{1}, glm::vec3{pos[0], pos[1], pos[2]});
 
-	auto mesh =
-		ecs::add_raw(entity_state.mesh_storage, new_entity, core::mesh_comp{});
-	GOODERT((mesh != nullptr), "Mesh is nullptr");
-	GOODERT((&mesh->value[0] != nullptr), "Mesh value is nullptr");
-	new (mesh->value) core::mesh_comp{create_mesh_comp(model_handle)};
+	ecs::add_raw(entity_state.mesh_storage, new_entity,
+	             core::model_comp{model_idx});
 
 	ecs::add_raw(entity_state.texture_storage, new_entity,
 	             core::texture_comp{.value = texture_idx});
 }
 
-void core::hide_entity(core::entity_state_ &entity_state,
-                       ecs::entity *entity) noexcept
-{
-	LOG("Dirty dirty remove (hide)");
+// void core::hide_entity(core::entity_state_ &entity_state,
+//                        ecs::entity *entity) noexcept
+// {
+// 	LOG("Dirty dirty remove (hide)");
 
-	GOODERT((entity->id >= 0 && entity->id < entity_state.count),
-	        "Entity out of bounds, count: " << entity_state.count
-	                                        << " e: " << entity->id);
+// 	GOODERT((entity->id >= 0 && entity->id < entity_state.count),
+// 	        "Entity out of bounds, count: " << entity_state.count
+// 	                                        << " e: " << entity->id);
 
-	glm::mat4 *transform{};
-	CHECK((ecs::get_component_chill(entity_state.transform_storage, *entity,
-	                                sizeof(core::transform_comp),
-	                                (void **)&transform)),
-	      "Couldn't get transform comp");
-	*transform = glm::mat4{0};
+// 	glm::mat4 *transform{};
+// 	CHECK((ecs::get_component_chill(entity_state.transform_storage, *entity,
+// 	                                sizeof(core::transform_comp),
+// 	                                (void **)&transform)),
+// 	      "Couldn't get transform comp");
+// 	*transform = glm::mat4{0};
 
-	renderer::draw_command_ *mesh{};
-	CHECK(ecs::get_component_chill(entity_state.mesh_storage, *entity,
-	                               sizeof(core::mesh_comp), (void **)&mesh),
-	      "Failed getting mesh comp");
-	mesh->instance_count = 0;
+// 	renderer::draw_command_ *mesh{};
+// 	CHECK(ecs::get_component_chill(entity_state.mesh_storage, *entity,
+// 	                               sizeof(core::model_comp), (void **)&mesh),
+// 	      "Failed getting mesh comp");
+// 	mesh->instance_count = 0;
 
-	tex_t *texture{};
-	CHECK(ecs::get_component_chill(entity_state.texture_storage, *entity,
-	                               sizeof(core::texture_comp),
-	                               (void **)&texture),
-	      "Failed getting tex comp");
-	texture = 0;
-}
+// 	tex_t *texture{};
+// 	CHECK(ecs::get_component_chill(entity_state.texture_storage, *entity,
+// 	                               sizeof(core::texture_comp),
+// 	                               (void **)&texture),
+// 	      "Failed getting tex comp");
+// 	texture = 0;
+// }
 
 void core::add_scene(MinE::engine_state_ *state,
                      const scene_input_ &scene_input,
@@ -172,14 +167,8 @@ void core::add_scene(MinE::engine_state_ *state,
 	// Create entity state
 	create_entity_state(scene.entities, scene_input.max_entities);
 
-	// Create entities
-	{
-		am::scene_data_ &scene_data = state->am_state.scenes.data.back();
-		std::vector<am::mesh_handle_> &mesh_handles =
-			state->am_state.mesh_handles;
-
-		create_entities(scene.entities, scene_data, mesh_handles);
-	}
+	am::scene_data_ &scene_data = state->am_state.scenes.data.back();
+	create_entities(scene.entities, scene_data);
 
 	// Add to engine state
 	// Get asset handle
@@ -189,12 +178,6 @@ void core::add_scene(MinE::engine_state_ *state,
 
 	// Increase size
 	++state->scenes_state.scenes.size;
-
-	// All meshes that are rendered need an offset, even if it does't have
-	// instances, or is base instance. Because, vert shader pulls it.
-	const uint32_t nr_instance_offsets =
-		(scene_input.max_entities + scene_input.max_instances);
-	const uint32_t instance_cap = nr_instance_offsets * sizeof(glm::vec3);
 
 	// Create and allocate GPU scene, matching the capacities of the entity
 	// storages.
@@ -346,25 +329,15 @@ bool core::write_scene(const char *const in_scene_file,
 		                         sizeof(core::transform_comp),
 		                         (void **)&transform);
 
-		renderer::draw_command_ *mesh{};
+		core::model_comp *model{};
 		ecs::get_component_chill(scene.entities.mesh_storage, entity,
-		                         sizeof(core::mesh_comp), (void **)&mesh);
+		                         sizeof(core::model_comp), (void **)&model);
 
 		uint32_t *texture{};
 		ecs::get_component_chill(scene.entities.texture_storage, entity,
 		                         sizeof(core::texture_comp), (void **)&texture);
 
-		// As of writing (aaagh), entities are hidden instead of removed. So, to
-		// not render the "removed" entities when loading this scene again,
-		// don't write them to disk.
-		const bool entity_has_been_removed = (mesh->instance_count == 0);
-		if (entity_has_been_removed)
-		{
-			continue;
-		}
-
 		file << "o " << am_scene.objects_data.ids[i] << " " << *texture << " ";
-
 		write_help(file, reinterpret_cast<float *>(&((*transform)[3][0])));
 		file << "\n";
 	}
@@ -379,8 +352,8 @@ void core::get_current_scene(scenes_ &scenes, scene_ &out_scene) noexcept
 	out_scene = scenes.scenes.data[scenes.current.index];
 }
 
-void core::upload_models(MinE::engine_state_ *state,
-                         const am::mesh_data_ *mesh_data) noexcept
+void core::upload_mesh_data(MinE::engine_state_ *state,
+                            const am::mesh_data_ *mesh_data) noexcept
 {
 	for (auto &model_file : state->am_state.model_files)
 	{
@@ -438,7 +411,7 @@ void core::upload_models_from_disk(MinE::engine_state_ *state,
 	// const size_t mesh_instances = state->am_state.
 
 	LOG("Loaded models, about to upload them");
-	core::upload_models(state, &mesh_data);
+	core::upload_mesh_data(state, &mesh_data);
 	LOG("Uploaded models, np");
 }
 
@@ -467,7 +440,7 @@ void core::upload_assets(MinE::engine_state_ *state,
 	am::load_models(model_files, model_count, mesh_data, state->am_state);
 
 	LOG("Loaded models, about to upload them");
-	core::upload_models(state, &mesh_data);
+	core::upload_mesh_data(state, &mesh_data);
 	LOG("Uploaded models, np");
 
 	// Textures. Free at end of function
@@ -570,7 +543,7 @@ void core::create_entity_state_copy(entity_state_ *src,
 	                       sizeof(core::transform_comp),
 	                       out_copy.transform_storage),
 	      "Failed to copy transform storage");
-	CHECK(ecs::create_copy(&src->mesh_storage, sizeof(core::mesh_comp),
+	CHECK(ecs::create_copy(&src->mesh_storage, sizeof(core::model_comp),
 	                       out_copy.mesh_storage),
 	      "Failed to copyt mesh storage");
 	CHECK(ecs::create_copy(&src->texture_storage, sizeof(core::texture_comp),

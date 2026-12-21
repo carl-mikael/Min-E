@@ -46,7 +46,7 @@ void engine_update(MinE::engine_state_ &state) noexcept
 		}
 #else
 		// If not editor, always update game
-		state.game_callbacks->update_func(&state);
+		state.game_callbacks->f_update(&state);
 #endif
 
 #ifdef EDITOR

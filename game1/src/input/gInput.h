@@ -13,6 +13,7 @@ enum class input_state : uint8_t
 	ToggleRecord,
 	TogglePlayback,
 	HotReloadLogic,
+	Exit,
 	UOB = 31, // Editor uses 31+
 };
 
