@@ -31,7 +31,7 @@ struct cuboid_
 
 layout(std140, binding = BLOCK_BOUNDING_BOXES) uniform BoundingBoxes {
     // Just a number out my ass. @TODO: Build the number needed at runtime
-    vec4 bounding_boxes[UBO_MAX_SIZE / MAT4_SIZE / 2];
+    cuboid_ bounding_boxes[UBO_MAX_SIZE / MAT4_SIZE / 2];
 };
 
 // SSBBOs
@@ -52,27 +52,49 @@ layout(std430, binding = SSBO_DRAW_COMMANDS) buffer DrawCommands {
     draw_command_ draw_commands[];
 };
 
-vec4 get_instance_aabb(in mat4 transform, in vec4 mesh_aabb)
-{}
-
-bool is_visible(in vec4 inst_aabb)
+cuboid_ get_instance_aabb(in mat4 transform, in cuboid_ mesh_aabb)
 {
+    // I need to go back to this math, I took it from AI for now as brain ain't braining.
+    cuboid_ instance_cuboid;
+    instance_cuboid.center = (transform * vec4(mesh_aabb.center, 1.0f)).xyz;
+    instance_cuboid.half_size = mat3(abs(transform[0].xyz), abs(transform[1].xyz), abs(transform[2].xyz)) * mesh_aabb.half_size;
+    return instance_cuboid;
+}
+
+bool is_visible(in cuboid_ inst_aabb)
+{
+    return true;
+    mat4 t = transpose(view);
+    vec4 planes[6] = vec4[](
+            t[3] + t[0], t[3] - t[0],
+            t[3] + t[1], t[3] - t[1],
+            t[3] + t[2], t[3] - t[2]
+        );
+
+    for (int i = 0; i < 6; ++i) {
+        vec4 p = planes[i];
+        float d = dot(p.xyz, inst_aabb.center) + p.w; // signed distance of center
+        float r = dot(inst_aabb.half_size, abs(p.xyz)); // box's reach toward the plane
+        if (d < -r) return false; // fully outside this plane
+    }
     return true;
 }
 
 void main()
 {
-    uint instance_idx = gl_LocalInvocationIndex;
-    uint mesh_idx = mesh_map[instance_idx];
-    uint transform_idx = transform_map[instance_idx];
+    uint instance_idx = gl_WorkGroupID.x;
+    uint inst_x = instance_idx >> 2;
+    uint inst_y = instance_idx % 4;
+    uint mesh_idx = mesh_map[inst_x][inst_y];
+    uint transform_idx = transform_map[inst_x][inst_y];
     mat4 transform = transforms[transform_idx];
-    vec4 mesh_aabb = bounding_boxes[mesh_idx];
-    vec4 instance_aabb = get_instance_aabb(transform, mesh_aabb);
-    bool visible = get_visible(instance_aabb)
+    cuboid_ mesh_aabb = bounding_boxes[mesh_idx];
+    cuboid_ instance_aabb = get_instance_aabb(transform, mesh_aabb);
+    bool visible = is_visible(instance_aabb);
     if (visible)
     {
         // atomicAdd returns the mem before changing it, like a post increment
-        uint draw_idx = atomicAdd(draw_commands[mesh].instance_count, 1);
+        uint draw_idx = atomicAdd(draw_commands[mesh_idx].instance_count, 1);
         draw_map[mesh_idx + draw_idx] = instance_idx;
     }
 }

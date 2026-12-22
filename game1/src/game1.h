@@ -57,6 +57,11 @@ struct game_state_
 	} *input; // keeping input state persistant between copies/engine state
 
 	rend::world_ storages;
+	renderer::shader_program reset_comp_prog;
+	renderer::shader_program cull_comp_prog;
+	uint32_t nr_of_unique_meshes;
+	uint32_t nr_of_mesh_instances;
+
 	player_ player1;
 	renderer::camera_ camera;
 	input::action_owner no_record;

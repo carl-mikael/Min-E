@@ -137,7 +137,7 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 			const auto &mesh_handle =
 				state->am_state
 					.mesh_handles[model_handle.first_mesh_handle_idx + j];
-			rend::draw_command_ draw_command{mesh_handle.index_count, 1,
+			rend::draw_command_ draw_command{mesh_handle.index_count, 0,
 			                                 mesh_handle.first_index,
 			                                 mesh_handle.base_vertex, 0};
 
@@ -157,7 +157,9 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 
 	rend::world_ &storages = game_state.storages;
 	const uint32_t nr_of_unique_meshes = draw_commands.size();
+	game_state.nr_of_unique_meshes = nr_of_unique_meshes;
 	const uint32_t nr_of_meshes = draw_commands.size();
+	game_state.nr_of_mesh_instances = nr_of_meshes;
 	const uint32_t nr_of_models_in_the_world = std::size(models);
 	rend::allocate_texture_map_storage(nr_of_meshes, storages.texture_map);
 	rend::set_texture_map_data(storages.texture_map,
@@ -186,15 +188,19 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	std::string glsl_semantics{};
 	util::read_file("../engine/src/" GLSL_SEMANTICS_STR, glsl_semantics);
 
-	renderer::shader_program comp_prog{};
 	renderer::create_comp_shader(glsl_semantics.c_str(),
-	                             "asset/shader/reset_draw.comp", comp_prog);
+	                             "asset/shader/reset_draw.comp",
+	                             game_state.reset_comp_prog);
+
+	renderer::create_comp_shader(glsl_semantics.c_str(),
+	                             "asset/shader/cull.comp",
+	                             game_state.cull_comp_prog);
 
 	// This will unbind the normal shader prog.....
-	renderer::use_shader(comp_prog);
-	renderer::dispatch_comp(nr_of_unique_meshes, 1, 1);
+	// renderer::use_shader(comp_prog);
+	// renderer::dispatch_comp(nr_of_unique_meshes, 1, 1);
 
-	renderer::use_shader(state->rend_state.shader_data.program);
+	// renderer::use_shader(state->rend_state.shader_data.program);
 
 #pragma endregion
 
@@ -479,6 +485,14 @@ void game1::render(MinE::engine_state_ *state) noexcept
 	// 	state->scenes_state.scenes.data[state->scenes_state.current.index]
 	// 		.rend_data);
 
+	// This will unbind the normal shader prog.....
+	renderer::use_shader(game_state.reset_comp_prog);
+	renderer::dispatch_comp(game_state.nr_of_unique_meshes, 1, 1);
+
+	renderer::use_shader(game_state.cull_comp_prog);
+	renderer::dispatch_comp(game_state.nr_of_mesh_instances, 1, 1);
+
+	renderer::use_shader(state->rend_state.shader_data.program);
 	rend::draw(game_state.storages);
 }
 
