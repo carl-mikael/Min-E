@@ -108,31 +108,77 @@ Transform = ModelMatrices[Instance.transformIdx]
 
 Because then Instance Idx 0->3 could be part of the same model, all pointing to the same Transform.
 
-**Structure Cleaned**
-Instances: Instance idx -> {Mesh Idx, Transform Idx}
+### Structure Cleaned
+// **Instances**: Instance idx -> {Mesh Idx, Transform Idx}
+**MeshMap**: InstanceIdx -> MeshIdx
+**TransformMap**: InstanceIdx -> TransformIdx
+**Transforms**: Instance Transform Idx -> Transform
+**DrawCommands** (Meshes): MeshIdx -> {index_count, instance_count, first_index, base_vertex, base_instance}
+**TextureMap**: InstanceIdx -> TextureIdx
+**TextureStorage**: TextureIdx -> Texture
+**BoundingBoxes**: MeshIdx -> AABB
+**DrawMap**: MeshIdx + current instance count -> Instance Idx
+#### Culling Compute Shader
+For each instance idx.
 
-Transforms: Instance Transform Idx -> Transform
+// AI almost got the better of me. Instance = Instances[InstanceIdx]
+MeshIdx = MeshMap[InstanceIdx]
+TransformIdx = TransformMap[InstanceIdx]
+aabb = BoundingBoxes[MeshIdx]
+Transform = Transforms[TransformIdx]
+instanceAABB = get_transformed_aabbb(aabb, Transform)
+if visible(instanceAABB):
+- get draw command:
+	- DrawCommand = DrawCommands[MeshIdx]
+- Atomic DrawCommand.instances++
+- DrawMap[MeshIdx + DrawCommand.instances-1] = InstanceIdx
+#### Vertex Shader
+The MeshIdx would represent the element in the DrawCommands array to draw that mesh, meaning it would be equal to DrawID when calling draw with all commands.
 
-DrawCommands (Meshes): MeshIdx -> {index_count, instance_count, first_index, base_vertex, base_instance}
+let MeshIdx = gl_DrawID
+InstanceIdx = DrawMap[MeshIdx + gl_InstanceID]
+TransformIdx = TransformMap[InstanceIdx]
+Transform = Transforms[TransformIdx]
+TextureIdx = TextureMap[InstanceIdx]
+#### Fragment Shader
+Texture = TextureStorage[TextureIdx]
+#### Buffers and CPU thinking
+// **Instances** would need as many elements as meshes in the scene.
+- The Transforms & Mesh-/Texture-Maps should be created after all models has been loaded. One entry per mesh. Allocated without data.
+- I think the TransformMap should be static, built once and stay the same, as it describes the relation between which mesh belongs to which model/transform. Should share the order in which the meshes were loaded.
+- BoundingBoxes should be static, built once, during/after models has been loaded, uploaded once after all models have been loaded. Should share the same order as the meshes were loaded.
+- DrawCommands should be built once, during/after models has been loaded, uploaded once after all models have been loaded.  Should share order in which meshes were loaded.
+- Transforms should be dynamic. It should be created with fixed size after loading all models. Should share the order in which the models were loaded. An index should be updated when a model changes transform.
+- TextureStorage should be uploaded once and be static after all textures has been loaded.
 
-TextureMap: MeshIdx -> TextureIdx
-TextureStorage: TextureIdx -> Texture
+- [x] **TextureMap** would need as many elements as meshes in the scene.
+- [x] **TransformMap**: would need as many elements as meshes in the scene.
+- [x] **MeshMap**: would need as many elements as meshes in the scene.
+- [x] **DrawMap** would need as many elements as meshes in the scene.
 
-BoundingBoxes: MeshIdx -> AABB
+- [x] **BoundingBoxes** would need as many elements as unique meshes.
+- [x] **DrawCommands** would need as many elements as unique meshes.
 
-DrawMap: Mesh Base Instance + current instance count -> Instance Idx
+- [x] **Transforms** would need as many elements as models in the scene.
 
-**How to execute this?**
-Asset manager would need to save a Model Handle, for each model, it would be where its meshes begun, and how many it owns. I think it would be a handle to the mesh handles...
-- [x] Rename stuff that's already named model but should be mesh to mesh
-- [ ] Store an array mapping MeshIdx to TextureIdx
-- [ ] Store Model Handles
-- [ ] Create AABBs when loading assets
-- [ ] Store an array mapping MeshIdx to AABB
+- [x] **TextureStorage** would need as many elements as unique textures.
 
-**Ok but you stored drawcommands as the mesh component**
-Now when a model can be multiple meshes, what should an object store to represent the model it has? A ModelHandle?
+Update all (/dirty) MeshMappings
+Update all (/dirty) TextureMappings
+Update all (/dirty) Transforms
 
-And since everything is already uploaded. To swap/update which models/textures stuff uses, it would be enough to just upload the mapping arrays. That's pretty cool.
+DrawMap.Clear(); // Zero out which instances to draw
+DrawCommands.InstanceCount.Clear(); // Default to no visible meshes
+CullComputeShader(); // Increase DrawCommands.InstanceCounts
 
-I'll have everything be instanced to begin with. I.e. if one golem explodes, all golem explodes.
+MultiDrawElementsIndirect(DrawCommands)
+
+**I think I accidentally listened to AI without thinking**
+I don't think I want the "Instance" struct. Would probably become a cleaner on the CPU to keep it SoA.
+It does add more indirections on the GPU though, it's probably fine though. Could be interesting to profile the different approaches if I have time.
+
+**How to map textures?**
+I don't think a model should own a specific texture.
+So I'll import model and textures separately. And,
+in the editor the user will have to assign which mesh should use which texture.
+That information should be stored on disk.
