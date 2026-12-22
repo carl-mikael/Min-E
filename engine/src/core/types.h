@@ -21,8 +21,9 @@ struct vec3_
 	float x, y, z;
 };
 
-struct cuboid_
+// To match UBO/std140 layout
+struct alignas(32) cuboid_
 {
-	vec3_ center;
-	vec3_ half_size;
+	alignas(16) vec3_ center;
+	alignas(16) vec3_ half_size;
 };

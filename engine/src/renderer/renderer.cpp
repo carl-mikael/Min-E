@@ -226,7 +226,8 @@ void renderer::dispatch_comp(const uint32_t x, const uint32_t y,
                              const uint32_t z) noexcept
 {
 	glDispatchCompute(x, y, z);
-	glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_ATOMIC_COUNTER_BARRIER_BIT);
+	glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_ATOMIC_COUNTER_BARRIER_BIT |
+	                GL_UNIFORM_BARRIER_BIT);
 }
 
 bool renderer::create_program(const char *glsl_semantics,

@@ -52,6 +52,9 @@ struct world_
 	// storage_ textures;
 };
 
+void create_and_bind_debug_storage(const uint32_t nr_bytes,
+                                   storage_ &out_storage) noexcept;
+
 void create_camera_storage(storage_ &out_camera) noexcept;
 void upload_projection(const storage_ &camera, const float *m44) noexcept;
 void upload_view(const storage_ &camera, const float *m44) noexcept;

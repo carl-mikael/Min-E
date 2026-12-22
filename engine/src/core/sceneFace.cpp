@@ -382,13 +382,13 @@ void core::upload_models_from_disk(MinE::engine_state_ *state,
 	LOG("About to load models");
 	am::load_models(files, file_count, mesh_data, state->am_state);
 
-	std::vector<cuboid_> bounding_boxes(state->am_state.mesh_handles.size());
+	// std::vector<cuboid_> bounding_boxes(state->am_state.mesh_handles.size());
 	for (uint32_t i{0}; i < state->am_state.mesh_handles.size(); ++i)
 	{
 		const auto &mesh_handle = state->am_state.mesh_handles[i];
-		bounding_boxes[i] =
+		state->am_state.bounding_boxes.push_back(
 			sceneGraph::get_aabb(&mesh_data.vertices[mesh_handle.base_vertex],
-		                         mesh_handle.vertex_count);
+		                         mesh_handle.vertex_count));
 	}
 
 	// Problems with calling rend::create_world here

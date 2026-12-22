@@ -112,7 +112,7 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	for (uint32_t i{0}; i < object_count; ++i)
 	{
 		objects.transforms[i] = glm::translate(
-			glm::mat4{1}, glm::vec3{3.0f * (float)i - 8.0f, 0.0f, 0.0f});
+			glm::mat4{1}, glm::vec3{10.0f * (float)i - 30.0f, 0.0f, 0.0f});
 
 		objects.model_indices[i] = i;
 	}
@@ -174,6 +174,14 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	rend::set_mesh_map_data(storages.mesh_map, instances.mesh_map.data());
 	rend::bind_mesh_map(storages.mesh_map);
 
+	rend::allocate_draw_map_storage(nr_of_meshes, storages.draw_map);
+	rend::bind_draw_map(storages.draw_map);
+
+	rend::create_bounding_box_storage(nr_of_unique_meshes,
+	                                  state->am_state.bounding_boxes.data(),
+	                                  storages.bounding_boxes);
+	rend::bind_bounding_box_storage(storages.bounding_boxes);
+
 	rend::create_draw_command_storage(nr_of_unique_meshes, draw_commands.data(),
 	                                  storages.draw_commands);
 	rend::bind_draw_commands_to_indirect(storages.draw_commands);
@@ -184,6 +192,9 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	rend::set_transform_data(storages.transforms,
 	                         glm::value_ptr(objects.transforms.front()));
 	rend::bind_transform_storage(storages.transforms);
+
+	rend::storage_ debug_storage{};
+	rend::create_and_bind_debug_storage(200, debug_storage);
 
 	std::string glsl_semantics{};
 	util::read_file("../engine/src/" GLSL_SEMANTICS_STR, glsl_semantics);

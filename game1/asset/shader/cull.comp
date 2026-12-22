@@ -52,6 +52,10 @@ layout(std430, binding = SSBO_DRAW_COMMANDS) buffer DrawCommands {
     draw_command_ draw_commands[];
 };
 
+layout(std430, binding = SSBO_DEBUG1) buffer Debug1 {
+    uvec4 d_instance_indices[];
+};
+
 cuboid_ get_instance_aabb(in mat4 transform, in cuboid_ mesh_aabb)
 {
     // I need to go back to this math, I took it from AI for now as brain ain't braining.
@@ -63,8 +67,7 @@ cuboid_ get_instance_aabb(in mat4 transform, in cuboid_ mesh_aabb)
 
 bool is_visible(in cuboid_ inst_aabb)
 {
-    return true;
-    mat4 t = transpose(view);
+    mat4 t = transpose(projection * view);
     vec4 planes[6] = vec4[](
             t[3] + t[0], t[3] - t[0],
             t[3] + t[1], t[3] - t[1],
@@ -85,8 +88,12 @@ void main()
     uint instance_idx = gl_WorkGroupID.x;
     uint inst_x = instance_idx >> 2;
     uint inst_y = instance_idx % 4;
+
     uint mesh_idx = mesh_map[inst_x][inst_y];
     uint transform_idx = transform_map[inst_x][inst_y];
+
+    d_instance_indices[instance_idx] = uvec4(inst_x, inst_y, mesh_idx, transform_idx);
+
     mat4 transform = transforms[transform_idx];
     cuboid_ mesh_aabb = bounding_boxes[mesh_idx];
     cuboid_ instance_aabb = get_instance_aabb(transform, mesh_aabb);

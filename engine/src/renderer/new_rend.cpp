@@ -77,6 +77,14 @@ void create_vertex_storage(GLuint vao, const vertex *vertices,
 
 } // namespace
 
+void rend::create_and_bind_debug_storage(const uint32_t nr_bytes,
+                                         storage_ &out_storage) noexcept
+{
+	allocate_new_storage<unsigned char>(nr_bytes, out_storage);
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_DEBUG1, out_storage.handle);
+	out_storage.bytes_allocated = nr_bytes;
+}
+
 void rend::create_camera_storage(storage_ &out_camera) noexcept
 {
 	allocate_new_storage<float>(16 * 2, out_camera);
