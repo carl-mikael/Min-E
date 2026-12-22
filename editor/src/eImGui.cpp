@@ -65,7 +65,7 @@ void editor::imgui_update_begin(MinE::engine_state_ *state) noexcept
 		ecs::comp_end<glm::mat4>(scene.entities.transform_storage)};
 
 	auto mesh_it{
-		ecs::comp_begin<renderer::draw_command>(scene.entities.mesh_storage)};
+		ecs::comp_begin<renderer::draw_command_>(scene.entities.mesh_storage)};
 
 	auto texture_it{ecs::comp_begin<uint32_t>(scene.entities.texture_storage)};
 

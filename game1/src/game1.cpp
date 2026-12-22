@@ -9,6 +9,7 @@
 #include "renderer/new_rend.h"
 #include "renderer/renderer.h"
 #include "util/ecs.h"
+#include "util/util.h"
 
 #include "glm/ext/matrix_clip_space.hpp"
 #include "glm/ext/matrix_transform.hpp"
@@ -173,13 +174,28 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 
 	rend::create_draw_command_storage(nr_of_unique_meshes, draw_commands.data(),
 	                                  storages.draw_commands);
-	rend::bind_draw_commands_storage(storages.draw_commands);
+	rend::bind_draw_commands_to_indirect(storages.draw_commands);
+	rend::bind_draw_commands_to_ssbo(storages.draw_commands);
 
 	rend::allocate_transform_storage(nr_of_models_in_the_world,
 	                                 storages.transforms);
 	rend::set_transform_data(storages.transforms,
 	                         glm::value_ptr(objects.transforms.front()));
 	rend::bind_transform_storage(storages.transforms);
+
+	std::string glsl_semantics{};
+	util::read_file("../engine/src/" GLSL_SEMANTICS_STR, glsl_semantics);
+
+	renderer::shader_program comp_prog{};
+	renderer::create_comp_shader(glsl_semantics.c_str(),
+	                             "asset/shader/reset_draw.comp", comp_prog);
+
+	// This will unbind the normal shader prog.....
+	renderer::use_shader(comp_prog);
+	renderer::dispatch_comp(nr_of_unique_meshes, 1, 1);
+
+	renderer::use_shader(state->rend_state.shader_data.program);
+
 #pragma endregion
 
 	game_state.player1 = game1::player_{input::get_new_owner(), glm::mat4{1},

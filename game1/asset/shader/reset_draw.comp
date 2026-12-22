@@ -1,0 +1,22 @@
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+struct draw_command_ {
+    uint index_count;
+    uint instance_count;
+    uint first_index;
+    uint base_vertex;
+    uint base_instance;
+};
+
+layout(std430, binding = SSBO_DRAW_COMMANDS) buffer DrawCommands {
+    draw_command_ draw_commands[];
+};
+
+// I don't think we need to clear draw map.
+// The indices will be overritten by things that should be drawn.
+
+void main()
+{
+    uint draw_command_idx = gl_WorkGroupID.x;
+    draw_commands[draw_command_idx].instance_count = 0;
+}

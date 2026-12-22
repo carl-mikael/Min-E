@@ -207,11 +207,11 @@ void rend::allocate_draw_map_storage(const meshes_t nr_of_meshes,
 
 void rend::bind_draw_map(const storage_ &storage) noexcept
 {
-	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_DRAW_MAP, storage.handle);
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_DRAW_MAP, storage.handle);
 }
 
 void rend::create_bounding_box_storage(const meshes_t nr_of_unique_meshes,
-                                       const rect_ *aabbs,
+                                       const cuboid_ *aabbs,
                                        storage_ &out_storage) noexcept
 {
 	create_new_storage(aabbs, nr_of_unique_meshes, out_storage);
@@ -229,7 +229,13 @@ void rend::create_draw_command_storage(const meshes_t nr_of_unique_meshes,
 	create_new_storage(draw_commands, nr_of_unique_meshes, out_storage);
 }
 
-void rend::bind_draw_commands_storage(const storage_ &storage) noexcept
+void rend::bind_draw_commands_to_ssbo(const storage_ &storage) noexcept
+{
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_DRAW_COMMANDS,
+	                 storage.handle);
+}
+
+void rend::bind_draw_commands_to_indirect(const storage_ &storage) noexcept
 {
 	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, storage.handle);
 }

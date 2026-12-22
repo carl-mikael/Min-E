@@ -191,6 +191,12 @@ void create_scene_copy(scene_ *src, scene_ &out_copy) noexcept;
 
 void delete_scene(scene_ *scene) noexcept;
 
+bool create_comp_shader(const char *glsl_semantics, const char *shader_path,
+                        shader_program &out_comp) noexcept;
+
+void dispatch_comp(const uint32_t x, const uint32_t y,
+                   const uint32_t z) noexcept;
+
 bool create_program(const char *glsl_semantics, const char *vertex_shader_path,
                     const char *fragment_shader_path,
                     shader_program &out_program) noexcept;

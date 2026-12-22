@@ -90,7 +90,7 @@ struct am_state_
 {
 	std::vector<mesh_handle_> mesh_handles;
 	std::vector<model_handle_> model_handles;
-	std::vector<rect_> bounding_boxes;
+	std::vector<cuboid_> bounding_boxes;
 	// MeshIdx to TextureIdx
 	std::vector<uint32_t> mesh_to_texture;
 	std::vector<file_> model_files;

@@ -1,0 +1,78 @@
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(std140, binding = BLOCK_CAMERA) uniform Camera {
+    mat4 projection;
+    mat4 view;
+};
+
+layout(std140, binding = BLOCK_TRANSFORMS) uniform Transforms {
+    // Just a number out my ass. @TODO: Build the number needed at runtime
+    mat4 transforms[UBO_MAX_SIZE / MAT4_SIZE / 2];
+};
+
+layout(std140, binding = BLOCK_TRANSFORM_MAP) uniform TransformMap {
+    // Just a number out my ass. @TODO: Build the number needed at runtime
+    uvec4 transform_map[UBO_MAX_SIZE / MAT4_SIZE];
+};
+
+layout(std140, binding = BLOCK_MESH_MAP) uniform MeshMap {
+    // Just a number out my ass. @TODO: Build the number needed at runtime
+    uvec4 mesh_map[UBO_MAX_SIZE / MAT4_SIZE / 2];
+};
+
+// 4 bytes * 6e = 24 bytes
+// 140 Rules: vec4 is 16 bytes, struct gets padding to be multiple of it
+// 24 -> 32 bytes
+struct cuboid_
+{
+    vec3 center;
+    vec3 half_size;
+};
+
+layout(std140, binding = BLOCK_BOUNDING_BOXES) uniform BoundingBoxes {
+    // Just a number out my ass. @TODO: Build the number needed at runtime
+    vec4 bounding_boxes[UBO_MAX_SIZE / MAT4_SIZE / 2];
+};
+
+// SSBBOs
+layout(std430, binding = SSBO_DRAW_MAP) buffer DrawMap {
+    // Just a number out my ass. @TODO: Build the number needed at runtime
+    uint draw_map[UBO_MAX_SIZE / MAT4_SIZE / 2];
+};
+
+struct draw_command_ {
+    uint index_count;
+    uint instance_count;
+    uint first_index;
+    uint base_vertex;
+    uint base_instance;
+};
+
+layout(std430, binding = SSBO_DRAW_COMMANDS) buffer DrawCommands {
+    draw_command_ draw_commands[];
+};
+
+vec4 get_instance_aabb(in mat4 transform, in vec4 mesh_aabb)
+{}
+
+bool is_visible(in vec4 inst_aabb)
+{
+    return true;
+}
+
+void main()
+{
+    uint instance_idx = gl_LocalInvocationIndex;
+    uint mesh_idx = mesh_map[instance_idx];
+    uint transform_idx = transform_map[instance_idx];
+    mat4 transform = transforms[transform_idx];
+    vec4 mesh_aabb = bounding_boxes[mesh_idx];
+    vec4 instance_aabb = get_instance_aabb(transform, mesh_aabb);
+    bool visible = get_visible(instance_aabb)
+    if (visible)
+    {
+        // atomicAdd returns the mem before changing it, like a post increment
+        uint draw_idx = atomicAdd(draw_commands[mesh].instance_count, 1);
+        draw_map[mesh_idx + draw_idx] = instance_idx;
+    }
+}

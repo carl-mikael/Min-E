@@ -16,9 +16,13 @@ struct vec2_
 	float x, y;
 };
 
-struct rect_
+struct vec3_
 {
-	vec2_ center;
-	float width;
-	float height;
+	float x, y, z;
+};
+
+struct cuboid_
+{
+	vec3_ center;
+	vec3_ half_size;
 };

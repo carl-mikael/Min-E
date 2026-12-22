@@ -104,7 +104,7 @@ void allocate_draw_map_storage(const meshes_t nr_of_meshes,
 void bind_draw_map(const storage_ &storage) noexcept;
 
 void create_bounding_box_storage(const meshes_t nr_of_unique_meshes,
-                                 const rect_ *aabbs,
+                                 const cuboid_ *aabbs,
                                  storage_ &out_storage) noexcept;
 
 void bind_bounding_box_storage(const storage_ &storage) noexcept;
@@ -113,7 +113,9 @@ void create_draw_command_storage(const meshes_t nr_of_unique_meshes,
                                  const draw_command_ *draw_commands,
                                  storage_ &out_storage) noexcept;
 
-void bind_draw_commands_storage(const storage_ &storage) noexcept;
+void bind_draw_commands_to_ssbo(const storage_ &storage) noexcept;
+
+void bind_draw_commands_to_indirect(const storage_ &storage) noexcept;
 
 void allocate_transform_storage(const uint32_t nr_of_models,
                                 storage_ &out_storage) noexcept;

@@ -5,6 +5,7 @@
 #include "../renderer/renderer.h"
 #include "../util/ecs.h"
 #include "sceneGraph/sceneGraph.h"
+#include "types.h"
 
 #ifdef EDITOR
 #include "../../editor/src/editor.h"
@@ -381,7 +382,7 @@ void core::upload_models_from_disk(MinE::engine_state_ *state,
 	LOG("About to load models");
 	am::load_models(files, file_count, mesh_data, state->am_state);
 
-	std::vector<rect_> bounding_boxes(state->am_state.mesh_handles.size());
+	std::vector<cuboid_> bounding_boxes(state->am_state.mesh_handles.size());
 	for (uint32_t i{0}; i < state->am_state.mesh_handles.size(); ++i)
 	{
 		const auto &mesh_handle = state->am_state.mesh_handles[i];
@@ -455,7 +456,7 @@ void core::upload_assets(MinE::engine_state_ *state,
 	const size_t nr_unique_meshes = state->am_state.mesh_handles.size();
 	LOG("Unique meshes: " << nr_unique_meshes);
 
-	std::vector<rect_> bounding_boxes(nr_unique_meshes);
+	std::vector<cuboid_> bounding_boxes(nr_unique_meshes);
 	std::vector<uint32_t> transform_map(nr_unique_meshes);
 	std::vector<renderer::draw_command_> draw_commands(nr_unique_meshes);
 

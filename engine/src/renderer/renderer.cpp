@@ -192,6 +192,43 @@ void renderer::delete_scene(scene_ *scene) noexcept
 	scene->tex_map.size = 0;
 }
 
+bool renderer::create_comp_shader(const char *glsl_semantics,
+                                  const char *shader_path,
+                                  shader_program &out_comp) noexcept
+{
+	GLuint handle;
+	create_shader(&handle, shader_path, GL_COMPUTE_SHADER, glsl_semantics);
+
+	GLuint program = glCreateProgram();
+	glAttachShader(program, handle);
+
+	glLinkProgram(program);
+
+	int success;
+	char info_log[LOG_SIZE];
+	glGetProgramiv(program, GL_LINK_STATUS, &success);
+	if (!success)
+	{
+		glGetProgramInfoLog(program, sizeof(info_log), nullptr, info_log);
+		LOG("ERROR: Failed to compile shader program: " << info_log);
+		return false;
+	}
+
+	glDetachShader(program, handle);
+
+	glDeleteShader(handle);
+
+	out_comp.program = program;
+	return true;
+}
+
+void renderer::dispatch_comp(const uint32_t x, const uint32_t y,
+                             const uint32_t z) noexcept
+{
+	glDispatchCompute(x, y, z);
+	glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_ATOMIC_COUNTER_BARRIER_BIT);
+}
+
 bool renderer::create_program(const char *glsl_semantics,
                               const char *vertex_shader_path,
                               const char *fragment_shader_path,
