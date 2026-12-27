@@ -89,7 +89,6 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 		"asset/model/cube.obj",
 		"asset/model/tree.obj",
 		"asset/model/StoneGolem.obj",
-
 	};
 	core::upload_models_from_disk(state, models, std::size(models));
 
@@ -112,7 +111,7 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	for (uint32_t i{0}; i < object_count; ++i)
 	{
 		objects.transforms[i] = glm::translate(
-			glm::mat4{1}, glm::vec3{10.0f * (float)i - 30.0f, 0.0f, 0.0f});
+			glm::mat4{1}, glm::vec3{10.0f * (float)i - 15.0f, 0.0f, 0.0f});
 
 		objects.model_indices[i] = i;
 	}
@@ -128,26 +127,32 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 
 	std::vector<rend::draw_command_> draw_commands{};
 	uint32_t mesh_count{0};
-	for (uint32_t i{0}; i < object_count; ++i)
+	for (uint32_t model_idx{0}; model_idx < object_count; ++model_idx)
 	{
-		const auto &model_handle = state->am_state.model_handles[i];
-		for (uint32_t j{0}; j < model_handle.mesh_count; ++j)
+		const auto &model_handle = state->am_state.model_handles[model_idx];
+
+		// Local mesh idx as in that model's mesh idx
+		for (uint32_t local_mesh_idx{0};
+		     local_mesh_idx < model_handle.mesh_count; ++local_mesh_idx)
 		{
 			// Draw command
 			const auto &mesh_handle =
 				state->am_state
-					.mesh_handles[model_handle.first_mesh_handle_idx + j];
+					.mesh_handles[model_handle.first_mesh_handle_idx +
+			                      local_mesh_idx];
 			rend::draw_command_ draw_command{mesh_handle.index_count, 0,
 			                                 mesh_handle.first_index,
 			                                 mesh_handle.base_vertex, 0};
 
 			draw_commands.push_back(draw_command);
 
+			// Model idx and mesh_count are placeholder values
+
 			// Texture
-			instances.texture_map.push_back(i);
+			instances.texture_map.push_back(model_idx);
 
 			// Transform map
-			instances.transform_map.push_back(i);
+			instances.transform_map.push_back(model_idx);
 
 			// Mesh map
 			instances.mesh_map.push_back(mesh_count);
@@ -156,9 +161,9 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	}
 
 	rend::world_ &storages = game_state.storages;
-	const uint32_t nr_of_unique_meshes = draw_commands.size();
+	const uint32_t nr_of_unique_meshes = mesh_count;
 	game_state.nr_of_unique_meshes = nr_of_unique_meshes;
-	const uint32_t nr_of_meshes = draw_commands.size();
+	const uint32_t nr_of_meshes = mesh_count;
 	game_state.nr_of_mesh_instances = nr_of_meshes;
 	const uint32_t nr_of_models_in_the_world = std::size(models);
 	rend::allocate_texture_map_storage(nr_of_meshes, storages.texture_map);
