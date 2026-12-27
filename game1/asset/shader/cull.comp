@@ -58,7 +58,6 @@ layout(std430, binding = SSBO_DEBUG1) buffer Debug1 {
 
 cuboid_ get_instance_aabb(in mat4 transform, in cuboid_ mesh_aabb)
 {
-    // I need to go back to this math, I took it from AI for now as brain ain't braining.
     cuboid_ instance_cuboid;
     instance_cuboid.center = (transform * vec4(mesh_aabb.center, 1.0f)).xyz;
     instance_cuboid.half_size = mat3(abs(transform[0].xyz), abs(transform[1].xyz), abs(transform[2].xyz)) * mesh_aabb.half_size;
@@ -67,6 +66,7 @@ cuboid_ get_instance_aabb(in mat4 transform, in cuboid_ mesh_aabb)
 
 bool is_visible(in cuboid_ inst_aabb)
 {
+    // @TODO: Learn how the planes are calculated
     mat4 t = transpose(projection * view);
     vec4 planes[6] = vec4[](
             t[3] + t[0], t[3] - t[0],
@@ -74,11 +74,17 @@ bool is_visible(in cuboid_ inst_aabb)
             t[3] + t[2], t[3] - t[2]
         );
 
-    for (int i = 0; i < 6; ++i) {
-        vec4 p = planes[i];
-        float d = dot(p.xyz, inst_aabb.center) + p.w; // signed distance of center
-        float r = dot(inst_aabb.half_size, abs(p.xyz)); // box's reach toward the plane
-        if (d < -r) return false; // fully outside this plane
+    for (uint i = 0; i < 6; ++i)
+    {
+        // Normal + offset
+        vec4 plane = planes[i];
+        // Not normalizing the plane's normal because they cancel eachother out
+        float center_distance_to_plane = dot(plane.xyz, inst_aabb.center) + plane.w;
+        float aabb_range_to_plane = dot(abs(plane.xyz), inst_aabb.half_size);
+        if (center_distance_to_plane < -aabb_range_to_plane)
+        {
+            return false;
+        }
     }
     return true;
 }
