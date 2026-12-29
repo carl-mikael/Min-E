@@ -311,13 +311,13 @@ void rend::draw(const world_ &world) noexcept
 	// IN THIS FUNCTION? AFTER MAPPINGS HAVE BEEN UPDATED
 	// - [x] Zero out DrawMap, meaning resetting which instances to draw. I
 	// don't think this is needed
-	// - [ ] Zero out DrawCommands' instance counts, meaning resetting how many
+	// - [x] Zero out DrawCommands' instance counts, meaning resetting how many
 	// instances and which to draw
 
-	//  -[ ] Run CullComputeShader, setting which instances to draw in DrawMap
+	//  -[x] Run CullComputeShader, setting which instances to draw in DrawMap
 	//  and increasing DrawCommands' instance counts for visible instances
 
-	// - [ ] Bind the normal shader prog that's used to draw stuff
+	// - [x] Bind the normal shader prog that's used to draw stuff
 
 	const uint32_t draw_command_bytes = sizeof(rend::draw_command_);
 	const uint32_t nr_of_draw_commands =

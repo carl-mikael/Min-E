@@ -39,7 +39,7 @@ kanban-plugin: board
 
 ## Now
 
-- [ ] Call rend::create_world
+- [ ] Functionality to force a mesh to be invisible
 
 
 ## Done
@@ -183,6 +183,7 @@ kanban-plugin: board
 	Use 2 buffers to ping-pong between. So all the work stays on the GPU.
 	Update draw count based on it.
 - [ ] Understand the offsets/padding for std140: https://learnopengl.com/Advanced-OpenGL/Advanced-GLSL
+- [ ] Call rend::create_world
 
 %% kanban:settings
 ```
