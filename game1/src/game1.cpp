@@ -111,7 +111,7 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	for (uint32_t i{0}; i < object_count; ++i)
 	{
 		objects.transforms[i] = glm::translate(
-			glm::mat4{1}, glm::vec3{10.0f * (float)i - 15.0f, 0.0f, 0.0f});
+			glm::mat4{1}, glm::vec3{10.0f * (float)i - 12.0f, 0.0f, 0.0f});
 
 		objects.model_indices[i] = i;
 	}
@@ -126,7 +126,20 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	} instances{};
 
 	std::vector<rend::draw_command_> draw_commands{};
-	uint32_t mesh_count{0};
+	// Because each mesh and aabb is one-to-one, as in I use the same map for
+	// both, instead of having aabbMap & meshMap. Which means that if I want an
+	// aabb, I need a mesh for that idx as well. Which is why I add both an
+	// empty draw command (aka mesh), and an bounding box that's always being
+	// culled.
+	draw_commands.push_back({});
+	state->am_state.bounding_boxes.insert(
+		state->am_state.bounding_boxes.begin(),
+		cuboid_{vec3_{}, vec3_{-9999999, -9999999, -9999999}});
+	instances.texture_map.push_back({0});
+	instances.transform_map.push_back({0});
+	instances.mesh_map.push_back({0});
+
+	uint32_t mesh_count{1};
 	for (uint32_t model_idx{0}; model_idx < object_count; ++model_idx)
 	{
 		const auto &model_handle = state->am_state.model_handles[model_idx];
