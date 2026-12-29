@@ -1,0 +1,40 @@
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+uniform uint initial_base_vertex;
+uniform uint initial_transform_idx1;
+uniform uint initial_transform_idx2;
+
+uniform uint goal_base_vertex;
+uniform uint goal_transform_idx;
+
+layout(std140, binding = BLOCK_TRANSFORMS) uniform Transforms {
+    // Just a number out my ass. @TODO: Build the number needed at runtime
+    mat4 transforms[UBO_MAX_SIZE / MAT4_SIZE / 2];
+};
+
+// SSBBOs
+struct vertex
+{
+    vec3 pos;
+    float scam1;
+    vec3 normal;
+    float scam2;
+};
+
+layout(std430, binding = SSBO_VERTICES) buffer Vertices {
+    vertex vertices[];
+};
+
+void main()
+{
+    uint initial_index_offset = gl_WorkGroupID.x;
+    uint initial_vertex_idx = initial_index_offset + initial_base_vertex;
+    mat4 initial_transform = transforms[gl_WorkGroupID.y == 0 ? initial_transform_idx1 : initial_transform_idx2];
+    const vertex initial_vertex = vertices[initial_vertex_idx];
+    vec4 initial_world_pos = initial_transform * vec4(initial_vertex.pos, 1);
+
+    uint goal_index_offset = gl_WorkGroupID.x + gl_NumWorkGroups.x * gl_WorkGroupID.y;
+    uint goal_vertex_idx = goal_index_offset + goal_base_vertex;
+    mat4 goal_transform = transforms[goal_transform_idx];
+    vertices[goal_vertex_idx].pos = vec3(inverse(goal_transform) * initial_world_pos);
+}

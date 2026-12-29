@@ -1,5 +1,6 @@
 #include "game1.h"
 
+#include "assetManager.h"
 #include "core/sceneFace.h"
 #include "glm/ext/matrix_float4x4.hpp"
 #include "input/gInput.h"
@@ -87,10 +88,23 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 #pragma region gpu_driven_start
 	const char *models[]{
 		"asset/model/cube.obj",
-		"asset/model/tree.obj",
-		"asset/model/StoneGolem.obj",
+		"asset/model/cube.obj",
+		// "asset/model/tree.obj",
+		"asset/model/stacked_cubes.obj",
+		// "asset/model/StoneGolem.obj",
 	};
 	core::upload_models_from_disk(state, models, std::size(models));
+
+	am::mesh_handle_ initial_mesh_handle =
+		state->am_state.mesh_handles[state->am_state.model_handles[0]
+	                                     .first_mesh_handle_idx];
+	am::mesh_handle_ goal_mesh_handle =
+		state->am_state.mesh_handles[state->am_state.model_handles[2]
+	                                     .first_mesh_handle_idx];
+	renderer::mesh_storage_ goal_mesh{};
+	renderer::create_mesh_copy(state->rend_state.base_attributes,
+	                           goal_mesh_handle.base_vertex,
+	                           goal_mesh_handle.vertex_count, goal_mesh);
 
 	const char *textures[]{
 		"asset/model/plank.jpg",
@@ -110,8 +124,9 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 
 	for (uint32_t i{0}; i < object_count; ++i)
 	{
-		objects.transforms[i] = glm::translate(
-			glm::mat4{1}, glm::vec3{10.0f * (float)i - 12.0f, 0.0f, 0.0f});
+		objects.transforms[i] =
+			glm::translate(glm::mat4{1}, glm::vec3{6.0f * (float)i - 12.0f,
+		                                           (float)i * 3.0f, 0.0f});
 
 		objects.model_indices[i] = i;
 	}
@@ -173,6 +188,10 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 		}
 	}
 
+	// Force hide first two meshes
+	// instances.mesh_map[1] = 0;
+	// instances.mesh_map[2] = 0;
+
 	rend::world_ &storages = game_state.storages;
 	const uint32_t nr_of_unique_meshes = mesh_count;
 	game_state.nr_of_unique_meshes = nr_of_unique_meshes;
@@ -224,6 +243,23 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	renderer::create_comp_shader(glsl_semantics.c_str(),
 	                             "asset/shader/cull.comp",
 	                             game_state.cull_comp_prog);
+
+	renderer::shader_program merge_prog{};
+	renderer::create_comp_shader(glsl_semantics.c_str(),
+	                             "asset/shader/merge.comp", merge_prog);
+
+	renderer::set_uint_uniform(merge_prog, "initial_base_vertex",
+	                           initial_mesh_handle.base_vertex);
+	renderer::set_uint_uniform(merge_prog, "initial_transform_idx1", 0u);
+	renderer::set_uint_uniform(merge_prog, "initial_transform_idx2", 1u);
+
+	renderer::set_uint_uniform(merge_prog, "goal_base_vertex",
+	                           goal_mesh_handle.base_vertex);
+	renderer::set_uint_uniform(merge_prog, "goal_transform_idx", 2u);
+
+	renderer::use_shader(merge_prog);
+	renderer::dispatch_comp(goal_mesh.vertex_count / 2, 2, 1);
+	renderer::use_shader(state->rend_state.shader_data.program);
 
 	// This will unbind the normal shader prog.....
 	// renderer::use_shader(comp_prog);
