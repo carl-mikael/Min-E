@@ -3,6 +3,8 @@
 #include "../macros.h"
 #include "../util/math.h"
 #include "../util/util.h"
+#include "core/types.h"
+#include "glError.h"
 
 #include <bit>
 #include <cstddef>
@@ -154,6 +156,23 @@ constexpr GLenum get_gl_format(const renderer::e_texture_format format) noexcept
 
 } // namespace
 
+void renderer::create_mesh_copy(const vertex_attr_data_ &vertex_storage,
+                                const uint32_t base_vertex,
+                                const uint32_t vertex_count,
+                                mesh_storage_ &out_mesh_storage) noexcept
+{
+	glCreateBuffers(1, &out_mesh_storage.handle);
+	out_mesh_storage.bytes_allocated = sizeof(vertex) * vertex_count;
+	out_mesh_storage.base_vertex = base_vertex;
+	out_mesh_storage.vertex_count = vertex_count;
+
+	glNamedBufferStorage(out_mesh_storage.handle,
+	                     out_mesh_storage.bytes_allocated, nullptr, 0);
+	glCopyNamedBufferSubData(vertex_storage.handle, out_mesh_storage.handle,
+	                         base_vertex * sizeof(vertex), 0,
+	                         out_mesh_storage.bytes_allocated);
+}
+
 void renderer::copy_scene(scene_ *dst, scene_ *src) noexcept { *dst = *src; }
 
 void renderer::copy_state(state_ *dst, state_ *src) noexcept { *dst = *src; }
@@ -222,12 +241,21 @@ bool renderer::create_comp_shader(const char *glsl_semantics,
 	return true;
 }
 
+void renderer::set_uint_uniform(const shader_program &shader_program,
+                                const char *uniform_name,
+                                uint32_t value) noexcept
+{
+	const auto loc = glGetUniformLocation(shader_program.program, uniform_name);
+	glProgramUniform1ui(shader_program.program, loc, value);
+}
+
 void renderer::dispatch_comp(const uint32_t x, const uint32_t y,
                              const uint32_t z) noexcept
 {
 	glDispatchCompute(x, y, z);
 	glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_ATOMIC_COUNTER_BARRIER_BIT |
-	                GL_UNIFORM_BARRIER_BIT);
+	                GL_UNIFORM_BARRIER_BIT |
+	                GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT);
 }
 
 bool renderer::create_program(const char *glsl_semantics,
@@ -675,6 +703,7 @@ void renderer::create_state(state_ &out_state) noexcept
 	// vertices
 	glNamedBufferStorage(vbo, out_state.base_attributes.capacity, nullptr,
 	                     GL_DYNAMIC_STORAGE_BIT);
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_VERTICES, vbo);
 
 	constexpr GLintptr position_offset = 0;
 	constexpr GLsizei stride = 8 * sizeof(float);

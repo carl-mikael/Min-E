@@ -48,6 +48,14 @@ struct texture3D_
 	uint32_t layers_used;
 };
 
+struct mesh_storage_
+{
+	uint32_t handle;
+	uint32_t base_vertex;
+	uint32_t vertex_count;
+	uint32_t bytes_allocated;
+};
+
 struct float_view
 {
 	const float *data;
@@ -183,6 +191,10 @@ struct scene_data_
 	command_view_ commands;
 };
 
+void create_mesh_copy(const vertex_attr_data_ &vertex_storage,
+                      const uint32_t base_vertex, const uint32_t vertex_count,
+                      mesh_storage_ &out_mesh_storage) noexcept;
+
 void copy_scene(scene_ *dst, scene_ *src) noexcept;
 
 void copy_state(state_ *dst, state_ *src) noexcept;
@@ -193,6 +205,9 @@ void delete_scene(scene_ *scene) noexcept;
 
 bool create_comp_shader(const char *glsl_semantics, const char *shader_path,
                         shader_program &out_comp) noexcept;
+
+void set_uint_uniform(const shader_program &shader_program,
+                      const char *uniform_name, uint32_t value) noexcept;
 
 void dispatch_comp(const uint32_t x, const uint32_t y,
                    const uint32_t z) noexcept;
