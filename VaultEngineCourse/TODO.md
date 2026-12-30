@@ -39,11 +39,11 @@ kanban-plugin: board
 
 ## Now
 
-- [ ] Functionality to force a mesh to be invisible
 
 
 ## Done
 
+- [ ] Functionality to force a mesh to be invisible
 
 
 ***

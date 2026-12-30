@@ -70,3 +70,52 @@ Initially positioned anywhere.
 Transformed such that they are stacked on top of each other.
 2.
 Scale them such that they become a rectangular staff.
+
+
+What would be needed for the interpolation/merge?
+- [x] 2 Different meshes.
+- [x] Result mesh, with same nr of vertices
+Replace meshes with one mesh. How would this work? The vertices would need to be in world space using different model matrices, but be the same mesh. They should use the new object's model matrix. The vertices should go from world space using old model's transform to the new object's world space using its transform. Soo, world space vertex * inverse new model matrix?
+
+The new model would need two sets of data, current or initial, and goal, and time. How does this work?
+
+The goal model would contain the vertices' goal positions, so I guess they would be translated "backwards", from the initial meshes, until the time reaches goal time.
+
+Should probably do it in a compute shader.
+Should be able to pass the model vertices buffer to read.
+And would have to pass the initial mesh data.
+
+So I guess
+1. Start Mesh, Allocate size = goal mesh
+2. Copy initial meshes to Start Mesh
+3. Interpolate in compute shader based on time
+4. Render what?
+
+How would that work?
+Draw command for Goal Mesh.
+If the vertices that are being changed aren't the ones in the vertices buffer then nothing will happen... Should I store the Goal Mesh in a separate buffer and change the vertices directly in the vertices buffer?
+
+How to copy the initial meshes?
+Comp shader that writes to the vertex buffer at the end mesh.
+And reads from the vertex buffer at the different initial meshes. 
+And reads the initial meshes transforms.
+
+End mesh base vertex.
+Initial mesh base vertex  & transforms & transform idx
+
+Lets start by hardcoding base vertex & transform idx. Could pass an array of those later.
+If the initial meshes have different amount of vertices, how would I handle that? The compute shader would run one item per vertex. But, then you would have to map each vertex to which mesh it belongs to. Or, run the compute shader once per mesh to merge. Or, run it once with items = mesh max vertex count, and then an array of vertex count per mesh, and loop in the comp shader, and if an item idx is > current vertex count it returns.
+
+For now I'll assume they have the exact same amount of vertices.
+
+
+uniform uint initial_base_vertex;
+uniform uint initial_transform_idx;
+
+uniform uint goal_base_vertex;
+uniform uint goal_transform_idx;
+
+I'm sooo confused. I'm trying to debug the merge comp shader. Trying to set all vertices' positions it touches to 100. But, they are not all moved there. In RenderDoc, when looking at the buffer at the comp shader, it is setting the positions to 100. But, when looking at the vertex data when draw, then it's like random, some have pos 100, others are like untouched.
+
+Ideas was barrier, padding, item count.
+AAAAHHg it was the padding with std430. I'm laughing in despair that vec3 is packed as 16 bytes. I had to search it up, and seems to be GPU cache line power of 2 thing.
