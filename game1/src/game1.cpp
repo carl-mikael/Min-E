@@ -9,7 +9,6 @@
 #include "platform/platform.h"
 #include "renderer/new_rend.h"
 #include "renderer/renderer.h"
-#include "util/math.h"
 #include "util/util.h"
 
 #include "glm/ext/matrix_clip_space.hpp"
@@ -90,7 +89,8 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 		"asset/model/cube.obj",
 		"asset/model/cube.obj",
 		// "asset/model/tree.obj",
-		"asset/model/stacked_cubes.obj",
+	    // "asset/model/stacked_cubes.obj",
+		"asset/model/t_shape.obj",
 		// "asset/model/StoneGolem.obj",
 	};
 	core::upload_models_from_disk(state, models, std::size(models));
@@ -250,7 +250,7 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	renderer::create_comp_shader(glsl_semantics.c_str(),
 	                             "asset/shader/effect.comp",
 	                             game_state.effect_comp_prog);
-	game_state.tot_effect_time = 5.0f;
+	game_state.tot_effect_time = 0.5f;
 	game_state.current_effect_time = 0.0f;
 
 	// --
@@ -559,8 +559,17 @@ void game1::render(MinE::engine_state_ *state) noexcept
 	renderer::set_uint_uniform(game_state.effect_comp_prog, "base_vertex",
 	                           game_state.effect_base_vertex);
 
-	if (game_state.current_effect_time < game_state.tot_effect_time)
+	if (state->pf_state.timer.tick_time > 1.0f &&
+	    game_state.current_effect_time < game_state.tot_effect_time)
 	{
+		if (state->pf_state.timer.last_time < 1.0f)
+		{
+			uint32_t indices[] = {0, 0};
+			rend::update_mesh_map_data(game_state.storages.mesh_map,
+			                           sizeof(uint32_t), indices,
+			                           sizeof(indices));
+		}
+
 		double dt = platform::delta_time(state->pf_state.timer);
 		float remaining_time =
 			game_state.tot_effect_time - game_state.current_effect_time;

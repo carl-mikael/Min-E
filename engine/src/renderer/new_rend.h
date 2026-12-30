@@ -97,6 +97,10 @@ void allocate_mesh_map_storage(const meshes_t nr_of_meshes,
 void set_mesh_map_data(const storage_ &storage,
                        const meshes_t *indices) noexcept;
 
+void update_mesh_map_data(const storage_ &storage, const uint32_t byte_offset,
+                          const uint32_t *indices,
+                          const uint32_t nr_bytes) noexcept;
+
 void bind_mesh_map(const storage_ &storage) noexcept;
 
 // Compute Shader should set the values

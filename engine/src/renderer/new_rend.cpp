@@ -202,6 +202,14 @@ void rend::set_mesh_map_data(const storage_ &storage,
 	glNamedBufferSubData(storage.handle, 0, storage.bytes_allocated, indices);
 }
 
+void rend::update_mesh_map_data(const storage_ &storage,
+                                const uint32_t byte_offset,
+                                const uint32_t *indices,
+                                const uint32_t nr_bytes) noexcept
+{
+	glNamedBufferSubData(storage.handle, byte_offset, nr_bytes, indices);
+}
+
 void rend::bind_mesh_map(const storage_ &storage) noexcept
 {
 	glBindBufferBase(GL_UNIFORM_BUFFER, BLOCK_MESH_MAP, storage.handle);
