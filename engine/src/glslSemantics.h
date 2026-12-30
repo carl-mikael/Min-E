@@ -33,6 +33,7 @@
 #define SSBO_DRAW_COMMANDS 0
 #define SSBO_DRAW_MAP 1
 #define SSBO_VERTICES 2
+#define SSBO_MESH 3 // Mesh data that isn't being drawn
 #define SSBO_DEBUG1 15
 
 // 16 guaranteed texture slots per stage

@@ -191,6 +191,8 @@ struct scene_data_
 	command_view_ commands;
 };
 
+void bind_to_ssbo(const mesh_storage_ &mesh_storage) noexcept;
+
 void create_mesh_copy(const vertex_attr_data_ &vertex_storage,
                       const uint32_t base_vertex, const uint32_t vertex_count,
                       mesh_storage_ &out_mesh_storage) noexcept;
@@ -208,6 +210,9 @@ bool create_comp_shader(const char *glsl_semantics, const char *shader_path,
 
 void set_uint_uniform(const shader_program &shader_program,
                       const char *uniform_name, uint32_t value) noexcept;
+
+void set_float_uniform(const shader_program &shader_program,
+                       const char *uniform_name, float value) noexcept;
 
 void dispatch_comp(const uint32_t x, const uint32_t y,
                    const uint32_t z) noexcept;

@@ -9,7 +9,7 @@
 #include "platform/platform.h"
 #include "renderer/new_rend.h"
 #include "renderer/renderer.h"
-#include "util/ecs.h"
+#include "util/math.h"
 #include "util/util.h"
 
 #include "glm/ext/matrix_clip_space.hpp"
@@ -105,6 +105,9 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	renderer::create_mesh_copy(state->rend_state.base_attributes,
 	                           goal_mesh_handle.base_vertex,
 	                           goal_mesh_handle.vertex_count, goal_mesh);
+	renderer::bind_to_ssbo(goal_mesh);
+	game_state.effect_vertices = goal_mesh.vertex_count;
+	game_state.effect_base_vertex = goal_mesh.base_vertex;
 
 	const char *textures[]{
 		"asset/model/plank.jpg",
@@ -243,6 +246,26 @@ void game1::preloop(MinE::engine_state_ *state) noexcept
 	renderer::create_comp_shader(glsl_semantics.c_str(),
 	                             "asset/shader/cull.comp",
 	                             game_state.cull_comp_prog);
+
+	renderer::create_comp_shader(glsl_semantics.c_str(),
+	                             "asset/shader/effect.comp",
+	                             game_state.effect_comp_prog);
+	game_state.tot_effect_time = 5.0f;
+	game_state.current_effect_time = 0.0f;
+
+	// --
+	// renderer::use_shader(game_state.effect_comp_prog);
+	// renderer::set_uint_uniform(game_state.effect_comp_prog, "base_vertex",
+	//                            game_state.effect_base_vertex);
+
+	// // double dt = platform::delta_time(state->pf_state.timer);
+	// // game_state.current_effect_time += dt;
+	// // float remaining_time =
+	// // 	game_state.tot_effect_time - game_state.current_effect_time;
+	// // float t = dt / remaining_time;
+	// renderer::set_float_uniform(game_state.effect_comp_prog, "t", 1.0f);
+	// renderer::dispatch_comp(game_state.effect_vertices, 1, 1);
+	// --
 
 	renderer::shader_program merge_prog{};
 	renderer::create_comp_shader(glsl_semantics.c_str(),
@@ -531,6 +554,22 @@ void game1::update(MinE::engine_state_ *state) noexcept
 void game1::render(MinE::engine_state_ *state) noexcept
 {
 	game1::game_state_ &game_state = m_gs(state);
+
+	renderer::use_shader(game_state.effect_comp_prog);
+	renderer::set_uint_uniform(game_state.effect_comp_prog, "base_vertex",
+	                           game_state.effect_base_vertex);
+
+	if (game_state.current_effect_time < game_state.tot_effect_time)
+	{
+		double dt = platform::delta_time(state->pf_state.timer);
+		float remaining_time =
+			game_state.tot_effect_time - game_state.current_effect_time;
+		remaining_time = min(remaining_time, 1.0f);
+		float t = dt / remaining_time;
+		renderer::set_float_uniform(game_state.effect_comp_prog, "t", t);
+		renderer::dispatch_comp(game_state.effect_vertices, 1, 1);
+		game_state.current_effect_time += dt;
+	}
 
 	// core::scene_ scene{};
 	// core::get_current_scene(state->scenes_state, scene);

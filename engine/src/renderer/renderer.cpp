@@ -156,6 +156,11 @@ constexpr GLenum get_gl_format(const renderer::e_texture_format format) noexcept
 
 } // namespace
 
+void renderer::bind_to_ssbo(const mesh_storage_ &mesh_storage) noexcept
+{
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_MESH, mesh_storage.handle);
+}
+
 void renderer::create_mesh_copy(const vertex_attr_data_ &vertex_storage,
                                 const uint32_t base_vertex,
                                 const uint32_t vertex_count,
@@ -247,6 +252,13 @@ void renderer::set_uint_uniform(const shader_program &shader_program,
 {
 	const auto loc = glGetUniformLocation(shader_program.program, uniform_name);
 	glProgramUniform1ui(shader_program.program, loc, value);
+}
+
+void renderer::set_float_uniform(const shader_program &shader_program,
+                                 const char *uniform_name, float value) noexcept
+{
+	const auto loc = glGetUniformLocation(shader_program.program, uniform_name);
+	glProgramUniform1f(shader_program.program, loc, value);
 }
 
 void renderer::dispatch_comp(const uint32_t x, const uint32_t y,

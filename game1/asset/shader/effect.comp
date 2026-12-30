@@ -1,0 +1,32 @@
+
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+uniform uint base_vertex;
+uniform float t;
+
+// SSBBOs
+struct vertex
+{
+    vec3 pos;
+    float scam1;
+    vec3 normal;
+    float scam2;
+};
+
+layout(std430, binding = SSBO_VERTICES) buffer Vertices {
+    vertex vertices[];
+};
+
+layout(std430, binding = SSBO_MESH) buffer GoalMesh {
+    vertex goal_vertices[];
+};
+
+// Current vertcies (data in vertices) lerp to -> goal_vertices
+void main()
+{
+    uint vertex_idx = base_vertex + gl_WorkGroupID.x;
+    vertex current_vertex = vertices[vertex_idx];
+    vertex goal_vertex = goal_vertices[gl_WorkGroupID.x];
+
+    vertices[vertex_idx].pos = mix(current_vertex.pos, goal_vertex.pos, t);
+}
